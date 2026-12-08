@@ -1,0 +1,34 @@
+{
+  "name": "fimo-core-next",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit -p api && tsc --noEmit -p web",
+    "build:api": "tsc -p api",
+    "build:web": "next build web",
+    "start:api": "node dist/api/main.js",
+    "start:web": "next start web",
+    "test:bus": "node --test tests/bus.test.mjs",
+    "test:browser": "node tests/browser/run.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "drizzle-orm": "^0.45",
+    "lucide-react": "^1.70.0",
+    "next": "^16",
+    "pg": "^8",
+    "react": "^19",
+    "react-dom": "^19",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "~5.9.3"
+  }
+}

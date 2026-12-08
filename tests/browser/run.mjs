@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { createHash,randomBytes,randomUUID } from 'node:crypto';
+import { execFileSync,spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { mkdir,mkdtemp,readFile,writeFile,symlink,rm } from 'node:fs/promises';
+import { dirname,join,resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Pool } from 'pg';
+
+const pin='a07373c52568aa878d426fcf0f459cf0860e7a18';
+const stable=process.env.FIMO_STABLE_DIR;
+assert.ok(stable,'FIMO_STABLE_DIR is required');
+const adminUrl=new URL(process.env.TEST_DATABASE_URL);
+assert.ok(['127.0.0.1','localhost','[::1]'].includes(adminUrl.hostname));
+const admin=new Pool({connectionString:adminUrl.href});
+const name='bus_browser_'+randomUUID().replaceAll('-','');
+const url=new URL('/'+name,adminUrl);
+const folder=await mkdtemp(join(tmpdir(),'bus-reference-'));
+const evidence=process.env.EVIDENCE_DIR || await mkdtemp(join(tmpdir(),'bus-browser-evidence-'));
+const origin='http://127.0.0.1:14131', reference='http://127.0.0.1:14132';
+const env={...process.env,DATABASE_URL:url.href,WEB_ORIGIN:origin,STABLE_ORIGIN:reference,
+  NEXT_TELEMETRY_DISABLED:'1',API_INTERNAL_URL:'http://127.0.0.1:3001',
+  FIXTURE_ROWS:join(folder,'fixtures.json'),EVIDENCE_DIR:evidence};
+const children=[];
+async function serve(exe,args,address,status,extra={}) {
+  const child=spawn(exe,args,{env:{...env,...extra},stdio:['ignore','inherit','inherit']});
+  children.push(child);
+  for(let i=0;i<160;i++) {
+    if(child.exitCode!==null) throw Error(exe+' exited '+child.exitCode);
+    try{if((await fetch(address)).status===status) return;}catch{}
+    await delay(150);
+  }
+  throw Error('Startup timed out: '+address);
+}
+async function put(file,contents) {
+  const path=join(folder,file);
+  await mkdir(dirname(path),{recursive:true});
+  await writeFile(path,contents);
+}
+async function prepareReference() {
+  const components='ThemeToggle GlobalSearch MobileNav NavLinks AccountMenu AppFooter BottomNav AgentFab Splash NavProgress NotificationCenter Logo ToastStack PwaRegister ConfirmDelete'.split(' ');
+  const files=['app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/buses/page.tsx','app/globals.css','app/icon.svg','tsconfig.json','package.json',
+    ...components.map(n=>'components/'+n+'.tsx'),
+    ...['BulkSelection.tsx','DataTable.tsx','TablePagination.tsx','TableToolbar.tsx','types.ts'].map(n=>'components/datatable/'+n)];
+  for(const file of files) await put(file,execFileSync('git',['-C',stable,'show',pin+':'+file]));
+  for(const [name,path] of [['auth','lib/auth.ts'],['modules','lib/modules.ts'],['rows','lib/supabase/server.ts']])
+    await put(path,await readFile('tests/browser/reference/'+name+'.ts'));
+  await put('fixtures.json','[]');
+  await put('next.config.mjs','export default {devIndicators:false,reactStrictMode:false};');
+  // Source components are pinned. Use the same installed UI dependencies for both renderers.
+  await symlink(resolve('node_modules'),join(folder,'node_modules'),'dir');
+}
+let created=false;
+try {
+  // Never point the browser or synthetic writes at an existing process.
+  for (const port of [3001,14131,14132]) {
+    const probe=createServer();
+    probe.listen(port,'127.0.0.1');
+    await once(probe,'listening');
+    const closed=once(probe,'close'); probe.close(); await closed;
+  }
+  await mkdir(evidence,{recursive:true});
+  await prepareReference();
+  await admin.query('CREATE DATABASE '+name);
+  created=true;
+  await serve(process.execPath,['dist/api/main.js'],'http://127.0.0.1:3001/api/buses',401,{PORT:'3001'});
+  const pool=new Pool({connectionString:url.href});
+  const tokens={};
+  try {
+    for(const role of ['manager','reader','none']){
+      await pool.query('INSERT INTO roles VALUES ($1)',[role]);
+      const perms=role==='none'?[]:role==='reader'?['branding.bus.view']:['branding.bus.view','branding.bus.manage'];
+      for(const perm of perms) await pool.query('INSERT INTO role_permissions VALUES ($1,$2)',[role,perm]);
+      const user=await pool.query("INSERT INTO staff(username,display_name,role) VALUES ($1,'Staf Uji',$2) RETURNING id",[role==='manager'?'staf_uji':'uji_'+role,role]);
+      tokens[role]=randomBytes(32).toString('hex');
+      await pool.query("INSERT INTO staff_sessions VALUES ($1,$2,now()+interval '1 hour')",[createHash('sha256').update(tokens[role]).digest('hex'),user.rows[0].id]);
+    }
+  }finally{await pool.end();}
+  const next=resolve('node_modules/next/dist/bin/next');
+  const localArgs=['-H','127.0.0.1'];
+  await serve(process.execPath,[next,'start','web',...localArgs,'-p','14131'],origin+'/icon.svg',200);
+  await serve(process.execPath,[next,'dev',folder,'--webpack',...localArgs,'-p','14132'],reference+'/branding/buses',200);
+  const compare=spawn('python',['tests/browser/compare.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
+  const [code]=await once(compare,'exit');
+  assert.equal(code,0,'browser comparison failed');
+  console.log('Browser evidence:',evidence);
+} finally {
+  for (const child of children.reverse()) {
+    if(child.exitCode===null && !child.signalCode) {const exited=once(child,'exit');child.kill('SIGTERM');await exited;}
+  }
+  if(created) await admin.query('DROP DATABASE '+name+' WITH (FORCE)');
+  await admin.end();
+  await rm(folder,{recursive:true,force:true});
+}
