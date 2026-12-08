@@ -8,7 +8,8 @@
     "start:api": "node dist/api/main.js",
     "start:web": "next start web",
     "test:bus": "node --test tests/bus.test.mjs",
-    "test:browser": "node tests/browser/run.mjs"
+    "test:browser": "node tests/browser/run.mjs",
+    "test:pricing": "node --test tests/pricing.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11",

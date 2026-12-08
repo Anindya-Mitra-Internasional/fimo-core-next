@@ -9,10 +9,10 @@ export interface Bus {
 }
 export interface Staff { username:string; display_name:string; role:string; permissions:string[] }
 
-export async function busRequest(path='',init:RequestInit={}) {
+export async function apiRequest(path='',init:RequestInit={}) {
   const token=(await cookies()).get('fimo_session')?.value;
   if (!token) unauthorized();
-  const response=await fetch((process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001')+'/api/buses'+path,{
+  const response=await fetch((process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001')+'/api'+path,{
     ...init, cache:'no-store', headers:{
       cookie:'fimo_session='+encodeURIComponent(token),
       origin:process.env.WEB_ORIGIN || 'http://localhost:3000',
@@ -23,8 +23,9 @@ export async function busRequest(path='',init:RequestInit={}) {
   if (response.status===403) forbidden();
   return response;
 }
+export function busRequest(path='',init:RequestInit={}) { return apiRequest('/buses'+path,init); }
 export const staffContext=cache(async ():Promise<Staff>=>{
-  const response=await busRequest('/context');
+  const response=await apiRequest('/session');
   if (!response.ok) throw new Error('Gagal membaca akses staf.');
   return response.json();
 });

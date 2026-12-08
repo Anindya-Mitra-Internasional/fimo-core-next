@@ -12,11 +12,11 @@ function sessionDigest(request: RequestContext) {
 }
 
 export async function revokeSession(request: RequestContext) {
-  await authorize(request,'branding.bus.view',true);
+  await authorize(request,null,true);
   await pool.query('DELETE FROM staff_sessions WHERE digest=$1', [sessionDigest(request)]);
 }
 
-export async function authorize(request: RequestContext, permission: string, write=false): Promise<Staff> {
+export async function authorize(request: RequestContext, permission: string|null, write=false): Promise<Staff> {
   const digest = sessionDigest(request);
   const result = await pool.query<Staff>(`
     SELECT s.id,s.username,s.display_name,s.role,ARRAY(
@@ -31,7 +31,7 @@ export async function authorize(request: RequestContext, permission: string, wri
     WHERE s.active AND t.digest=$1 AND t.expires_at>now()`, [digest]);
   const actor = result.rows[0];
   if (!actor) throw new UnauthorizedException();
-  if (!actor.permissions.includes(permission)) throw new ForbiddenException();
+  if (permission && !actor.permissions.includes(permission)) throw new ForbiddenException();
   if (write && (!request.headers.origin || request.headers.origin !== process.env.WEB_ORIGIN))
     throw new ForbiddenException('Origin tidak sesuai.');
   return actor;

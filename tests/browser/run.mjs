@@ -41,13 +41,14 @@ async function put(file,contents) {
 }
 async function prepareReference() {
   const components='ThemeToggle GlobalSearch MobileNav NavLinks AccountMenu AppFooter BottomNav AgentFab Splash NavProgress NotificationCenter Logo ToastStack PwaRegister ConfirmDelete'.split(' ');
-  const files=['app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/buses/page.tsx','app/globals.css','app/icon.svg','tsconfig.json','package.json',
+  const files=['app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/buses/page.tsx','app/(app)/branding/pricing/page.tsx','lib/branding.ts','lib/branding-server.ts','app/globals.css','app/icon.svg','tsconfig.json','package.json',
     ...components.map(n=>'components/'+n+'.tsx'),
     ...['BulkSelection.tsx','DataTable.tsx','TablePagination.tsx','TableToolbar.tsx','types.ts'].map(n=>'components/datatable/'+n)];
   for(const file of files) await put(file,execFileSync('git',['-C',stable,'show',pin+':'+file]));
   for(const [name,path] of [['auth','lib/auth.ts'],['modules','lib/modules.ts'],['rows','lib/supabase/server.ts']])
     await put(path,await readFile('tests/browser/reference/'+name+'.ts'));
   await put('fixtures.json','[]');
+  await put('pricing.json','null');
   await put('next.config.mjs','export default {devIndicators:false,reactStrictMode:false};');
   // Source components are pinned. Use the same installed UI dependencies for both renderers.
   await symlink(resolve('node_modules'),join(folder,'node_modules'),'dir');
@@ -69,9 +70,12 @@ try {
   const pool=new Pool({connectionString:url.href});
   const tokens={};
   try {
-    for(const role of ['manager','reader','none']){
+    for(const role of ['manager','reader','none','pricing_manager','pricing_reader']){
       await pool.query('INSERT INTO roles VALUES ($1)',[role]);
-      const perms=role==='none'?[]:role==='reader'?['branding.bus.view']:['branding.bus.view','branding.bus.manage'];
+      const perms=role==='none'?[]:['branding.bus.view'];
+      if(role==='manager' || role==='pricing_manager') perms.push('branding.bus.manage');
+      if(role.startsWith('pricing_')) perms.push('branding.pricing.view');
+      if(role==='pricing_manager') perms.push('branding.pricing.manage');
       for(const perm of perms) await pool.query('INSERT INTO role_permissions VALUES ($1,$2)',[role,perm]);
       const user=await pool.query("INSERT INTO staff(username,display_name,role) VALUES ($1,'Staf Uji',$2) RETURNING id",[role==='manager'?'staf_uji':'uji_'+role,role]);
       tokens[role]=randomBytes(32).toString('hex');
@@ -85,6 +89,9 @@ try {
   const compare=spawn('python',['tests/browser/compare.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [code]=await once(compare,'exit');
   assert.equal(code,0,'browser comparison failed');
+  const pricing=spawn('python',['tests/browser/pricing.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
+  const [pricingCode]=await once(pricing,'exit');
+  assert.equal(pricingCode,0,'pricing browser comparison failed');
   console.log('Browser evidence:',evidence);
 } finally {
   for (const child of children.reverse()) {
