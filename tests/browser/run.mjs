@@ -23,6 +23,7 @@ const origin='http://127.0.0.1:14131', reference='http://127.0.0.1:14132';
 const env={...process.env,DATABASE_URL:url.href,WEB_ORIGIN:origin,STABLE_ORIGIN:reference,
   NEXT_TELEMETRY_DISABLED:'1',API_INTERNAL_URL:'http://127.0.0.1:3001',
   FIXTURE_ROWS:join(folder,'fixtures.json'),EVIDENCE_DIR:evidence};
+if(process.env.TEST_MINIO_ENDPOINT){const m=new URL(process.env.TEST_MINIO_ENDPOINT);assert.ok(['localhost','127.0.0.1','[::1]'].includes(m.hostname));env.MINIO_ENDPOINT=m.href;env.MINIO_BUCKET='synthetic-'+randomUUID();}
 const children=[];
 async function serve(exe,args,address,status,extra={}) {
   const child=spawn(exe,args,{env:{...env,...extra},stdio:['ignore','inherit','inherit']});
@@ -55,6 +56,7 @@ async function prepareReference() {
   await put('fixtures.json','[]');
   await put('pricing.json','null');
   await put('bookings.json','[]');
+  await put('notas.json','[]');
   await put('next.config.mjs','export default {devIndicators:false,reactStrictMode:false,typescript:{ignoreBuildErrors:true},experimental:{cpus:2}};');
   // Source components are pinned. Use the same installed UI dependencies for both renderers.
   await symlink(resolve('node_modules'),join(folder,'node_modules'),'dir');
@@ -95,6 +97,7 @@ try {
   await serve(process.execPath,[next,'start','web',...localArgs,'-p','14131'],origin+'/icon.svg',200);
   execFileSync(process.execPath,[next,'build',folder,'--webpack'],{env,stdio:'inherit'});
   await serve(process.execPath,[next,'start',folder,...localArgs,'-p','14132'],reference+'/branding/buses',200);
+  if(!process.argv.includes('--nota-only')) {
   if(!process.argv.includes('--spm-only')) {
   if(!process.argv.includes('--booking-only')) {
   const compare=spawn('python',['tests/browser/compare.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
@@ -109,6 +112,9 @@ try {
   }
   const spm=spawn('python',['tests/browser/spm.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [spmCode]=await once(spm,'exit');assert.equal(spmCode,0,'SPM comparison failed');
+  }
+  const nota=spawn('python',['tests/browser/nota.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
+  const [notaCode]=await once(nota,'exit');assert.equal(notaCode,0,'Nota comparison failed');
   console.log('Browser evidence:',evidence);
 } finally {
   for (const child of children.reverse()) {
