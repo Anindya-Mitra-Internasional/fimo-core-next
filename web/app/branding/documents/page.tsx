@@ -1,6 +1,8 @@
 import { ClipboardList, ScrollText } from "lucide-react";
 import {apiRequest,staffContext} from "@/lib/bus";
-import {record,photo} from "./actions";
+import ConfirmDelete from "@/components/ConfirmDelete";
+import NotaSignModal from "@/components/dashboard/NotaSignModal";
+import {createNota,mutateNota,record,photo} from "./actions";
 import { DOC_TYPES, effectiveStatus } from "@/lib/branding";
 import BrandingDocumentsTable, { type DocGroup, type DocSlot } from "@/components/dashboard/BrandingDocumentsTable";
 
@@ -44,6 +46,12 @@ export default async function DocumentsPage({
     docs:{id:string,record_id:string,doc_type:string,file_name:string}[],
     photos:{id:string,file_name:string,no_polisi:string}[],
     buses:{id:string,no_polisi:string}[],bookings:BRow[]};
+  const notesResponse=await apiRequest('/branding/nota');
+  if(!notesResponse.ok)throw new Error("Gagal membaca Nota Dinas.");
+  type Nota={body?:{perihal?:string;catatan?:string};id:string,number:string,status:string,replaces:string|null,signed_at:string|null,signed_by_name:string|null,branding_bookings:{brand_name:string;reference_no:string|null}|null,payment_terms:{skema?:string}};
+  const {notas,mySignature}=await notesResponse.json() as {notas:Nota[],mySignature:{has:boolean;canSign:boolean;previewUrl:string|null;displayName:string}};
+  const bookingGroups=new Map<string,{booking:BRow;busCount:number}>();
+  for(const b of bookings){const key=b.transaction_id??b.reference_no??b.id;const item=bookingGroups.get(key);if(item)item.busCount++;else bookingGroups.set(key,{booking:b,busCount:1});}
   const docOf = (recordId: string, type: string) =>
     (docs ?? []).find((d) => d.record_id === recordId && d.doc_type === type);
 
@@ -115,6 +123,135 @@ export default async function DocumentsPage({
     <>
       {sp.ok && <div className="alert ok">{OK[sp.ok] ?? "Berhasil."}{sp.msg ? <div className="small-text">{sp.msg}</div> : null}</div>}
       {sp.error && <div className="alert error">{ERR[sp.error] ?? sp.error}{sp.msg ? <div className="small-text">{sp.msg}</div> : null}</div>}
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h3 className="section-title" style={{ marginTop: 0 }}>
+          <ScrollText size={18} /> Nota Dinas ke Legal
+        </h3>
+        {canManage && (
+          <form action={createNota} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 14 }}>
+            <div>
+              <label htmlFor="n_booking">Booking terkait</label>
+              <select id="n_booking" name="booking_id">
+                <option value="">— tanpa booking —</option>
+                {[...bookingGroups.values()].map(({ booking: b, busCount }) => (
+                  <option key={b.id} value={b.id}>
+                    {b.reference_no ?? "REF-—"} - {b.company_name ?? b.brand_name} - {b.start_date} s.d. {b.end_date} ({busCount} bus)
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="n_skema">Skema pembayaran</label>
+              <select id="n_skema" name="skema">
+                <option value="SEKALI">1 kali</option>
+                <option value="TIGA_TAHAP">3 tahap</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="n_perihal">Perihal</label>
+              <input id="n_perihal" name="perihal" />
+            </div>
+            <div>
+              <label htmlFor="n_ref">No. surat referensi klien</label>
+              <input id="n_ref" name="ref_no" placeholder="17/WM/PM/2026" />
+            </div>
+            <div>
+              <label htmlFor="n_refdate">Tanggal surat referensi</label>
+              <input id="n_refdate" name="ref_date" type="date" />
+            </div>
+            <div>
+              <label htmlFor="n_refperihal">Perihal surat referensi</label>
+              <input id="n_refperihal" name="ref_perihal" placeholder="Persetujuan Syarat dan Kondisi" />
+            </div>
+            <div>
+              <label htmlFor="n_docdate">Tanggal nota dinas</label>
+              <input id="n_docdate" name="doc_date" type="date" />
+            </div>
+            <div>
+              <label htmlFor="n_deadline">Batas pembayaran (skema 1x)</label>
+              <input id="n_deadline" name="pay_deadline" type="date" />
+            </div>
+            <div>
+              <label htmlFor="n_t1">Batas termin 1 (skema 3 tahap)</label>
+              <input id="n_t1" name="termin_1" placeholder="cth. 7 Mei 2026" />
+            </div>
+            <div>
+              <label htmlFor="n_t2">Batas termin 2</label>
+              <input id="n_t2" name="termin_2" />
+            </div>
+            <div>
+              <label htmlFor="n_t3">Batas termin 3</label>
+              <input id="n_t3" name="termin_3" />
+            </div>
+            <div>
+              <label htmlFor="n_catatan">Catatan</label>
+              <input id="n_catatan" name="catatan" />
+            </div>
+            <div style={{ alignSelf: "end" }}>
+              <button className="btn primary" type="submit">Buat Nota Dinas</button>
+            </div>
+          </form>
+        )}
+        <div style={{ overflowX: "auto" }}>
+          <table className="dt-table">
+            <thead><tr><th>Nomor</th><th>Booking</th><th>Skema</th><th>Status</th><th>Dokumen</th>{canManage && <th>Aksi</th>}</tr></thead>
+            <tbody>
+              {(notas ?? []).map((n) => (
+                <tr key={n.id}>
+                  <td className="small-text">{n.number}{n.replaces && <div>Menggantikan <a href={`/api/branding/nota/${n.replaces}/pdf`}>{notas.find(old=>old.id===n.replaces)?.number??"Nota FINAL"}</a></div>}</td>
+                  <td>
+                    {(n.branding_bookings as unknown as { brand_name: string } | null)?.brand_name ?? "-"}
+                    {(n.branding_bookings as unknown as { reference_no: string | null } | null)?.reference_no && (
+                      <div className="ref-mono muted">{(n.branding_bookings as unknown as { reference_no: string }).reference_no}</div>
+                    )}
+                  </td>
+                  <td>{(n.payment_terms as { skema?: string })?.skema === "TIGA_TAHAP" ? "3 tahap" : "1 kali"}</td>
+                  <td>
+                    <span className={`tag ${n.status === "FINAL" ? "on" : ""}`}>{n.status}</span>
+                    {(n as { signed_at?: string | null }).signed_at && (
+                      <div className="small-text muted">
+                        Ditandatangani • {(n as { signed_by_name?: string | null }).signed_by_name ?? "—"} ·{" "}
+                        {new Date((n as { signed_at: string }).signed_at).toLocaleDateString("id-ID")}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <a className="btn ghost small" href={`/api/branding/nota/${n.id}/pdf`} target="_blank" rel="noreferrer">PDF</a>
+                  </td>
+                  {canManage && (
+                    <td>
+                      {n.status !== "FINAL" ? (
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <details><summary>Edit</summary><form action={mutateNota.bind(null,n.id,"edit")}><label>Perihal<input name="perihal" defaultValue={n.body?.perihal??""}/></label><label>Catatan<input name="catatan" defaultValue={n.body?.catatan??""}/></label><button className="btn small">Simpan</button></form></details>
+                          <NotaSignModal
+                            notaId={n.id}
+                            number={n.number}
+                            brandLabel={(n.branding_bookings as unknown as { brand_name: string } | null)?.brand_name ?? "-"}
+                            skema={(n.payment_terms as { skema?: string })?.skema === "TIGA_TAHAP" ? "3 tahap" : "1 kali"}
+                            status={n.status}
+                            signedByName={(n as { signed_by_name?: string | null }).signed_by_name ?? null}
+                            signedAt={(n as { signed_at?: string | null }).signed_at ?? null}
+                            mySignature={mySignature}
+                          />
+                          <form action={mutateNota.bind(null,n.id,"final")}>
+
+                            <button className="btn small" type="submit">Finalkan</button>
+                          </form>
+                          <ConfirmDelete action={mutateNota.bind(null,n.id,"delete")} message={`Nota Dinas ${n.number} (draf) akan dihapus permanen.`} />
+                        </div>
+                      ) : (
+                        <div><span className="muted small-text">Terkunci</span><form action={mutateNota.bind(null,n.id,"replace")}><button className="btn ghost small">Buat surat pengganti</button></form></div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {(notas ?? []).length === 0 && <tr><td colSpan={6} className="muted">Belum ada Nota Dinas.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <h3 className="section-title"><ClipboardList size={18}/> Dokumen Administrasi per Transaksi
       </h3>
