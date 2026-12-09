@@ -19,3 +19,19 @@ const BRANDING_TONES: Record<string, BadgeTone> = {
 export function BrandingStatusBadge({ status }: { status: string }) {
   return <StatusBadge tone={BRANDING_TONES[status] ?? "neutral"}>{status}</StatusBadge>;
 }
+
+const SPM_TONES: Record<string, BadgeTone> = {
+  Disetujui: "ok",
+  Disanggah: "danger",
+  Rejected: "danger",
+  "Klarifikasi Diajukan": "info",
+  Matched: "info",
+  "Pending Review": "warn",
+  "Requires Clarification": "warn",
+  Unmatched: "neutral",
+};
+
+export function SpmStatusBadge({ status }: { status: string }) {
+  const label = status === "Rejected" ? "Rejected (GUGUR)" : status;
+  return <StatusBadge tone={SPM_TONES[status] ?? "neutral"}>{label}</StatusBadge>;
+}

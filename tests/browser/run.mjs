@@ -41,7 +41,7 @@ async function put(file,contents) {
 }
 async function prepareReference() {
   const components='ThemeToggle GlobalSearch MobileNav NavLinks AccountMenu AppFooter BottomNav AgentFab Splash NavProgress NotificationCenter Logo ToastStack PwaRegister ConfirmDelete'.split(' ');
-  const files=['app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/page.tsx','app/(app)/branding/buses/page.tsx','app/(app)/branding/pricing/page.tsx','lib/branding.ts','lib/branding-server.ts','app/globals.css','app/icon.svg','tsconfig.json','package.json',
+  const files=['app/(app)/spm/page.tsx',...['reconciliation','rates','penalties'].map(n=>'app/(app)/spm/'+n+'/page.tsx'),'lib/spm.ts','components/spm/spm-data.ts',...['SpmPrototype','SpmPager','WorkflowPrototype','RatesTable'].map(n=>'components/spm/'+n+'.tsx'),'app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/page.tsx','app/(app)/branding/buses/page.tsx','app/(app)/branding/pricing/page.tsx','lib/branding.ts','lib/branding-server.ts','app/globals.css','app/icon.svg','tsconfig.json','package.json',
     ...['bookings','kanban','history','documents','rekap-bus','pendapatan','pendapatan/klaim'].map(page=>'app/(app)/branding/'+page+'/page.tsx'),
     ...['BusPicker','CollapsibleSection','datatable/StatusBadge','dashboard/BrandingTransactionTable','dashboard/OverrideTotalModal','dashboard/AddBusModal','dashboard/BrandingLetterDownload','dashboard/Kanban','dashboard/BrandingKanban','dashboard/Dash','dashboard/CountUp','dashboard/BrandingPeriodFilter','dashboard/BrandingInsights','dashboard/NotaSignModal','dashboard/BrandingDocumentsTable','laporan/MonthRecapTable','laporan/ReportExportMenu','laporan/BrandingIncomeClaimBuilder'].map(name=>'components/'+name+'.tsx'),
     ...['claim.ts','laporan.ts','branding-adjust.ts','branding-activity.ts','dashboard-kpi.ts','notifications.ts','bus-recap-filter.ts','branding-income-claims.ts','report-pdf.ts','transjogja-logo.ts','vendor/jszip.ts','vendor/jszip.min.js'].map(name=>'lib/'+name),
@@ -50,6 +50,7 @@ async function prepareReference() {
   for(const file of files) await put(file,execFileSync('git',['-C',stable,'show',pin+':'+file]));
   for(const [name,path] of [['auth','lib/auth.ts'],['modules','lib/modules.ts'],['rows','lib/supabase/server.ts']])
     await put(path,await readFile('tests/browser/reference/'+name+'.ts'));
+  await put('lib/module-access.ts','export function canRead(){return true;}');
   await put('lib/supabase/admin.ts','export function createAdminClient(){throw Error("Synthetic reference is read only");}');
   await put('fixtures.json','[]');
   await put('pricing.json','null');
@@ -75,12 +76,13 @@ try {
   const pool=new Pool({connectionString:url.href});
   const tokens={};
   try {
-    for(const role of ['manager','reader','none','pricing_manager','pricing_reader','booking_manager']){
+    for(const role of ['manager','reader','none','pricing_manager','pricing_reader','booking_manager','spm_manager']){
       await pool.query('INSERT INTO roles VALUES ($1)',[role]);
       const perms=role==='none'?[]:['branding.bus.view'];
       if(role==='manager' || role==='pricing_manager') perms.push('branding.bus.manage');
       if(role.startsWith('pricing_')) perms.push('branding.pricing.view');
       if(role==='pricing_manager') perms.push('branding.pricing.manage');
+      if(role==='spm_manager') perms.push('spm.view','spm.manage','branding.bus.manage');
       if(role==='booking_manager') perms.push('branding.bus.manage','branding.booking.view','branding.booking.manage','branding.booking.delete','branding.booking.add_bus','branding.total.override','branding.documents.view','branding.documents.manage','branding.reports.view','branding.dashboard.view');
       for(const perm of perms) await pool.query('INSERT INTO role_permissions VALUES ($1,$2)',[role,perm]);
       const user=await pool.query("INSERT INTO staff(username,display_name,role) VALUES ($1,'Staf Uji',$2) RETURNING id",[role==='manager'?'staf_uji':'uji_'+role,role]);
@@ -93,6 +95,7 @@ try {
   await serve(process.execPath,[next,'start','web',...localArgs,'-p','14131'],origin+'/icon.svg',200);
   execFileSync(process.execPath,[next,'build',folder,'--webpack'],{env,stdio:'inherit'});
   await serve(process.execPath,[next,'start',folder,...localArgs,'-p','14132'],reference+'/branding/buses',200);
+  if(!process.argv.includes('--spm-only')) {
   if(!process.argv.includes('--booking-only')) {
   const compare=spawn('python',['tests/browser/compare.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [code]=await once(compare,'exit');
@@ -103,6 +106,9 @@ try {
   }
   const booking=spawn('python',['tests/browser/booking.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [bookingCode]=await once(booking,'exit');assert.equal(bookingCode,0,'booking browser comparison failed');
+  }
+  const spm=spawn('python',['tests/browser/spm.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
+  const [spmCode]=await once(spm,'exit');assert.equal(spmCode,0,'SPM comparison failed');
   console.log('Browser evidence:',evidence);
 } finally {
   for (const child of children.reverse()) {

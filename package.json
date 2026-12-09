@@ -10,7 +10,8 @@
     "test:bus": "node --test tests/bus.test.mjs",
     "test:browser": "node tests/browser/run.mjs",
     "test:pricing": "node --test tests/pricing.test.mjs",
-    "test:booking": "node --test tests/booking.test.mjs"
+    "test:booking": "node --test tests/booking.test.mjs",
+    "test:spm": "node --test tests/spm.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11",
