@@ -1,0 +1,1246 @@
+{
+  "repository": "garulangit/fimo-core-next",
+  "main": "977549f8e6310a2a5237555319e216079a467644",
+  "modules": [
+    {
+      "branch": "build/bus",
+      "sha": "2341114c59066bbe7d2ad4b4293fe32bc35e7fcb",
+      "parent": "977549f8e6310a2a5237555319e216079a467644",
+      "date": "2026-12-08T12:24:28Z",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": ".dockerignore"
+        },
+        {
+          "status": "A",
+          "path": ".gitignore"
+        },
+        {
+          "status": "A",
+          "path": "Dockerfile"
+        },
+        {
+          "status": "M",
+          "path": "README.md"
+        },
+        {
+          "status": "A",
+          "path": "api/src/access.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/buses.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/tsconfig.json"
+        },
+        {
+          "status": "A",
+          "path": "compose.yaml"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0001_bus.sql"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0002_booking_operator.sql"
+        },
+        {
+          "status": "A",
+          "path": "infra/minio/Dockerfile"
+        },
+        {
+          "status": "A",
+          "path": "package-lock.json"
+        },
+        {
+          "status": "A",
+          "path": "package.json"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/compare.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/reference/modules.ts"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/bus.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/buses/actions.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/buses/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/buses/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/bus.css"
+        },
+        {
+          "status": "A",
+          "path": "web/app/forbidden.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/icon.svg"
+        },
+        {
+          "status": "A",
+          "path": "web/app/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/unauthorized.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/AccountMenu.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/AppFooter.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/BusBell.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/BusNavigation.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/ConfirmDelete.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/GlobalSearch.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/Logo.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/MobileNav.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/ThemeToggle.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/ToastStack.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/BulkSelection.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/DataTable.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/TablePagination.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/TableToolbar.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/types.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/bus.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/next-env.d.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/next.config.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/tsconfig.json"
+        }
+      ]
+    },
+    {
+      "branch": "build/pricing",
+      "sha": "12004181f7dcbc32475a5710af6245d09f145636",
+      "parent": "2341114c59066bbe7d2ad4b4293fe32bc35e7fcb",
+      "date": "2026-12-08T18:57:34Z",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "README.md"
+        },
+        {
+          "status": "M",
+          "path": "api/src/access.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/pricing.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/session.ts"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0003_pricing.sql"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/pricing.py"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "M",
+          "path": "tests/bus.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/pricing.test.mjs"
+        },
+        {
+          "status": "D",
+          "path": "web/app/branding/buses/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/pricing/actions.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/pricing/page.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/BusNavigation.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/lib/bus.ts"
+        }
+      ]
+    },
+    {
+      "branch": "build/booking",
+      "sha": "2e46976f62500b1cb74ad09b0f8f1955be6540be",
+      "parent": "12004181f7dcbc32475a5710af6245d09f145636",
+      "date": "2026-12-09T00:58:13Z",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "api/src/booking.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/expiration.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/files.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/income.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/notifications.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/objects.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/overview.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/report-export.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/report-pdf.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/stationery.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/transjogja-logo.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/recap.ts"
+        },
+        {
+          "status": "M",
+          "path": "compose.yaml"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0004_booking.sql"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0005_booking_files.sql"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0006_booking_income.sql"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0007_notifications.sql"
+        },
+        {
+          "status": "M",
+          "path": "package-lock.json"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "A",
+          "path": "tests/booking.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/booking.py"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/alokasi/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/bookings/actions.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/bookings/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/documents/actions.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/documents/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/history/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/kanban/page.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/app/branding/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/pendapatan/klaim/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/pendapatan/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/rekap-bus/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/branding/surat-berakhir/page.tsx"
+        },
+        {
+          "status": "D",
+          "path": "web/app/bus.css"
+        },
+        {
+          "status": "A",
+          "path": "web/app/globals.css"
+        },
+        {
+          "status": "M",
+          "path": "web/app/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/BottomNav.tsx"
+        },
+        {
+          "status": "D",
+          "path": "web/components/BusBell.tsx"
+        },
+        {
+          "status": "D",
+          "path": "web/components/BusNavigation.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/BusPicker.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/CollapsibleSection.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/NavLinks.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/NotificationCenter.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/AddBusModal.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingDocumentsTable.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingInsights.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingKanban.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingLetterDownload.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingPeriodFilter.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/BrandingTransactionTable.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/CountUp.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/Dash.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/Kanban.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/OverrideTotalModal.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/datatable/StatusBadge.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/laporan/BrandingIncomeClaimBuilder.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/laporan/MonthRecapTable.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/laporan/ReportExportMenu.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/branding-income-claims.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/branding.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/bus-recap-filter.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/lib/bus.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/docx.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/laporan.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/next.config.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/public/branding-letter-templates/confirmation.docx"
+        },
+        {
+          "status": "A",
+          "path": "web/public/branding-letter-templates/offer.docx"
+        }
+      ]
+    },
+    {
+      "branch": "build/spm",
+      "sha": "f1c7963902238df58ccfaf41ffd123e4da25f939",
+      "parent": "2e46976f62500b1cb74ad09b0f8f1955be6540be",
+      "date": "2026-12-09T01:16:34Z",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/spm-letter.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/spm-import.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/spm-report.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/spm.ts"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0008_spm.sql"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/spm.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/spm.test.mjs"
+        },
+        {
+          "status": "M",
+          "path": "web/app/branding/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/spm/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/spm/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/spm/penalties/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/spm/rates/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/spm/reconciliation/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/StaffShell.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/datatable/StatusBadge.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/spm/RatesTable.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/spm/SpmPager.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/spm/SpmPrototype.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/spm/WorkflowPrototype.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/spm/spm-data.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/spm.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/next.config.mjs"
+        }
+      ]
+    },
+    {
+      "branch": "build/nota",
+      "sha": "bd869fef7f1339abb67e591e66fbdedfbb251a43",
+      "parent": "f1c7963902238df58ccfaf41ffd123e4da25f939",
+      "date": "2026-12-09T01:23:18Z",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/nota.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/nota-pdf.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/presentation/nota-trayek.ts"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0009_nota.sql"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/nota.py"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/nota.test.mjs"
+        },
+        {
+          "status": "M",
+          "path": "web/app/branding/documents/actions.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/app/branding/documents/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/NotaSignModal.tsx"
+        }
+      ]
+    },
+    {
+      "branch": "build/klaim",
+      "sha": "0080bfbca2f6553c125b156b384fafaa045ddc21",
+      "parent": "bd869fef7f1339abb67e591e66fbdedfbb251a43",
+      "date": "2026-12-09T06:12:18Z",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "api/src/claim-data.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/claim-files.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/claim-master.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/claim-writes.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/claims.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0010_claim.sql"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/claim.py"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/claim.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/[id]/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/kanban/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/list/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/master/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/new/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/reports/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/claim/verify/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/ClaimSummaryDownload.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/ConfirmDelete.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/NavProgress.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/Splash.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/StaffShell.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/ClaimKanban.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/datatable/StatusBadge.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/lib/bus.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/claim-server.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/claim.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/next.config.mjs"
+        }
+      ]
+    },
+    {
+      "branch": "build/auth",
+      "sha": "d3a088b0b853fe8760745999fc28fdab80c99f67",
+      "parent": "0080bfbca2f6553c125b156b384fafaa045ddc21",
+      "date": "2026-12-09T11:22:44Z",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "README.md"
+        },
+        {
+          "status": "A",
+          "path": "VERIFICATION.md"
+        },
+        {
+          "status": "M",
+          "path": "api/src/access.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/admin.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/agent.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/db.ts"
+        },
+        {
+          "status": "M",
+          "path": "api/src/main.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/platform-dashboard.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/platform-search.ts"
+        },
+        {
+          "status": "A",
+          "path": "api/src/safe-errors.ts"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0011_platform.sql"
+        },
+        {
+          "status": "A",
+          "path": "db/migrations/0012_auth.sql"
+        },
+        {
+          "status": "A",
+          "path": "scripts/bootstrap-admin.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/auth.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/auth_reference.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/auth_ui.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/platform_reference.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/platform_ui.py"
+        },
+        {
+          "status": "A",
+          "path": "tests/browser/reference/admin.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/auth.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/reference/rows.ts"
+        },
+        {
+          "status": "M",
+          "path": "tests/browser/run.mjs"
+        },
+        {
+          "status": "A",
+          "path": "tests/platform.test.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/app/admin/users/[id]/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/admin/users/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/agent/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/agent/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/api/search/route.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/apple-icon.png"
+        },
+        {
+          "status": "A",
+          "path": "web/app/change-password/page.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/app/forbidden.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/home/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/home/page.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/app/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/login/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/manifest.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/notifications/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/notifications/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/photo-stamp-overtime/[[...asset]]/route.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/app/photo-stamp/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/photo-stamp/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/search/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/search/page.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/app/unauthorized.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/workspace/applications/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/workspace/applications/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/workspace/drive/layout.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/app/workspace/drive/page.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/AccountActions.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/AccountMenu.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/AgentFab.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/BottomNav.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/GlobalSearch.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/LoginMascots.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/NavLinks.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/PermissionMatrix.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/PwaRegister.tsx"
+        },
+        {
+          "status": "M",
+          "path": "web/components/StaffShell.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/DashboardTilt.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/dashboard/TrendChart.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/workspace/ApplicationCatalog.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/workspace/WorkDriveCatalog.tsx"
+        },
+        {
+          "status": "A",
+          "path": "web/components/workspace/catalog.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/lib/bus.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/metric-tones.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/platform.ts"
+        },
+        {
+          "status": "A",
+          "path": "web/lib/roles.ts"
+        },
+        {
+          "status": "M",
+          "path": "web/next.config.mjs"
+        },
+        {
+          "status": "A",
+          "path": "web/photo-stamp-overtime/index.html"
+        },
+        {
+          "status": "A",
+          "path": "web/photo-stamp-overtime/vendor/exif-reader.min.js"
+        },
+        {
+          "status": "A",
+          "path": "web/photo-stamp-overtime/vendor/jspdf.umd.min.js"
+        },
+        {
+          "status": "A",
+          "path": "web/public/icons/icon-192.png"
+        },
+        {
+          "status": "A",
+          "path": "web/public/icons/icon-512.png"
+        },
+        {
+          "status": "A",
+          "path": "web/public/icons/icon-maskable-512.png"
+        },
+        {
+          "status": "A",
+          "path": "web/public/sw.js"
+        },
+        {
+          "status": "A",
+          "path": "web/public/workspace-icons/cpanel.svg"
+        },
+        {
+          "status": "A",
+          "path": "web/public/workspace-icons/dashboard-ticketing.svg"
+        },
+        {
+          "status": "A",
+          "path": "web/public/workspace-icons/gps.svg"
+        }
+      ]
+    }
+  ]
+}

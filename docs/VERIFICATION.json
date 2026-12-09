@@ -1,0 +1,49 @@
+{
+  "date_utc": "2026-12-09",
+  "source_branch": "build/auth",
+  "source_sha": "d3a088b0b853fe8760745999fc28fdab80c99f67",
+  "documentation_base": "977549f8e6310a2a5237555319e216079a467644",
+  "typecheck": {
+    "command": "npm run typecheck",
+    "result": "PASS"
+  },
+  "api_build": {
+    "command": "npm run build:api",
+    "result": "PASS"
+  },
+  "web_build": {
+    "command": "NEXT_TELEMETRY_DISABLED=1 npm run build:web",
+    "result": "PASS"
+  },
+  "sql_api": {
+    "passed": 107,
+    "total": 107,
+    "failed": 0,
+    "skipped": 0,
+    "per_module": {
+      "bus": 15,
+      "pricing": 11,
+      "booking": 36,
+      "spm": 12,
+      "nota": 9,
+      "klaim": 11,
+      "auth": 13
+    }
+  },
+  "platform_browser": {
+    "passed": 5,
+    "total": 5,
+    "failed": 0,
+    "skipped": 0
+  },
+  "screenshots": {
+    "count": 36,
+    "final_http_200": 36,
+    "redirects": 1,
+    "manifest": "screenshots/manifest.json"
+  },
+  "data": "synthetic only",
+  "production_data_used": false,
+  "new_dependencies_installed": false,
+  "main_modified": false
+}

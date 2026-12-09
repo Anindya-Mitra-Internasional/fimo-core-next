@@ -1,0 +1,191 @@
+# Screenshot aplikasi berjalan
+
+Sumber: `build/auth d3a088b0b853fe8760745999fc28fdab80c99f67`. Waktu pengambilan UTC: 2026-12-09T12:04:30.180704+00:00. Chromium memakai viewport 1440 × 1000 dan reduced motion. Aplikasi Next/Nest berjalan lokal dengan PostgreSQL disposable. Akun, bus, master dan klaim yang digunakan seluruhnya sintetis. Screenshot diambil langsung dengan Playwright; tidak memakai mockup, generator gambar atau penyuntingan isi layar.
+
+Screenshot menangkap viewport, bukan seluruh halaman panjang. Modul tanpa fixture transaksi menampilkan empty state yang nyata. Photo Stamp adalah tampilan aplikasi tertanam; tidak ada foto produksi yang diunggah. Redirect alokasi dan surat tanpa referensi diberi keterangan eksplisit.
+
+Manifest memuat route, path yang benar-benar dirender, status HTTP, viewport dan SHA-256 PNG: [manifest.json](screenshots/manifest.json). UUID pada path detail adalah fixture sintetis, bukan identitas produksi. Screenshot tidak memuat cookie/token atau password.
+
+| File | Halaman diminta | Catatan |
+|---|---|---|
+| [01-login.png](screenshots/01-login.png) | `/login` | HTTP 200; data sintetis |
+| [02-buses.png](screenshots/02-buses.png) | `/branding/buses` | HTTP 200; data sintetis |
+| [03-admin-users-detail.png](screenshots/03-admin-users-detail.png) | `/admin/users/[id]` | HTTP 200; data sintetis |
+| [04-admin-users.png](screenshots/04-admin-users.png) | `/admin/users` | HTTP 200; data sintetis |
+| [05-agent.png](screenshots/05-agent.png) | `/agent` | HTTP 200; data sintetis |
+| [06-branding-alokasi.png](screenshots/06-branding-alokasi.png) | `/branding/alokasi` | Redirect ke /branding/pendapatan |
+| [07-branding-bookings.png](screenshots/07-branding-bookings.png) | `/branding/bookings` | HTTP 200; data sintetis |
+| [08-branding-documents.png](screenshots/08-branding-documents.png) | `/branding/documents` | HTTP 200; data sintetis |
+| [09-branding-history.png](screenshots/09-branding-history.png) | `/branding/history` | HTTP 200; data sintetis |
+| [10-branding-kanban.png](screenshots/10-branding-kanban.png) | `/branding/kanban` | HTTP 200; data sintetis |
+| [11-branding.png](screenshots/11-branding.png) | `/branding` | HTTP 200; data sintetis |
+| [12-branding-pendapatan-klaim.png](screenshots/12-branding-pendapatan-klaim.png) | `/branding/pendapatan/klaim` | HTTP 200; data sintetis |
+| [13-branding-pendapatan.png](screenshots/13-branding-pendapatan.png) | `/branding/pendapatan` | HTTP 200; data sintetis |
+| [14-branding-pricing.png](screenshots/14-branding-pricing.png) | `/branding/pricing` | HTTP 200; data sintetis |
+| [15-branding-rekap-bus.png](screenshots/15-branding-rekap-bus.png) | `/branding/rekap-bus` | HTTP 200; data sintetis |
+| [16-branding-surat-berakhir.png](screenshots/16-branding-surat-berakhir.png) | `/branding/surat-berakhir` | Keadaan tanpa referensi transaksi |
+| [17-change-password.png](screenshots/17-change-password.png) | `/change-password` | HTTP 200; data sintetis |
+| [18-claim-detail.png](screenshots/18-claim-detail.png) | `/claim/[id]` | HTTP 200; data sintetis |
+| [19-claim-kanban.png](screenshots/19-claim-kanban.png) | `/claim/kanban` | HTTP 200; data sintetis |
+| [20-claim-list.png](screenshots/20-claim-list.png) | `/claim/list` | HTTP 200; data sintetis |
+| [21-claim-master.png](screenshots/21-claim-master.png) | `/claim/master` | HTTP 200; data sintetis |
+| [22-claim-new.png](screenshots/22-claim-new.png) | `/claim/new` | HTTP 200; data sintetis |
+| [23-claim.png](screenshots/23-claim.png) | `/claim` | HTTP 200; data sintetis |
+| [24-claim-reports.png](screenshots/24-claim-reports.png) | `/claim/reports` | HTTP 200; data sintetis |
+| [25-claim-verify.png](screenshots/25-claim-verify.png) | `/claim/verify` | HTTP 200; data sintetis |
+| [26-home.png](screenshots/26-home.png) | `/home` | HTTP 200; data sintetis |
+| [27-notifications.png](screenshots/27-notifications.png) | `/notifications` | HTTP 200; data sintetis |
+| [28-dashboard.png](screenshots/28-dashboard.png) | `/` | HTTP 200; data sintetis |
+| [29-photo-stamp.png](screenshots/29-photo-stamp.png) | `/photo-stamp` | HTTP 200; data sintetis |
+| [30-search.png](screenshots/30-search.png) | `/search` | HTTP 200; data sintetis |
+| [31-spm.png](screenshots/31-spm.png) | `/spm` | HTTP 200; data sintetis |
+| [32-spm-penalties.png](screenshots/32-spm-penalties.png) | `/spm/penalties` | HTTP 200; data sintetis |
+| [33-spm-rates.png](screenshots/33-spm-rates.png) | `/spm/rates` | HTTP 200; data sintetis |
+| [34-spm-reconciliation.png](screenshots/34-spm-reconciliation.png) | `/spm/reconciliation` | HTTP 200; data sintetis |
+| [35-workspace-applications.png](screenshots/35-workspace-applications.png) | `/workspace/applications` | HTTP 200; data sintetis |
+| [36-workspace-drive.png](screenshots/36-workspace-drive.png) | `/workspace/drive` | HTTP 200; data sintetis |
+
+## /login
+
+![/login — aplikasi berjalan dengan fixture sintetis](screenshots/01-login.png)
+
+## /branding/buses
+
+![/branding/buses — aplikasi berjalan dengan fixture sintetis](screenshots/02-buses.png)
+
+## /admin/users/[id]
+
+![/admin/users/[id] — aplikasi berjalan dengan fixture sintetis](screenshots/03-admin-users-detail.png)
+
+## /admin/users
+
+![/admin/users — aplikasi berjalan dengan fixture sintetis](screenshots/04-admin-users.png)
+
+## /agent
+
+![/agent — aplikasi berjalan dengan fixture sintetis](screenshots/05-agent.png)
+
+## /branding/alokasi
+
+![/branding/alokasi — aplikasi berjalan dengan fixture sintetis](screenshots/06-branding-alokasi.png)
+
+## /branding/bookings
+
+![/branding/bookings — aplikasi berjalan dengan fixture sintetis](screenshots/07-branding-bookings.png)
+
+## /branding/documents
+
+![/branding/documents — aplikasi berjalan dengan fixture sintetis](screenshots/08-branding-documents.png)
+
+## /branding/history
+
+![/branding/history — aplikasi berjalan dengan fixture sintetis](screenshots/09-branding-history.png)
+
+## /branding/kanban
+
+![/branding/kanban — aplikasi berjalan dengan fixture sintetis](screenshots/10-branding-kanban.png)
+
+## /branding
+
+![/branding — aplikasi berjalan dengan fixture sintetis](screenshots/11-branding.png)
+
+## /branding/pendapatan/klaim
+
+![/branding/pendapatan/klaim — aplikasi berjalan dengan fixture sintetis](screenshots/12-branding-pendapatan-klaim.png)
+
+## /branding/pendapatan
+
+![/branding/pendapatan — aplikasi berjalan dengan fixture sintetis](screenshots/13-branding-pendapatan.png)
+
+## /branding/pricing
+
+![/branding/pricing — aplikasi berjalan dengan fixture sintetis](screenshots/14-branding-pricing.png)
+
+## /branding/rekap-bus
+
+![/branding/rekap-bus — aplikasi berjalan dengan fixture sintetis](screenshots/15-branding-rekap-bus.png)
+
+## /branding/surat-berakhir
+
+![/branding/surat-berakhir — aplikasi berjalan dengan fixture sintetis](screenshots/16-branding-surat-berakhir.png)
+
+## /change-password
+
+![/change-password — aplikasi berjalan dengan fixture sintetis](screenshots/17-change-password.png)
+
+## /claim/[id]
+
+![/claim/[id] — aplikasi berjalan dengan fixture sintetis](screenshots/18-claim-detail.png)
+
+## /claim/kanban
+
+![/claim/kanban — aplikasi berjalan dengan fixture sintetis](screenshots/19-claim-kanban.png)
+
+## /claim/list
+
+![/claim/list — aplikasi berjalan dengan fixture sintetis](screenshots/20-claim-list.png)
+
+## /claim/master
+
+![/claim/master — aplikasi berjalan dengan fixture sintetis](screenshots/21-claim-master.png)
+
+## /claim/new
+
+![/claim/new — aplikasi berjalan dengan fixture sintetis](screenshots/22-claim-new.png)
+
+## /claim
+
+![/claim — aplikasi berjalan dengan fixture sintetis](screenshots/23-claim.png)
+
+## /claim/reports
+
+![/claim/reports — aplikasi berjalan dengan fixture sintetis](screenshots/24-claim-reports.png)
+
+## /claim/verify
+
+![/claim/verify — aplikasi berjalan dengan fixture sintetis](screenshots/25-claim-verify.png)
+
+## /home
+
+![/home — aplikasi berjalan dengan fixture sintetis](screenshots/26-home.png)
+
+## /notifications
+
+![/notifications — aplikasi berjalan dengan fixture sintetis](screenshots/27-notifications.png)
+
+## /
+
+![/ — aplikasi berjalan dengan fixture sintetis](screenshots/28-dashboard.png)
+
+## /photo-stamp
+
+![/photo-stamp — aplikasi berjalan dengan fixture sintetis](screenshots/29-photo-stamp.png)
+
+## /search
+
+![/search — aplikasi berjalan dengan fixture sintetis](screenshots/30-search.png)
+
+## /spm
+
+![/spm — aplikasi berjalan dengan fixture sintetis](screenshots/31-spm.png)
+
+## /spm/penalties
+
+![/spm/penalties — aplikasi berjalan dengan fixture sintetis](screenshots/32-spm-penalties.png)
+
+## /spm/rates
+
+![/spm/rates — aplikasi berjalan dengan fixture sintetis](screenshots/33-spm-rates.png)
+
+## /spm/reconciliation
+
+![/spm/reconciliation — aplikasi berjalan dengan fixture sintetis](screenshots/34-spm-reconciliation.png)
+
+## /workspace/applications
+
+![/workspace/applications — aplikasi berjalan dengan fixture sintetis](screenshots/35-workspace-applications.png)
+
+## /workspace/drive
+
+![/workspace/drive — aplikasi berjalan dengan fixture sintetis](screenshots/36-workspace-drive.png)
+
