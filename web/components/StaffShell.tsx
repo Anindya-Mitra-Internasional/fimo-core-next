@@ -1,3 +1,5 @@
+import AgentFab from "./AgentFab";
+import {roleLabel} from '@/lib/roles';
 import {Suspense} from "react";
 import Splash from "./Splash";
 import NavProgress from "./NavProgress";
@@ -23,8 +25,8 @@ export default async function StaffShell({children}:{children:React.ReactNode}) 
   };
   const brandingVisible=Object.values(featureAccess).some(Boolean);
   const claimAccess={'claim.overview':has('claim.dashboard.view'),'claim.list':has('claim.claim.view'),'claim.verify':has('claim.claim.verify'),'claim.reports':has('claim.reports.view'),'claim.create':has('claim.claim.create')};
-  const navigation={modules:[{code:'claim',name:'Klaim Subsidi',enabled:true},{code:'branding',name:'Branding TransJogja',enabled:true},{code:'spm',name:'Denda SPM',enabled:true}],
-    moduleAccess:{claim:{read:has('claim.dashboard.view'),write:has('claim.claim.edit')},branding:{read:brandingVisible,write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess:{...featureAccess,...claimAccess}};
+  const navigation={modules:[{code:'agent',name:'Agent',enabled:true},{code:'photo_stamp',name:'Photo Stamp',enabled:true},{code:'claim',name:'Klaim Subsidi',enabled:true},{code:'branding',name:'Branding TransJogja',enabled:true},{code:'spm',name:'Denda SPM',enabled:true}],
+    moduleAccess:{workspace:{read:has('workspace.applications')||has('workspace.drive'),write:false},agent:{read:has('agent.use'),write:false},photo_stamp:{read:has('photo_stamp.view'),write:false},claim:{read:has('claim.dashboard.view'),write:has('claim.claim.edit')},branding:{read:brandingVisible,write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess:{...featureAccess,...claimAccess,'platform.home':has('platform.home.view'),'platform.dashboard':has('platform.dashboard.view'),'workspace.applications':has('workspace.applications'),'workspace.drive':has('workspace.drive')}};
   return <>
     <Splash/><Suspense fallback={null}><NavProgress/></Suspense>
     <div className="orbs"/><div className="shell">
@@ -34,13 +36,13 @@ export default async function StaffShell({children}:{children:React.ReactNode}) 
       </aside>
       <div className="main-col"><header className="app-header"><MobileNav/>
         <div className="app-header-title">Fleet Integrated Management &amp; Operations<span>Trans Jogja</span></div>
-        <div className="app-header-actions">{staff.permissions.includes('branding.bus.view') && <GlobalSearch/>}<ThemeToggle/><NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>
-          <AccountMenu displayName={staff.display_name} username={staff.username} roles={[staff.role]}/>
+        <div className="app-header-actions">{(has('platform.search.view')||has('branding.bus.view')) && <GlobalSearch global={has('platform.search.view')}/>}<ThemeToggle/><NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>
+          <AccountMenu displayName={staff.display_name} username={staff.username} roles={[roleLabel(staff.role)]}/>
         </div></header>
         <main className="main page-enter">
           {children}<AppFooter/>
         </main>
       </div>
-    </div><ToastStack/><BottomNav {...navigation}/>
+    </div><ToastStack/><AgentFab show={has("agent.use")}/><BottomNav {...navigation}/>
   </>;
 }

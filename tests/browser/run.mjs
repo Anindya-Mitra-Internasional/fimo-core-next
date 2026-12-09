@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
 
 const pin='a07373c52568aa878d426fcf0f459cf0860e7a18';
+const authOnly=process.argv.includes('--auth-only');
 const stable=process.env.FIMO_STABLE_DIR;
 assert.ok(stable,'FIMO_STABLE_DIR is required');
 const adminUrl=new URL(process.env.TEST_DATABASE_URL);
@@ -48,11 +49,20 @@ async function prepareReference() {
     ...['claim.ts','laporan.ts','branding-adjust.ts','branding-activity.ts','dashboard-kpi.ts','notifications.ts','bus-recap-filter.ts','branding-income-claims.ts','report-pdf.ts','transjogja-logo.ts','vendor/jszip.ts','vendor/jszip.min.js'].map(name=>'lib/'+name),
     ...components.map(n=>'components/'+n+'.tsx'),
     ...['BulkSelection.tsx','DataTable.tsx','TablePagination.tsx','TableToolbar.tsx','types.ts'].map(n=>'components/datatable/'+n)];
+  if(process.argv.includes('--platform-only'))files.push('app/(app)/page.tsx',...['home','search','workspace/applications','workspace/drive','notifications','photo-stamp','agent'].map(p=>'app/(app)/'+p+'/page.tsx'),
+    'lib/search.ts','components/workspace/catalog.ts',...['AgentChat','dashboard/TrendChart','dashboard/DashboardTilt','workspace/ApplicationCatalog','workspace/WorkDriveCatalog'].map(n=>'components/'+n+'.tsx'));
   for(const file of files) await put(file,execFileSync('git',['-C',stable,'show',pin+':'+file]));
+  if(authOnly)for(const file of ['app/login/page.tsx','app/change-password/page.tsx','app/(app)/admin/users/page.tsx','app/(app)/admin/users/[id]/page.tsx','components/LoginMascots.tsx','components/AccountActions.tsx','components/ModuleAccessMatrix.tsx'])await put(file,execFileSync('git',['-C',stable,'show',pin+':'+file]));
   for(const [name,path] of [['auth','lib/auth.ts'],['modules','lib/modules.ts'],['rows','lib/supabase/server.ts']])
     await put(path,await readFile('tests/browser/reference/'+name+'.ts'));
-  await put('lib/module-access.ts','export function canRead(){return true;}');
+  await put('lib/module-access.ts','export function canRead(){return true;} export function visibleWorkspaceSlugs(){return undefined;} export function workspaceShortcutVisible(){return true;}');
   await put('lib/supabase/admin.ts','export function createAdminClient(){throw Error("Synthetic reference is read only");}');
+  if(authOnly){
+    await put('components/workspace/catalog.ts',execFileSync('git',['-C',stable,'show',pin+':components/workspace/catalog.ts']));
+    await put('lib/module-access.ts',execFileSync('git',['-C',stable,'show',pin+':lib/module-access.ts']));
+    await put('lib/user-authored.ts','export async function hasAuthoredData(){return false;}');
+    await put('lib/supabase/admin.ts',await readFile('tests/browser/reference/admin.ts'));
+  }
   await put('fixtures.json','[]');
   await put('pricing.json','null');
   await put('bookings.json','[]');
@@ -78,6 +88,12 @@ try {
   const pool=new Pool({connectionString:url.href});
   const tokens={};
   try {
+    if(process.argv.includes('--platform-only')||authOnly){
+      const token=randomBytes(32).toString('hex'),role='superadmin';
+      const [staff]=(await pool.query("INSERT INTO staff(username,display_name,role) VALUES('synthetic_platform','Staf Uji',$1) RETURNING id",[role])).rows;
+      await pool.query("INSERT INTO staff_sessions VALUES($1,$2,now()+interval '1 hour')",[createHash('sha256').update(token).digest('hex'),staff.id]);
+      tokens.platform=token;
+    }
     for(const role of ['manager','reader','none','pricing_manager','pricing_reader','booking_manager','spm_manager','claim_manager']){
       await pool.query('INSERT INTO roles VALUES ($1)',[role]);
       const perms=role==='none'?[]:['branding.bus.view'];
@@ -92,12 +108,24 @@ try {
       tokens[role]=randomBytes(32).toString('hex');
       await pool.query("INSERT INTO staff_sessions VALUES ($1,$2,now()+interval '1 hour')",[createHash('sha256').update(tokens[role]).digest('hex'),user.rows[0].id]);
     }
+    if(authOnly){
+      const rows=(await pool.query('SELECT id,username,display_name,role,active,created_at,must_change_password,job_title AS jabatan,can_sign FROM staff ORDER BY username')).rows;
+      await put('users.json',JSON.stringify(rows));
+      env.AUTH_TARGET_ID=rows.find(r=>r.role==='none').id;
+    }
   }finally{await pool.end();}
   const next=resolve('node_modules/next/dist/bin/next');
   const localArgs=['-H','127.0.0.1'];
   await serve(process.execPath,[next,'start','web',...localArgs,'-p','14131'],origin+'/icon.svg',200);
   execFileSync(process.execPath,[next,'build',folder,'--webpack'],{env,stdio:'inherit'});
   await serve(process.execPath,[next,'start',folder,...localArgs,'-p','14132'],reference+'/branding/buses',200);
+  if(authOnly){
+    const child=spawn('python',['tests/browser/auth_reference.py'],{env:{...env,PLATFORM_SESSION:tokens.platform},stdio:'inherit'});
+    const [code]=await once(child,'exit');assert.equal(code,0);
+  }else if(process.argv.includes('--platform-only')){
+    const child=spawn('python',['tests/browser/platform_reference.py'],{env:{...env,PLATFORM_SESSION:tokens.platform},stdio:'inherit'});
+    const [code]=await once(child,'exit');assert.equal(code,0);
+  }else{
   if(!process.argv.includes('--claim-only')) {
   if(!process.argv.includes('--nota-only')) {
   if(!process.argv.includes('--spm-only')) {
@@ -120,6 +148,7 @@ try {
   }
   const claim=spawn('python',['tests/browser/claim.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [claimCode]=await once(claim,'exit');assert.equal(claimCode,0,'Claim comparison failed');
+  }
   console.log('Browser evidence:',evidence);
 } finally {
   for (const child of children.reverse()) {

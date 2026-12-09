@@ -81,10 +81,10 @@ export default function BottomNav({
       )}
 
       <nav className="bottom-nav" aria-label="Navigasi utama mobile">
-        <Link href="/home" className={path === "/home" && !openModule ? "active" : ""} aria-current={path === "/home" ? "page" : undefined}>
+        {featureAccess["platform.home"]!==false && <Link href="/home" className={path === "/home" && !openModule ? "active" : ""} aria-current={path === "/home" ? "page" : undefined}>
           <Home size={21} strokeWidth={path === "/home" ? 2.4 : 2} />
           <span>Home</span>
-        </Link>
+        </Link>}
         {moduleTabs.map((t) => {
           const Icon = t.icon;
           const isActive = under(t.href);

@@ -178,9 +178,9 @@ export default function NavLinks({
   return (
     <>
       {/* 1. DASHBOARD */}
-      <Link className={`nav-item ${path === "/" ? "active" : ""}`} href="/">
+      {featureAccess["platform.dashboard"]!==false && <Link className={`nav-item ${path === "/" ? "active" : ""}`} href="/">
         <LayoutDashboard size={18} /> Dashboard
-      </Link>
+      </Link>}
 
       {/* 2. MODUL */}
       {canWorkspace && <><div className="nav-label">Workspace</div>
