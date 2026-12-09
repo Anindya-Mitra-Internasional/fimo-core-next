@@ -1,0 +1,35 @@
+'use server';
+import {redirect} from 'next/navigation';
+import {apiRequest} from '@/lib/bus';
+
+function fields(form:FormData) {
+  const value=(key:string)=>String(form.get(key)??'');
+  return {brand_name:value('brand_name'),company_name:value('company_name')||null,start_date:value('start_date'),
+    end_date:value('end_date'),booking_date:value('booking_date')||null,notes:value('notes')||null};
+}
+async function mutate(path:string,method:string,body?:unknown) {
+  const r=await apiRequest('/bookings'+path,{method,body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await r.json();
+  if (!r.ok) redirect('/branding/bookings?'+new URLSearchParams({error:r.status===409?'konflik':'gagal',msg:data.message??''}));
+  return data;
+}
+export async function createBooking(form:FormData) {
+  const members=form.getAll('bus_placements').map(v=>{const [bus_id,placement]=String(v).split(':');return {bus_id,placement};});
+  const data=await mutate('','POST',{...fields(form),status:form.get('status'),members});
+  const warning=data.details.find((d:{warning:string|null})=>d.warning)?.warning;
+  const query=new URLSearchParams({ok:warning?'booking-tanpa-harga':'booking-dibuat',msg:'Nomor Referensi '+data.reference_no+' — '+members.length+' bus'});
+  if(warning)query.set('warn',warning);
+  redirect('/branding/bookings?'+query);
+}
+export async function editBooking(id:string,form:FormData){
+  await mutate('/'+id,'PATCH',{...fields(form),bus_id:form.get('bus_id'),placement:form.get('placement')});
+  redirect('/branding/bookings?ok=booking-diubah');
+}
+export async function deleteBooking(id:string){
+  await mutate('/'+id,'DELETE');
+  redirect('/branding/bookings?ok=booking-dihapus');
+}
+export async function groupStatus(id:string,form:FormData){
+  await mutate('/'+id+'/group-status','POST',{status:form.get('status')});
+  redirect('/branding/bookings?ok=status-referensi-diubah');
+}

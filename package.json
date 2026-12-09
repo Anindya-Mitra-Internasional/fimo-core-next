@@ -9,7 +9,8 @@
     "start:web": "next start web",
     "test:bus": "node --test tests/bus.test.mjs",
     "test:browser": "node tests/browser/run.mjs",
-    "test:pricing": "node --test tests/pricing.test.mjs"
+    "test:pricing": "node --test tests/pricing.test.mjs",
+    "test:booking": "node --test tests/booking.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11",
@@ -18,6 +19,7 @@
     "drizzle-orm": "^0.45",
     "lucide-react": "^1.70.0",
     "next": "^16",
+    "pdf-lib": "^1.17.1",
     "pg": "^8",
     "react": "^19",
     "react-dom": "^19",

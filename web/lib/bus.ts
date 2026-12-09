@@ -16,7 +16,7 @@ export async function apiRequest(path='',init:RequestInit={}) {
     ...init, cache:'no-store', headers:{
       cookie:'fimo_session='+encodeURIComponent(token),
       origin:process.env.WEB_ORIGIN || 'http://localhost:3000',
-      'content-type':'application/json',
+      ...(init.body instanceof FormData?{}:{'content-type':'application/json'}),
     },
   });
   if (response.status===401) unauthorized();
