@@ -1,0 +1,404 @@
+{
+  "source_branch": "build/auth",
+  "source_sha": "d3a088b0b853fe8760745999fc28fdab80c99f67",
+  "captured_at_utc": "2026-12-09T12:04:30.180704+00:00",
+  "data": "Synthetic disposable PostgreSQL fixtures; no production data",
+  "screenshots": [
+    {
+      "file": "01-login.png",
+      "route": "/login",
+      "rendered_path": "/login",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "c92a1a80bab1da9c520205bea3e439b8eae6f520cd89da1ebf30c150cfc34391"
+    },
+    {
+      "file": "02-buses.png",
+      "route": "/branding/buses",
+      "rendered_path": "/branding/buses",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "b5b2d0ea8324c4975fa705cd046f0c0754303aae0c7068b8eff1163964b18061"
+    },
+    {
+      "file": "03-admin-users-detail.png",
+      "route": "/admin/users/[id]",
+      "rendered_path": "/admin/users/3a68c09c-1429-402a-95a4-12d7e4d30e23",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "b52eba471ff7e41425396905fecd8b51c3490e22d4e26762cac1af7fb36b9f63"
+    },
+    {
+      "file": "04-admin-users.png",
+      "route": "/admin/users",
+      "rendered_path": "/admin/users",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "c7ec4d261857367300e9f5f59f5442743bed7233f19083e9793121480ee53d46"
+    },
+    {
+      "file": "05-agent.png",
+      "route": "/agent",
+      "rendered_path": "/agent",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "f5e2b94891a1668ec121abe15b9cc1ec13711305141c38d5129e044954fcf64e"
+    },
+    {
+      "file": "06-branding-alokasi.png",
+      "route": "/branding/alokasi",
+      "rendered_path": "/branding/pendapatan",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "d4a591774c27a76d531941f13662a84809fc3689555dd35d2ab2886f0a37458a"
+    },
+    {
+      "file": "07-branding-bookings.png",
+      "route": "/branding/bookings",
+      "rendered_path": "/branding/bookings",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "43e49de2ae9edbe885c2dc72fda36672c8d99b152a71d5bc32984f0c41c16918"
+    },
+    {
+      "file": "08-branding-documents.png",
+      "route": "/branding/documents",
+      "rendered_path": "/branding/documents",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "eceebe9bfea9f189e5b3f55bde89680f75e0c8410e5162c601dc8481eeb4529c"
+    },
+    {
+      "file": "09-branding-history.png",
+      "route": "/branding/history",
+      "rendered_path": "/branding/history",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "fb49b2ef2cfbaa92f07249cfa78304132722feaf7cf5dbb3f77c3394dd0175ae"
+    },
+    {
+      "file": "10-branding-kanban.png",
+      "route": "/branding/kanban",
+      "rendered_path": "/branding/kanban",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "c348a1ab545f78ab33fdd23ff42ff5ea4b2165c153a943d5a359098dbc17116b"
+    },
+    {
+      "file": "11-branding.png",
+      "route": "/branding",
+      "rendered_path": "/branding",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "1f0dce0c64da380b6effe69bde328333a14ef0541286dc5da05d32a1110fbe73"
+    },
+    {
+      "file": "12-branding-pendapatan-klaim.png",
+      "route": "/branding/pendapatan/klaim",
+      "rendered_path": "/branding/pendapatan/klaim",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "84e6b16c94bb4a6ba06d1742e9decdce01f591c27be2622f38c52092b9b41327"
+    },
+    {
+      "file": "13-branding-pendapatan.png",
+      "route": "/branding/pendapatan",
+      "rendered_path": "/branding/pendapatan",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "d4a591774c27a76d531941f13662a84809fc3689555dd35d2ab2886f0a37458a"
+    },
+    {
+      "file": "14-branding-pricing.png",
+      "route": "/branding/pricing",
+      "rendered_path": "/branding/pricing",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "d237dc572db3c80029f099a70c80799eb5014cca2bce27fb1cfdd07e564ab63e"
+    },
+    {
+      "file": "15-branding-rekap-bus.png",
+      "route": "/branding/rekap-bus",
+      "rendered_path": "/branding/rekap-bus",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "d41d44ac35347749cdb42e4bb556e61e7dc3b2e950662ca82d005484f80ed8f8"
+    },
+    {
+      "file": "16-branding-surat-berakhir.png",
+      "route": "/branding/surat-berakhir",
+      "rendered_path": "/branding/surat-berakhir",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "fb7e32c12604e648282991868bfdb9000bbbc141542ea926f76c9fd5295294d0"
+    },
+    {
+      "file": "17-change-password.png",
+      "route": "/change-password",
+      "rendered_path": "/change-password",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "b7d15e949fd3bb9142ad81f3491af6ffe85738040e1cb6a5e083908bf953da61"
+    },
+    {
+      "file": "18-claim-detail.png",
+      "route": "/claim/[id]",
+      "rendered_path": "/claim/b6ec76aa-8911-42a5-9fa8-9d250c35a32e",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "502fed677005b78a7d953dbca2f1513b6da1a0be8de6c35fbb31010582547540"
+    },
+    {
+      "file": "19-claim-kanban.png",
+      "route": "/claim/kanban",
+      "rendered_path": "/claim/kanban",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "28bc088947ed89ef16e799bfc159d26d22973aecbf76a90a031e6200d864f4a7"
+    },
+    {
+      "file": "20-claim-list.png",
+      "route": "/claim/list",
+      "rendered_path": "/claim/list",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "ab569142e29b03fca52cacf8a8cfbc7200db415a5dbbf1f96f37821077ec77bb"
+    },
+    {
+      "file": "21-claim-master.png",
+      "route": "/claim/master",
+      "rendered_path": "/claim/master",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "fae03946f167a78969e90e1630841297f701a38b8904a0f9119bb07909c5abd8"
+    },
+    {
+      "file": "22-claim-new.png",
+      "route": "/claim/new",
+      "rendered_path": "/claim/new",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "275aeb54a8a9127dd7e23de4b6f17593fb8f53c49ce22fefbb25ff68a85ea43a"
+    },
+    {
+      "file": "23-claim.png",
+      "route": "/claim",
+      "rendered_path": "/claim",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "04af0d195bbba2b1e49c1bb86c1d209c099943df98943090024286fbc783eb1d"
+    },
+    {
+      "file": "24-claim-reports.png",
+      "route": "/claim/reports",
+      "rendered_path": "/claim/reports",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "08b42c59cc276627dd0ba7c1a1ddbb7eee8ba826fd514bbd9e6eb58740f0fa2e"
+    },
+    {
+      "file": "25-claim-verify.png",
+      "route": "/claim/verify",
+      "rendered_path": "/claim/verify",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "935c85b85df2c50da62d1dc1cd98d5c70a3aa9e80715efd754b4fc4ccd1736f0"
+    },
+    {
+      "file": "26-home.png",
+      "route": "/home",
+      "rendered_path": "/home",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "97b83a3e87af443c996b21f5a8f602e69d87bc13848bbca11cd293d0ed5e64bb"
+    },
+    {
+      "file": "27-notifications.png",
+      "route": "/notifications",
+      "rendered_path": "/notifications",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "135e708a0444fcdb8abd9922bbf78888502e9c2d326eefaf1028d289550d47be"
+    },
+    {
+      "file": "28-dashboard.png",
+      "route": "/",
+      "rendered_path": "/",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "ca967d41d9b55d9ad259da662e365348f2e8cfdf3fda90bc4f21dc84f0ebd94f"
+    },
+    {
+      "file": "29-photo-stamp.png",
+      "route": "/photo-stamp",
+      "rendered_path": "/photo-stamp",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "cab88e0269d10a875a42781851f8e05e57254b29201ae2c944f5c60a1c180b61"
+    },
+    {
+      "file": "30-search.png",
+      "route": "/search",
+      "rendered_path": "/search",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "d74378ed98f56b0060430db9e9fe45065ed53ec3041534958bacf9d45a3a4752"
+    },
+    {
+      "file": "31-spm.png",
+      "route": "/spm",
+      "rendered_path": "/spm",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "c4f18a9d9c8a822371334945717b5d0f3fdf58bb4f744c8a28635938cd8ae4ee"
+    },
+    {
+      "file": "32-spm-penalties.png",
+      "route": "/spm/penalties",
+      "rendered_path": "/spm/penalties",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "b55bfb6ba422f06a451e70b635080d92a5ba27b9e13a564dc30ec036d43e1ab2"
+    },
+    {
+      "file": "33-spm-rates.png",
+      "route": "/spm/rates",
+      "rendered_path": "/spm/rates",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "62a8d7eef8616ec845035d05a9f83aaad8116456379b62cbfae72bc1d0544318"
+    },
+    {
+      "file": "34-spm-reconciliation.png",
+      "route": "/spm/reconciliation",
+      "rendered_path": "/spm/reconciliation",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "b3e87f19f7cf80b3af0f0b66b5077e3a0e2a66c6dda15774e9e101ee37f8a30a"
+    },
+    {
+      "file": "35-workspace-applications.png",
+      "route": "/workspace/applications",
+      "rendered_path": "/workspace/applications",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "fb69ec0414c261e52726eda790918f408afa56c600fa04315faf4f36f52df054"
+    },
+    {
+      "file": "36-workspace-drive.png",
+      "route": "/workspace/drive",
+      "rendered_path": "/workspace/drive",
+      "http_status": 200,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "sha256": "082ffab8432725f608e09d4de8de51e74b07c253cd861c336fe156d3a162d67d"
+    }
+  ]
+}
