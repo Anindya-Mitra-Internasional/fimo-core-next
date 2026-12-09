@@ -7,7 +7,7 @@ export interface Bus {
   operator:string|null; route:string|null; bus_type:string|null;
   media_bus:string|null; color:string|null; body_maker:string|null;
 }
-export interface Staff { username:string; display_name:string; role:string; permissions:string[] }
+export interface Staff { id:string; username:string; display_name:string; role:string; permissions:string[] }
 
 export async function apiRequest(path='',init:RequestInit={}) {
   const token=(await cookies()).get('fimo_session')?.value;
