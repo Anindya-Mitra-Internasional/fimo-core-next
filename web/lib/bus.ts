@@ -1,0 +1,30 @@
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { unauthorized, forbidden } from 'next/navigation';
+
+export interface Bus {
+  id:string; no_polisi:string; fleet_no:string|null; hull_no:string|null;
+  operator:string|null; route:string|null; bus_type:string|null;
+  media_bus:string|null; color:string|null; body_maker:string|null;
+}
+export interface Staff { username:string; display_name:string; role:string; permissions:string[] }
+
+export async function busRequest(path='',init:RequestInit={}) {
+  const token=(await cookies()).get('fimo_session')?.value;
+  if (!token) unauthorized();
+  const response=await fetch((process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001')+'/api/buses'+path,{
+    ...init, cache:'no-store', headers:{
+      cookie:'fimo_session='+encodeURIComponent(token),
+      origin:process.env.WEB_ORIGIN || 'http://localhost:3000',
+      'content-type':'application/json',
+    },
+  });
+  if (response.status===401) unauthorized();
+  if (response.status===403) forbidden();
+  return response;
+}
+export const staffContext=cache(async ():Promise<Staff>=>{
+  const response=await busRequest('/context');
+  if (!response.ok) throw new Error('Gagal membaca akses staf.');
+  return response.json();
+});
