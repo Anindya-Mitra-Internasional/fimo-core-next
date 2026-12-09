@@ -1,0 +1,21 @@
+import type { ReactNode } from "react";
+
+
+/** Pill status standar FIMO. Tone memakai token warna existing globals.css. */
+export type BadgeTone = "ok" | "warn" | "danger" | "info" | "neutral";
+
+export function StatusBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+  return <span className={`pill pill-${tone}`}>{children}</span>;
+}
+
+const BRANDING_TONES: Record<string, BadgeTone> = {
+  BOOKING: "neutral",
+  PROSES: "warn",
+  BERJALAN: "info",
+  SELESAI: "ok",
+};
+
+/** Status booking branding SESUDAH effectiveStatus() (kode tampil apa adanya seperti UI lama). */
+export function BrandingStatusBadge({ status }: { status: string }) {
+  return <StatusBadge tone={BRANDING_TONES[status] ?? "neutral"}>{status}</StatusBadge>;
+}

@@ -20,6 +20,10 @@ services:
     build: .
     command: npm run start:api
     environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: fimo-private
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
       DATABASE_URL: ${DATABASE_URL:?set container database URL}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
     depends_on:

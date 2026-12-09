@@ -1,14 +1,16 @@
 import { cookies } from 'next/headers';
 export async function getSessionContext() {
  const reader=(await cookies()).get('fixture_readonly')?.value==='1';
+ const booking=(await cookies()).get('fixture_booking')?.value==='1';
  const pricing=(await cookies()).get('fixture_pricing')?.value==='1';
  const permissions=reader?['branding.bus.view']:['branding.bus.view','branding.bus.manage'];
+ if(booking) permissions.push('branding.booking.view','branding.booking.manage','branding.booking.add_bus','branding.total.override','branding.documents.view','branding.documents.manage','branding.reports.view','branding.dashboard.view');
  if(pricing) permissions.push('branding.pricing.view');
  if(pricing && !reader) permissions.push('branding.pricing.manage');
- return {displayName:'Staf Uji',username:'staf_uji',roles:[reader?'reader':'manager'],
+ return {displayName:'Staf Uji',username:booking?'uji_booking_manager':'staf_uji',roles:[booking?'booking_manager':reader?'reader':'manager'],
  permissions,
  moduleAccess:{branding:{read:true,write:!reader}},featureAccess:{
- 'branding.overview':false,'branding.bookings':false,'branding.history':false,'branding.documents':false,
- 'branding.reports':false,'branding.buses':true}};
+ 'branding.overview':booking,'branding.bookings':booking,'branding.history':booking,'branding.documents':booking,
+ 'branding.reports':booking,'branding.buses':true}};
 }
 export const requireContext=getSessionContext;

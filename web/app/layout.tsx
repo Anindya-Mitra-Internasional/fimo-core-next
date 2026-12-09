@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import './bus.css';
+import './globals.css';
 export const metadata={title:'FIMO — Trans Jogja'};
 export const viewport={themeColor:'#177245',viewportFit:'cover'};
 export default async function Root({children}:{children:React.ReactNode}) {
