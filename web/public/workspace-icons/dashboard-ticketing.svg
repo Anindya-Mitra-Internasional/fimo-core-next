@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Bus TransJogja">
+  <defs>
+    <radialGradient id="yellow" cx="50%" cy="42%" r="60%"><stop stop-color="#ffe83d"/><stop offset="1" stop-color="#f4c900"/></radialGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#fff9c7"/><stop offset="1" stop-color="#ffb827"/></linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#yellow)"/>
+  <g fill="#bd1608">
+    <path d="M50 83h14v42H50zM192 83h14v42h-14zM58 71c0-19 14-32 33-32h74c19 0 33 13 33 32v111c0 13-9 22-22 22H80c-13 0-22-9-22-22z"/>
+    <path d="M74 197h22v12H74zM160 197h22v12h-22z"/>
+  </g>
+  <path d="M81 51h94c8 0 14 6 14 14v49H67V65c0-8 6-14 14-14" fill="url(#glass)" stroke="#bd1608" stroke-width="5"/>
+  <path d="M84 60h88v11H84z" fill="#bd1608"/>
+  <path d="M88 83c10 7 13 13 21 14 4 1 7-2 11-1 5 1 8 8 14 8 7 0 9-8 16-8 5 0 8 4 13 3l12-8v20H75V92z" fill="#d62210"/>
+  <path d="M76 137h43v25H76zM137 137h43v25h-43z" fill="#ffec75"/>
+  <path d="M81 177h20a8 8 0 0 1 8 8v5H81zM147 177h20a8 8 0 0 1 8 8v5h-28z" fill="#ffdc34"/>
+  <circle cx="87" cy="187" r="8" fill="#861109"/><circle cx="169" cy="187" r="8" fill="#861109"/>
+</svg>

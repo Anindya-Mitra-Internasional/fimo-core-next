@@ -6,7 +6,7 @@ export async function createClient() {
       table==='branding_bookings'?JSON.parse(readFileSync(file.replace('fixtures.json','bookings.json'),'utf8')):[];
     const query={
       data,
-      select(){return query;},eq(){return query;},range(){return query;},in(){return query;},limit(){return query;},
+      gte(){return query;},lt(){return query;},or(){return query;},select(){return query;},eq(){return query;},range(){return query;},in(){return query;},limit(){return query;},
       order(key:string,opts:{ascending:boolean}={ascending:true}) {
         data.sort((a:Record<string,unknown>,b:Record<string,unknown>)=>String(a[key]??'').localeCompare(String(b[key]??''))*(opts.ascending?1:-1));
         return query;

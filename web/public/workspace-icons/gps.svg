@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Peta dan penanda lokasi GPS">
+  <path d="M0 0h512v512H0z" fill="#edf1f3"/>
+  <path d="M0 512 63 298h387l62 214z" fill="#637887"/>
+  <path d="M63 298h387L8 484z" fill="#ffd55b"/>
+  <path d="M450 298h62l-20 204-206-146z" fill="#43c2a4"/>
+  <path d="M256 0c-77 0-139 62-139 139 0 105 139 239 139 239s139-134 139-239C395 62 333 0 256 0" fill="#e35d4d"/>
+  <circle cx="256" cy="139" r="92" fill="#edf1f3"/>
+</svg>

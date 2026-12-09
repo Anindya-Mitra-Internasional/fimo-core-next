@@ -15,7 +15,7 @@ interface Group {
 }
 
 // Pencarian header memakai izin dan data dari modul Bus.
-export default function GlobalSearch() {
+export default function GlobalSearch({global=false}:{global?:boolean}) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [groups, setGroups] = useState<Group[]>([]);
@@ -53,11 +53,11 @@ export default function GlobalSearch() {
     setLoading(true);
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/buses?q=${encodeURIComponent(needle)}`, { signal: request.signal });
+        const res = await fetch(`/api/${global?'search':'buses'}?q=${encodeURIComponent(needle)}`, { signal: request.signal });
         const json = await res.json();
         if (!res.ok) throw new Error("Pencarian gagal");
         if (request.signal.aborted) return;
-        setGroups([{ key: "bus", label: "Bus", hits: json.slice(0, 8).map((bus: { no_polisi: string; route: string | null }) =>
+        setGroups(global ? json.groups : [{ key: "bus", label: "Bus", hits: json.slice(0, 8).map((bus: { no_polisi: string; route: string | null }) =>
           ({ title: bus.no_polisi, subtitle: bus.route ?? "", href: "/branding/buses?q=" + encodeURIComponent(bus.no_polisi) })) }]);
         setOpen(true);
       } catch {
@@ -86,7 +86,7 @@ export default function GlobalSearch() {
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          if (q.trim().length >= 2) go(`/branding/buses?q=${encodeURIComponent(q.trim())}`);
+          if (q.trim().length >= 2) go(`${global?'/search':'/branding/buses'}?q=${encodeURIComponent(q.trim())}`);
         }}
       >
         <input
@@ -126,7 +126,7 @@ export default function GlobalSearch() {
             <button
               type="button"
               className="gs-all"
-              onClick={() => go(`/branding/buses?q=${encodeURIComponent(q.trim())}`)}
+              onClick={() => go(`${global?'/search':'/branding/buses'}?q=${encodeURIComponent(q.trim())}`)}
             >
               Lihat semua hasil untuk “{q.trim()}” →
             </button>

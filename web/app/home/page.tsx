@@ -1,0 +1,112 @@
+import Link from "next/link";
+import {
+  AppWindow,
+  Bot,
+  Bus,
+  Camera,
+  ClipboardList,
+  FolderOpen,
+  Gauge,
+  LayoutDashboard,
+} from "lucide-react";
+import { requireContext } from "@/lib/platform";
+
+
+/**
+ * Beranda (Home) — pintu masuk ala aplikasi: sapaan + tile modul.
+ * Sengaja dibedakan dari Dashboard ("/"): Dashboard adalah overview
+ * data eksekutif, Home adalah peluncur modul. Bottom bar mobile dan
+ * start_url PWA menunjuk ke sini (konsep owner 10 Nov 2026).
+ */
+export default async function HomePage() {
+  const ctx=await requireContext('platform.home.view');
+  const has=(code:string)=>ctx.permissions.includes(code);
+
+  const today = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+
+  const tiles = [
+    {
+      href: "/",
+      icon: LayoutDashboard,
+      name: "Dashboard",
+      desc: "Overview eksekutif lintas modul: KPI, grafik, dan ringkasan terbaru.",
+      show: has("platform.dashboard.view"),
+    },
+    {
+      href: "/branding",
+      icon: Bus,
+      name: "Branding TransJogja",
+      desc: "Booking branding, data bus, pricelist, dan laporan pendapatan.",
+      show: has("branding.dashboard.view"),
+    },
+    {
+      href: "/claim",
+      icon: ClipboardList,
+      name: "Klaim Subsidi",
+      desc: "Pengajuan, verifikasi, dan laporan klaim subsidi operasional.",
+      show: has("claim.dashboard.view"),
+    },
+    {
+      href: "/spm",
+      icon: Gauge,
+      name: "Denda SPM",
+      desc: "Rekonsiliasi temuan Dishub dan penetapan denda.",
+      show: has("spm.view"),
+    },
+    {
+      href: "/agent",
+      icon: Bot,
+      name: "Agent",
+      desc: "Asisten data internal: tanya-jawab dan rekap atas data operasional.",
+      show: has("agent.use"),
+    },
+    {
+      href: "/photo-stamp",
+      icon: Camera,
+      name: "PhotoStamp",
+      desc: "Stempel tanggal, waktu, dan lokasi pada foto operasional.",
+      show: has("photo_stamp.view"),
+    },
+    {
+      href: "/workspace/applications",
+      icon: AppWindow,
+      name: "Application Hub",
+      desc: "Akses cepat ke aplikasi eksternal operasional dan korporat.",
+      show: has("workspace.applications"),
+    },
+    {
+      href: "/workspace/drive",
+      icon: FolderOpen,
+      name: "Work Drive",
+      desc: "Folder dan berkas kerja bersama tim.",
+      show: has("workspace.drive"),
+    },
+  ].filter((t) => t.show);
+
+  return (
+    <>
+      <h1 className="section-title">Halo, {ctx.display_name || ctx.username}</h1>
+      <p className="subtitle">{today} — pilih modul untuk mulai bekerja.</p>
+      <div className="workspace-grid" style={{ marginTop: 18 }}>
+        {tiles.map((t) => {
+          const Icon = t.icon;
+          return (
+            <Link key={t.href} href={t.href} className="workspace-card">
+              <span className="workspace-icon">
+                <Icon size={22} />
+              </span>
+              <strong>{t.name}</strong>
+              <span className="workspace-description">{t.desc}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+}

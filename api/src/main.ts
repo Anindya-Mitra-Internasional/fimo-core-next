@@ -1,5 +1,11 @@
 import 'reflect-metadata';
+import {AuthController} from './auth';
+import {AdminController} from './admin';
+import {SafeErrors} from './safe-errors';
 import {ClaimsController} from './claims';
+import {SearchController} from './platform-search';
+import {DashboardController} from './platform-dashboard';
+import {AgentController} from './agent';
 import {ClaimMasterController} from './claim-master';
 import {ClaimFilesController} from './claim-files';
 import {NotaController} from './nota';
@@ -20,12 +26,13 @@ import { NestFactory } from '@nestjs/core';
 import { BusController } from './buses';
 import { migrate } from './db';
 
-@Module({controllers:[ClaimFilesController,ClaimsController,ClaimMasterController,NotaController,SpmController,SpmReports,OverviewController,BusController,PricingController,BookingController,FilesController,IncomeController,RecapController,NotificationsController,ExpirationController,SessionController]})
+@Module({controllers:[AdminController,AuthController,DashboardController,AgentController,SearchController,ClaimFilesController,ClaimsController,ClaimMasterController,NotaController,SpmController,SpmReports,OverviewController,BusController,PricingController,BookingController,FilesController,IncomeController,RecapController,NotificationsController,ExpirationController,SessionController]})
 class AppModule {}
 async function start() {
   if (!process.env.DATABASE_URL || !process.env.WEB_ORIGIN) throw new Error('DATABASE_URL and WEB_ORIGIN are required');
   await migrate();
   const app=await NestFactory.create<NestExpressApplication>(AppModule);
+  app.useGlobalFilters(new SafeErrors());
   app.useBodyParser('json',{limit:'6mb'});
   app.setGlobalPrefix('api');
   await app.listen(Number(process.env.PORT ?? 3001),'0.0.0.0');

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { leaveBusSession } from "@/app/branding/buses/actions";
+import Link from "next/link";
 import { ChevronDown, KeyRound, LogOut } from "lucide-react";
 
 function initials(name: string): string {
@@ -73,10 +73,10 @@ export default function AccountMenu({
               ))}
             </div>
           </div>
-          <button disabled className="account-dd-item" role="menuitem">
+          <Link href="/change-password" className="account-dd-item" role="menuitem">
             <KeyRound size={15} /> Ganti Password
-          </button>
-          <form action={leaveBusSession}>
+          </Link>
+          <form method="post" action="/api/auth/logout">
             <button type="submit" className="account-dd-item danger" role="menuitem">
               <LogOut size={15} /> Keluar
             </button>
