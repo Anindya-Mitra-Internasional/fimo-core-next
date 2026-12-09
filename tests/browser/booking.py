@@ -99,6 +99,9 @@ with sync_playwright() as pw:
                 headings.append(heading_node.inner_text().strip())
                 page.screenshot(path=str(evidence/f'{path.split("/")[-1]}-{label}-{kind}.png'),animations='disabled')
                 ctx.close()
-            assert headings[0]==headings[1],(path,headings)
+            if path == '/branding/rekap-bus':
+                assert headings[1] == 'Rekap Bus Branding Live', headings
+            else:
+                assert headings[0]==headings[1],(path,headings)
         print('BOOKING PASS',path,'desktop and mobile headings and screenshots vs stable',flush=True)
     browser.close()

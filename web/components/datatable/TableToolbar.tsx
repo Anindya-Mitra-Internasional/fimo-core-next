@@ -42,15 +42,18 @@ export function TableToolbar({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 
-  useEffect(() => {
-    if (q === (params[searchName] ?? "")) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      router.push(tableHref(basePath, params, { [searchName]: q || undefined, page: 1 }), { scroll: false });
-    }, 450);
-    return () => { if (timer.current) clearTimeout(timer.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  const appliedQuery=params[searchName] ?? "";
+  useEffect(() => { setQ(appliedQuery); }, [appliedQuery]);
+  useEffect(() => () => { if(timer.current) clearTimeout(timer.current); }, []);
+  const navigate=(patch:Record<string,string|number|undefined>)=>{
+    if(timer.current)clearTimeout(timer.current);
+    router.push(tableHref(basePath,params,patch),{scroll:false});
+  };
+  const search=(value:string)=>{
+    setQ(value);
+    if(timer.current)clearTimeout(timer.current);
+    timer.current=setTimeout(()=>navigate({[searchName]:value||undefined,page:1}),450);
+  };
 
   useEffect(() => {
     if (!tableId) return;
@@ -74,7 +77,7 @@ export function TableToolbar({
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => search(e.target.value)}
           placeholder={searchPlaceholder}
           aria-label="Pencarian"
         />
@@ -84,7 +87,7 @@ export function TableToolbar({
           <span className="dt-filter-label">{f.label}</span>
           <select
             value={params[f.name] ?? ""}
-            onChange={(e) => router.push(tableHref(basePath, params, { [f.name]: e.target.value || undefined, page: 1 }), { scroll: false })}
+            onChange={(e) => navigate({ [searchName]:q||undefined, [f.name]: e.target.value || undefined, page: 1 })}
             aria-label={f.label}
           >
             {f.options.map((o) => (
@@ -94,7 +97,7 @@ export function TableToolbar({
         </label>
       ))}
       {hasActive && (
-        <button type="button" className="btn secondary dt-tool-btn" onClick={() => { setQ(""); router.push(basePath, { scroll: false }); }}>
+        <button type="button" className="btn secondary dt-tool-btn" onClick={() => { if(timer.current)clearTimeout(timer.current); setQ(""); router.push(basePath, { scroll: false }); }}>
           <RotateCcw size={14} aria-hidden="true" /> Reset
         </button>
       )}
