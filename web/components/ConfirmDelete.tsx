@@ -29,7 +29,7 @@ export default function ConfirmDelete({
   ariaLabel = "Konfirmasi hapus",
   disabled = false,
 }: {
-  action: (form: FormData) => Promise<void>;
+  action: string | ((form: FormData) => Promise<void>);
   fields?: Record<string, string>;
   label?: string;
   message: string;
@@ -72,7 +72,7 @@ export default function ConfirmDelete({
             </div>
             <div className="modal-actions">
               <button type="button" className="btn secondary" onClick={() => setOpen(false)}>Batal</button>
-              <form action={action}>
+              <form method={typeof action === "string" ? "post" : undefined} action={action}>
                 {Object.entries(fields).map(([k, v]) => (
                   <input key={k} type="hidden" name={k} value={v} />
                 ))}

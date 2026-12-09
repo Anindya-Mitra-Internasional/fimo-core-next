@@ -1,3 +1,4 @@
+import { CLAIM_STATUS_LABELS } from "@/lib/claim";
 import type { ReactNode } from "react";
 
 
@@ -34,4 +35,18 @@ const SPM_TONES: Record<string, BadgeTone> = {
 export function SpmStatusBadge({ status }: { status: string }) {
   const label = status === "Rejected" ? "Rejected (GUGUR)" : status;
   return <StatusBadge tone={SPM_TONES[status] ?? "neutral"}>{label}</StatusBadge>;
+}
+
+const CLAIM_TONES: Record<string, BadgeTone> = {
+  DRAFT: "neutral",
+  SUBMITTED: "info",
+  IN_REVIEW: "warn",
+  REVISION_REQUIRED: "warn",
+  APPROVED: "ok",
+  REJECTED: "danger",
+  COMPLETED: "ok",
+};
+
+export function ClaimStatusBadge({ status }: { status: string }) {
+  return <StatusBadge tone={CLAIM_TONES[status] ?? "neutral"}>{CLAIM_STATUS_LABELS[status] ?? status}</StatusBadge>;
 }

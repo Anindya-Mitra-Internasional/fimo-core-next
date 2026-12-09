@@ -42,7 +42,7 @@ async function put(file,contents) {
 }
 async function prepareReference() {
   const components='ThemeToggle GlobalSearch MobileNav NavLinks AccountMenu AppFooter BottomNav AgentFab Splash NavProgress NotificationCenter Logo ToastStack PwaRegister ConfirmDelete'.split(' ');
-  const files=['app/(app)/spm/page.tsx',...['reconciliation','rates','penalties'].map(n=>'app/(app)/spm/'+n+'/page.tsx'),'lib/spm.ts','components/spm/spm-data.ts',...['SpmPrototype','SpmPager','WorkflowPrototype','RatesTable'].map(n=>'components/spm/'+n+'.tsx'),'app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/page.tsx','app/(app)/branding/buses/page.tsx','app/(app)/branding/pricing/page.tsx','lib/branding.ts','lib/branding-server.ts','app/globals.css','app/icon.svg','tsconfig.json','package.json',
+  const files=['app/(app)/claim/layout.tsx',...['new','master','verify','kanban','reports','list'].map(n=>'app/(app)/claim/'+n+'/page.tsx'),'app/(app)/claim/page.tsx','components/dashboard/ClaimKanban.tsx','app/(app)/spm/page.tsx',...['reconciliation','rates','penalties'].map(n=>'app/(app)/spm/'+n+'/page.tsx'),'lib/spm.ts','components/spm/spm-data.ts',...['SpmPrototype','SpmPager','WorkflowPrototype','RatesTable'].map(n=>'components/spm/'+n+'.tsx'),'app/layout.tsx','app/(app)/layout.tsx','app/(app)/branding/layout.tsx','app/(app)/branding/page.tsx','app/(app)/branding/buses/page.tsx','app/(app)/branding/pricing/page.tsx','lib/branding.ts','lib/branding-server.ts','app/globals.css','app/icon.svg','tsconfig.json','package.json',
     ...['bookings','kanban','history','documents','rekap-bus','pendapatan','pendapatan/klaim'].map(page=>'app/(app)/branding/'+page+'/page.tsx'),
     ...['BusPicker','CollapsibleSection','datatable/StatusBadge','dashboard/BrandingTransactionTable','dashboard/OverrideTotalModal','dashboard/AddBusModal','dashboard/BrandingLetterDownload','dashboard/Kanban','dashboard/BrandingKanban','dashboard/Dash','dashboard/CountUp','dashboard/BrandingPeriodFilter','dashboard/BrandingInsights','dashboard/NotaSignModal','dashboard/BrandingDocumentsTable','laporan/MonthRecapTable','laporan/ReportExportMenu','laporan/BrandingIncomeClaimBuilder'].map(name=>'components/'+name+'.tsx'),
     ...['claim.ts','laporan.ts','branding-adjust.ts','branding-activity.ts','dashboard-kpi.ts','notifications.ts','bus-recap-filter.ts','branding-income-claims.ts','report-pdf.ts','transjogja-logo.ts','vendor/jszip.ts','vendor/jszip.min.js'].map(name=>'lib/'+name),
@@ -78,9 +78,10 @@ try {
   const pool=new Pool({connectionString:url.href});
   const tokens={};
   try {
-    for(const role of ['manager','reader','none','pricing_manager','pricing_reader','booking_manager','spm_manager']){
+    for(const role of ['manager','reader','none','pricing_manager','pricing_reader','booking_manager','spm_manager','claim_manager']){
       await pool.query('INSERT INTO roles VALUES ($1)',[role]);
       const perms=role==='none'?[]:['branding.bus.view'];
+      if(role==='claim_manager')perms.push(...(await pool.query("SELECT code FROM permissions WHERE module='claim'")).rows.map(x=>x.code));
       if(role==='manager' || role==='pricing_manager') perms.push('branding.bus.manage');
       if(role.startsWith('pricing_')) perms.push('branding.pricing.view');
       if(role==='pricing_manager') perms.push('branding.pricing.manage');
@@ -97,6 +98,7 @@ try {
   await serve(process.execPath,[next,'start','web',...localArgs,'-p','14131'],origin+'/icon.svg',200);
   execFileSync(process.execPath,[next,'build',folder,'--webpack'],{env,stdio:'inherit'});
   await serve(process.execPath,[next,'start',folder,...localArgs,'-p','14132'],reference+'/branding/buses',200);
+  if(!process.argv.includes('--claim-only')) {
   if(!process.argv.includes('--nota-only')) {
   if(!process.argv.includes('--spm-only')) {
   if(!process.argv.includes('--booking-only')) {
@@ -115,6 +117,9 @@ try {
   }
   const nota=spawn('python',['tests/browser/nota.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
   const [notaCode]=await once(nota,'exit');assert.equal(notaCode,0,'Nota comparison failed');
+  }
+  const claim=spawn('python',['tests/browser/claim.py'],{env:{...env,BUS_TEST_SESSIONS:JSON.stringify(tokens)},stdio:'inherit'});
+  const [claimCode]=await once(claim,'exit');assert.equal(claimCode,0,'Claim comparison failed');
   console.log('Browser evidence:',evidence);
 } finally {
   for (const child of children.reverse()) {

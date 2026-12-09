@@ -1,3 +1,6 @@
+import {Suspense} from "react";
+import Splash from "./Splash";
+import NavProgress from "./NavProgress";
 import { staffContext } from '@/lib/bus';
 import { LogoFull } from '@/components/Logo';
 import MobileNav from '@/components/MobileNav';
@@ -18,9 +21,12 @@ export default async function StaffShell({children}:{children:React.ReactNode}) 
     'branding.bookings':has('branding.booking.view'), 'branding.history':has('branding.booking.view'),
     'branding.documents':has('branding.documents.view'), 'branding.reports':has('branding.reports.view')
   };
-  const navigation={modules:[{code:'branding',name:'Branding TransJogja',enabled:true},{code:'spm',name:'Denda SPM',enabled:true}],
-    moduleAccess:{branding:{read:Object.values(featureAccess).some(Boolean),write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess};
+  const brandingVisible=Object.values(featureAccess).some(Boolean);
+  const claimAccess={'claim.overview':has('claim.dashboard.view'),'claim.list':has('claim.claim.view'),'claim.verify':has('claim.claim.verify'),'claim.reports':has('claim.reports.view'),'claim.create':has('claim.claim.create')};
+  const navigation={modules:[{code:'claim',name:'Klaim Subsidi',enabled:true},{code:'branding',name:'Branding TransJogja',enabled:true},{code:'spm',name:'Denda SPM',enabled:true}],
+    moduleAccess:{claim:{read:has('claim.dashboard.view'),write:has('claim.claim.edit')},branding:{read:brandingVisible,write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess:{...featureAccess,...claimAccess}};
   return <>
+    <Splash/><Suspense fallback={null}><NavProgress/></Suspense>
     <div className="orbs"/><div className="shell">
       <aside className="sidebar"><div className="brand brand-logo"><div style={{width:148}}><LogoFull/></div>
         <div className="oms" style={{fontSize:15,marginTop:2}}>FIMO<span className="grad-text">.</span></div></div>
