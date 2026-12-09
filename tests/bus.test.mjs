@@ -73,9 +73,9 @@ after(async()=>{
 
 describe('SQL live',()=>{
   it('registers both permissions and grants both by default only to superadmin',async()=>{
-    assert.deepEqual((await pg.query("SELECT permission FROM role_permissions WHERE role='superadmin' ORDER BY permission")).rows.map(r=>r.permission),['branding.bus.manage','branding.bus.view']);
-    assert.equal((await row('SELECT count(*)::int n FROM permissions')).n,2);
-    assert.equal((await row('SELECT count(*)::int n FROM schema_migrations')).n,2);
+    assert.deepEqual((await pg.query("SELECT permission FROM role_permissions WHERE role='superadmin' AND permission LIKE 'branding.bus.%' ORDER BY permission")).rows.map(r=>r.permission),['branding.bus.manage','branding.bus.view']);
+    assert.equal((await row("SELECT count(*)::int n FROM permissions WHERE code LIKE 'branding.bus.%'")).n,2);
+    assert.equal((await row("SELECT count(*)::int n FROM schema_migrations WHERE version IN ('0001_bus','0002_booking_operator')")).n,2);
   });
   it('keeps an unproven historical operator NULL across a migration',async()=>{
     const saved=await row("SELECT b.operator,s.bus_operator_snapshot FROM buses b JOIN booking_bus_identity s ON s.bus_id=b.id WHERE b.no_polisi='SYN LEGACY'");
@@ -182,7 +182,7 @@ describe('Restart',()=>{
     assert.deepEqual(await row('SELECT * FROM booking_bus_identity WHERE booking_id=$1',[booking]),snapshot);
     assert.equal((await api('manager','DELETE','/'+oldBus)).status,409);
     assert.deepEqual(await row('SELECT count(*)::int n FROM bus_audit'),audit);
-    assert.equal((await row('SELECT count(*)::int n FROM schema_migrations')).n,2);
+    assert.equal((await row("SELECT count(*)::int n FROM schema_migrations WHERE version IN ('0001_bus','0002_booking_operator')")).n,2);
     console.log('restart',pid,'->',server.pid,'master',oldBus,'booking',booking,'audit rows',audit.n);
   });
 });

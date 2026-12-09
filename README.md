@@ -16,8 +16,12 @@ Compose menyediakan web, API, PostgreSQL, dan MinIO privat. Tetapkan `POSTGRES_P
 - Penulis Booking menyimpan pasangan `booking_id`, `bus_id` di `booking_bus_identity`. PostgreSQL membekukan identitas dari master dan mencatat pemakaian. Pembaca dokumen mengambil atribut snapshot beserta waktunya. Migrasi operator mempertahankan NULL untuk booking lama yang belum memiliki bukti operator historis.
 - Kerangka menyediakan navigasi Bus, tema, pencarian Bus, lonceng, dan menu akun. Entri platform yang menunggu modul Auth ditampilkan dalam keadaan nonaktif.
 
+## Pricing
+
+Halaman `/branding/pricing` membaca versi aktif dan menerbitkan matriks harga melalui `/api/pricing/versions`. Tier duplikat untuk media, placement, dan durasi yang sama membatalkan seluruh publikasi. `POST /api/pricing/quote` menghitung nominal dan PPN di PostgreSQL serta mengembalikan nilai uang sebagai string desimal. Harga versi terbit dan audit publikasi dibekukan. Izin baca dan kelola tarif dapat diberikan terpisah.
+
 ## Tes
 
-`npm run build:api` lalu `TEST_DATABASE_URL=... npm run test:bus` menjalankan SQL, API dan restart Nest. URL harus menuju PostgreSQL loopback dengan hak membuat database. Runner hanya menghapus database acak buatannya.
+`npm run build:api` lalu `TEST_DATABASE_URL=... npm run test:bus` dan `TEST_DATABASE_URL=... npm run test:pricing` menjalankan SQL, API dan restart Nest. URL harus menuju PostgreSQL loopback dengan hak membuat database. Runner hanya menghapus database acak buatannya.
 
 Untuk perbandingan Chromium, jalankan `FIMO_STABLE_DIR=/path/ke/checkout-stable TEST_DATABASE_URL=... npm run test:browser` sesudah kedua build. Runner memerlukan Python Playwright, Pillow, dan Chromium di workspace pengujian. Ia merender komponen dari SHA pinned dengan fixture lokal, menjalankan aplikasi rebuild dengan PostgreSQL sintetis, dan menulis hasil serta tangkapan layar ke direktori yang dicetak saat selesai.

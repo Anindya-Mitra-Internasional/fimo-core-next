@@ -1,0 +1,114 @@
+import { Tags } from "lucide-react";
+import { apiRequest,staffContext } from "@/lib/bus";
+import { publishPricing } from "./actions";
+import { DataTable } from "@/components/datatable/DataTable";
+import { parseTableParams, type DataTableColumn } from "@/components/datatable/types";
+
+type PricingEntry = { mediaBus: string; spaceIklan: string; durations: Record<string, string>; display: Record<string, string> };
+
+// Emit exact numeric tokens in the editable JSON without converting money to a JS float.
+function matrixForEditor(entries: PricingEntry[]) {
+  const json = JSON as JSON & { rawJSON(numberToken: string): object };
+  return entries.map(({mediaBus,spaceIklan,durations}) => ({
+    mediaBus, spaceIklan, durations: Object.fromEntries(Object.entries(durations).map(([months,price]) =>
+      [months, json.rawJSON(price.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1"))])),
+  }));
+}
+
+export default async function PricingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; error?: string; sort?: string; dir?: string }>;
+}) {
+  const sp = await searchParams;
+  const ctx=await staffContext();
+  const canManage=ctx.permissions.includes("branding.pricing.manage");
+  const versions=await apiRequest('/pricing/versions');
+  if(!versions.ok) throw new Error("Gagal membaca versi pricelist.");
+  const [latest]=await versions.json() as {version:number}[];
+  const tableState=parseTableParams(sp,{defaultPer:100});
+  let pricing: {version:number; ppnEnabled:boolean; ppnPercent:string; entries:PricingEntry[]} | null=null;
+  if(latest) {
+    const params=new URLSearchParams({sort:tableState.sort??'',dir:tableState.dir});
+    const res=await apiRequest('/pricing/versions/'+latest.version+'?'+params);
+    if(!res.ok) throw new Error("Gagal membaca pricelist.");
+    pricing=await res.json();
+  }
+  const durations=[1,3,6,12];
+  const entries=pricing?.entries??[];
+  const pricingColumns: DataTableColumn<PricingEntry>[] = [
+    { key: "media", header: "Media bus", sortable: true, main: true, render: (e) => e.mediaBus },
+    { key: "space", header: "Space iklan", sortable: true, render: (e) => e.spaceIklan },
+    ...durations.map((d) => ({
+      key: `d${d}`,
+      header: `${d} bulan`,
+      align: "right" as const,
+      sortable: true,
+      render: (e: PricingEntry) => e.display[d] === undefined ? "-" : "Rp " + e.display[d].replace(/\B(?=(\d{3})+(?!\d))/g,"."),
+    })),
+  ];
+
+  return (
+    <>
+      {sp.ok && <div className="alert ok">Pricelist versi baru diterbitkan: {sp.ok.replace("pricing-v", "v")}.</div>}
+      {sp.error && <div className="alert error">{sp.error === "duplicate" ? "Tier harga duplikat dalam satu versi." : sp.error === "json" ? "Format JSON entri harga tidak valid." : "Operasi gagal / tidak berizin."}</div>}
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <h3 style={{ marginTop: 0 }}>
+          Pricelist aktif {pricing ? `— versi ${pricing.version}` : ""}
+        </h3>
+        {pricing ? (
+          <>
+            <p className="muted small-text">
+              PPN: {pricing.ppnEnabled ? `aktif ${pricing.ppnPercent}%` : "nonaktif"}. Harga dalam Rupiah, sebelum PPN.
+            </p>
+            <DataTable
+              id="pricing-table"
+              columns={pricingColumns}
+              rows={entries}
+              rowKey={(e) => `${e.mediaBus}|${e.spaceIklan}`}
+              basePath="/branding/pricing"
+              params={{ sort: sp.sort, dir: sp.dir }}
+              state={tableState}
+              emptyState="Belum ada entri harga pada versi ini."
+            />
+          </>
+        ) : (
+          <p className="muted">Pricelist belum dikonfigurasi. Terbitkan versi pertama lewat formulir di bawah (atau tunggu ETL dari konfigurasi legacy).</p>
+        )}
+      </div>
+
+      {canManage && (
+        <div className="card anim-pop">
+          <h3 className="section-title" style={{ marginTop: 0 }}>
+            <Tags size={18} /> Terbitkan versi pricelist baru
+          </h3>
+          <p className="muted small-text">
+            Versi lama tidak berubah (snapshot booking lama tetap utuh). Entri dalam format JSON:
+            array objek {"{ mediaBus, spaceIklan, durations: { \"1\": harga, \"3\": harga, \"6\": harga, \"12\": harga } }"}.
+          </p>
+          <form action={publishPricing}>
+            <div className="field">
+              <label htmlFor="entries">Entri harga (JSON)</label>
+              <textarea
+                id="entries" name="entries" rows={9} required
+                style={{ width: "100%", padding: "9px 12px", border: "1px solid var(--border)", borderRadius: 9, background: "var(--surface)", color: "var(--text)", fontFamily: "ui-monospace, monospace", fontSize: 13 }}
+                defaultValue={JSON.stringify(pricing ? matrixForEditor(pricing.entries) : [{ mediaBus: "Bus Besar", spaceIklan: "Full Body", durations: { "1": 0, "3": 0, "6": 0, "12": 0 } }], null, 2)}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 16, alignItems: "end", flexWrap: "wrap" }}>
+              <div>
+                <label htmlFor="ppn_percent">PPN (%)</label>
+                <input id="ppn_percent" name="ppn_percent" readOnly type="number" step="0.01" defaultValue={pricing?.ppnPercent ?? 11} style={{ width: 110 }} />
+              </div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 500 }}>
+                <input type="checkbox" name="ppn_enabled" defaultChecked={pricing?.ppnEnabled ?? true} style={{ width: "auto" }} /> PPN aktif
+              </label>
+              <button className="btn primary" type="submit">Terbitkan versi baru</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
