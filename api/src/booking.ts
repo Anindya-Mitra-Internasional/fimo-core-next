@@ -24,8 +24,8 @@ const groupInput = z.object({
     values:z.array(z.string().regex(/^[1-9]\d{0,15}$/)),
     installments:z.array(z.object({due:z.iso.date(),principal:z.string().regex(/^[1-9]\d{0,17}$/)})).min(1).max(120),
   }).optional(),
-  apps:z.array(z.object({slot:z.enum(['A','B']),gross:z.number().int().positive(),package:z.enum(['HOME_SLIDE','HOME_POPUP']),months:z.union([z.literal(1),z.literal(3),z.literal(6),z.literal(12)]),
-    value:z.string().regex(/^[1-9]\d{0,15}$/)}).strict()).max(2).refine(apps=>new Set(apps.map(a=>a.slot)).size===apps.length).default([]),
+  apps:z.array(z.object({gross:z.number().int().positive().nullable(),package:z.enum(['HOME_SLIDE','POPUP','HOME_POPUP']),months:z.union([z.literal(1),z.literal(3),z.literal(6),z.literal(12)]),
+    value:z.string().regex(/^[1-9]\d{0,15}$/)}).strict()).max(1).default([]),
   members: z.array(memberInput),
 
 }).strict().refine(g=>(g.members.length>0 || g.apps.length>0) && (!g.apps.length || !!g.plan)).refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase()+':'+m.placement)).size === g.members.length);
@@ -83,14 +83,14 @@ export class BookingController {
           VALUES (nullif(${input.company_name??null},''),${input.brand_name},${input.start_date},${input.end_date})
           ON CONFLICT (company_key,brand_key,start_date,end_date) DO UPDATE SET id=booking_groups.id
           RETURNING id,reference_no,booking_duration(start_date,end_date) AS duration`)).rows;
-        for(const app of [...input.apps].sort((a,b)=>a.slot.localeCompare(b.slot))){
+        for(const app of input.apps){
           const price=(await tx.execute(sql`SELECT gross FROM branding_app_prices WHERE package=${app.package}
             AND months=${app.months} AND ${input.end_date}::date=
               ((${input.start_date}::date+make_interval(months=>${app.months}::int))::date-1) FOR SHARE`)).rows[0];
           if(!price)throw new BadRequestException('Sesuaikan tanggal tayang dengan durasi paket App.');
-          if(Number(price.gross)!==app.gross)throw new ConflictException('Tarif App berubah. Muat ulang sebelum menyimpan.');
-          await tx.execute(sql`INSERT INTO branding_app_bookings(group_id,slot,package,months,gross,status,booking_date,notes)
-            VALUES(${group.id},${app.slot},${app.package},${app.months},${app.gross},${input.status},${input.booking_date??null},${input.notes??null})`);
+          if(price.gross!==app.gross)throw new ConflictException('Tarif App berubah. Muat ulang sebelum menyimpan.');
+          await tx.execute(sql`INSERT INTO branding_app_bookings(group_id,package,months,gross,status,booking_date,notes)
+            VALUES(${group.id},${app.package},${app.months},${app.gross},${input.status},${input.booking_date??null},${input.notes??null})`);
           await record(tx,actor.id,String(group.id),null,'booking.app.create',app);
         }
         if(input.plan){
@@ -255,8 +255,8 @@ export class BookingController {
         const locked=await tx.execute(sql`SELECT b.id FROM buses b WHERE EXISTS(SELECT FROM booking_details d
           WHERE d.group_id=${id} AND d.bus_id=b.id) ORDER BY b.id FOR UPDATE`);
         await tx.execute(sql`SELECT id FROM booking_groups WHERE id=${id} FOR UPDATE`);
-        const apps=(await tx.execute(sql`SELECT a.slot,a.status='SELESAI' OR g.end_date<booking_today() finished
-          FROM branding_app_bookings a JOIN booking_groups g ON g.id=a.group_id WHERE a.group_id=${id} ORDER BY a.slot FOR UPDATE OF a`)).rows;
+        const apps=(await tx.execute(sql`SELECT a.id,a.status='SELESAI' OR g.end_date<booking_today() finished
+          FROM branding_app_bookings a JOIN booking_groups g ON g.id=a.group_id WHERE a.group_id=${id} ORDER BY a.id FOR UPDATE OF a`)).rows;
         if (!locked.rows.length && !apps.length)throw new NotFoundException();
         const members=(await tx.execute(sql`SELECT d.id,(d.status='SELESAI' OR g.end_date<booking_today()) finished
           FROM booking_details d JOIN booking_groups g ON g.id=d.group_id WHERE d.group_id=${id} ORDER BY d.id FOR UPDATE OF d`)).rows;
@@ -269,8 +269,8 @@ export class BookingController {
           await record(tx,actor.id,id,String(m.id),'booking.status',{status:input.status});
         }
         for(const app of appSlots){
-          await tx.execute(sql`UPDATE branding_app_bookings SET status=${input.status} WHERE group_id=${id} AND slot=${app.slot}`);
-          await record(tx,actor.id,id,null,'booking.app.status',{...input,slot:app.slot});
+          await tx.execute(sql`UPDATE branding_app_bookings SET status=${input.status} WHERE group_id=${id} AND id=${app.id}`);
+          await record(tx,actor.id,id,null,'booking.app.status',{...input,appId:app.id});
         }
         const counts=(await tx.execute(sql`SELECT CASE WHEN g.end_date<booking_today() THEN 'SELESAI' ELSE m.status END AS status,count(*)::int AS n
           FROM (SELECT status FROM booking_details WHERE group_id=${id} UNION ALL

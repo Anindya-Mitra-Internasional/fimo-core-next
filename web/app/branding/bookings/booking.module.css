@@ -18,3 +18,6 @@
 .hotspot[aria-pressed=true]{outline:2px solid #087647}.hotspot[data-state=empty]{background:#ffe4df}.hotspot[data-state=booked]{background:#dbeaff}.hotspot[data-state=ending]{background:#ffedac}.hotspot[data-state=live]{background:#d8efdb}
 .dots{text-align:center;color:#427b64}.route,.popup,.rateCard{padding:10px;border:1px solid #cddbd1;border-radius:8px}.popup{background:white;box-shadow:0 3px 14px #15372622;text-align:right}.popup>button:first-child{background:transparent;border:0;font-size:18px;cursor:pointer}.rateCard{display:flex;gap:10px;align-items:center;margin:8px 0}.rateCard input{width:auto}.rateCard small{display:block}.rateCard:has(input:checked){border-color:#087647}
 @media(max-width:650px){.appGrid{grid-template-columns:1fr}}
+.phone .popup{text-align:left}.phone .popup>.hotspot:first-child,.phone>.hotspot{border:1px dashed #557466;font-size:14px;padding:16px 8px;cursor:pointer}
+.phone .hotspot[aria-checked=true]{outline:2px solid #087647}.phone .hotspot:disabled{cursor:not-allowed;opacity:.85}
+.phone .hotspot[data-state=booked]{background:#dbeaff}.phone .hotspot[data-state=empty]{background:#ffe4df}.phone .hotspot[data-state=ending]{background:#ffedac}.phone .hotspot[data-state=live]{background:#d8efdb}

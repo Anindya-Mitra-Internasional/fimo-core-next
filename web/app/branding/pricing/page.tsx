@@ -37,7 +37,7 @@ export default async function PricingPage({
       {sp.ok&&<p role="status">Tarif disimpan.</p>}{sp.error&&<p role="alert">Periksa nilai tarif App.</p>}
       <form action={saveAppPrices}><table className="mtable"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga (Rp)</th></tr></thead>
         <tbody>{prices.map(p=><tr key={p.package+p.months}><td>{appLabels[p.package]}</td><td>{p.months} bulan</td><td>
-          <input type="number" aria-label={appLabels[p.package]+" "+p.months+" bulan"} min="1" max="2147483647" required readOnly={!canManage} name={p.package+p.months} defaultValue={p.gross}/></td></tr>)}</tbody></table>
+          <input type="number" aria-label={appLabels[p.package]+" "+p.months+" bulan"} min="1" max="2147483647" required={p.package!=="POPUP"} placeholder="Belum ditetapkan" readOnly={!canManage} name={p.package+p.months} defaultValue={p.gross??""}/></td></tr>)}</tbody></table>
         {canManage&&<button className="btn primary">Simpan tarif App</button>}</form></section></>;
   }
   if(sp.tab==='denda'){

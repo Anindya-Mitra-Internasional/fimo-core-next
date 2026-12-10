@@ -219,8 +219,8 @@ export default async function BookingsPage({
       </div>
       {apps.length>0&&<section className="card"><h3>Penayangan aplikasi</h3><div className="table-wrap"><table className="mtable">
         <thead><tr><th>Referensi</th><th>Materi</th><th>Paket</th><th>Periode</th><th>Status</th></tr></thead>
-        <tbody>{apps.map(b=><tr key={b.group_id+b.slot}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
-          <td>Slot {b.slot} · {appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<form action={groupStatus.bind(null,b.group_id)}>
+        <tbody>{apps.map(b=><tr key={b.id}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
+          <td>{appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<form action={groupStatus.bind(null,b.group_id)}>
             <select aria-label="Status referensi" name="status" defaultValue={b.status}>{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
             <button className="btn small">Ubah status referensi</button></form>:b.status}</td></tr>)}</tbody>
       </table></div></section>}

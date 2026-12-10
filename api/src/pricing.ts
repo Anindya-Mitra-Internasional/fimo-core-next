@@ -43,10 +43,10 @@ export class PricingController {
   @Post('app')
   async setAppPrices(@Req() req:RequestContext,@Body() raw:unknown){
     await authorize(req,'branding.pricing.manage',true);
-    const prices=checked(z.array(z.object({package:z.enum(['HOME_SLIDE','HOME_POPUP']),
+    const prices=checked(z.array(z.object({package:z.enum(['HOME_SLIDE','POPUP','HOME_POPUP']),
       months:z.union([z.literal(1),z.literal(3),z.literal(6),z.literal(12)]),
-      gross:z.number().int().positive().max(2147483647)}).strict()).length(8)
-      .refine(rows=>new Set(rows.map(r=>r.package+r.months)).size===8),raw);
+      gross:z.number().int().positive().max(2147483647).nullable()}).strict().refine(p=>p.gross!==null||p.package==='POPUP')).length(12)
+      .refine(rows=>new Set(rows.map(r=>r.package+r.months)).size===12),raw);
     await db.execute(sql`UPDATE branding_app_prices p SET gross=r.gross
       FROM jsonb_to_recordset(${JSON.stringify(prices)}::jsonb) r(package text,months int,gross int)
       WHERE p.package=r.package AND p.months=r.months`);

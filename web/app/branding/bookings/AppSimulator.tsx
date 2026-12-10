@@ -4,52 +4,51 @@ import {appLabels,packageEnd,type AppMedia,type AppPackage,type AppSelection} fr
 import {formatRupiah,todayJakarta} from "@/lib/branding";
 import styles from "./booking.module.css";
 
+const areas=["POPUP","HOME_SLIDE"] as const;
+type Area=typeof areas[number];
+function includesArea(pkg:AppPackage,area:Area){return pkg==="HOME_POPUP"||pkg===area}
 export function AppSimulator({media,start,end,added,onAdd,showStatus}:{media:AppMedia;start:string;end:string;
-  added:AppSelection[];onAdd:(choice:AppSelection,end:string)=>void;showStatus:boolean}){
-  const [slot,setSlot]=useState<"A"|"B">(added[0]?.slot??"A");
-  const [code,setCode]=useState<AppPackage>(added[0]?.package??"HOME_SLIDE");
-  const [months,setMonths]=useState(added[0]?.months??1);
-  const [open,setOpen]=useState(code==="HOME_POPUP");
+  added:AppSelection[];onAdd:(choice:AppSelection|null,end:string)=>void;showStatus:boolean}){
+  const selection=added[0];
+  const [months,setMonths]=useState(selection?.months??([1,3,6,12].find(n=>start&&packageEnd(start,n)===end)??1));
   const until=packageEnd(start,months);
   const today=todayJakarta();
-  const occupied=media.bookings.filter(b=>b.slot===slot && b.status!=="SELESAI" && b.start<=until && b.end>=start);
-  function select(value:AppPackage){setCode(value);setOpen(value==="HOME_POPUP")}
-  function status(popup:boolean){
-    const rows=occupied.filter(b=>!popup||b.package==="HOME_POPUP");
-    if(!start)return {state:"off",label:"Pilih tanggal mulai"};
-    if(!rows.length && occupied.length)return {state:"off",label:"Slot "+slot+" sudah terisi"};
-    if(!rows.length)return {state:"empty",label:"Kosong"};
-    const first=rows[0],live=first.status==="BERJALAN" && first.start<=today;
-    const ending=live && Date.parse(first.end)-Date.parse(today)<=30*86400000;
-    return {state:ending?"ending":live?"live":"booked",label:(ending?"Akan habis":live?"Berjalan":"Booking")+" · "+rows.map(r=>r.brand_name).join(", ")};
+  function occupied(area:Area,through:string){
+    return media.bookings.filter(b=>includesArea(b.package,area)&&b.status!=="SELESAI"&&b.start<=through&&b.end>=start);
   }
-  const hotspot=(popup:boolean)=>{
-    const occupied=status(popup);
-    return <button type="button" data-state={showStatus?occupied.state:"off"} className={styles.hotspot}
-      aria-pressed={!popup||code==="HOME_POPUP"} onClick={()=>select(popup?"HOME_POPUP":"HOME_SLIDE")}>
-      <strong>{popup?"Pop Up":"Home Slide"}</strong><small>{occupied.label}</small></button>;
-  };
-  const chosenPrice=media.prices.find(p=>p.package===code && p.months===months);
-  const blocked=occupied.length>0;
-  return <div className={styles.appGrid}>
-    <section><h3>Simulasi aplikasi · 2D</h3><div className={styles.phone}>
-      <div className={styles.phoneHead}>☰　Trans Jogja</div>{hotspot(false)}
-      <div className={styles.dots} aria-hidden>● · ·</div><strong>Cari rute</strong><div className={styles.route}>⌕　Cari koridor atau tujuan</div>
-      <small>Rute populer</small><div className={styles.route}>1A　Prambanan – Malioboro</div>
-      {open?<div className={styles.popup}><button type="button" aria-label="Tutup contoh pop-up" onClick={()=>setOpen(false)}>×</button>{hotspot(true)}</div>:
-      <button type="button" className="btn small ghost" onClick={()=>select("HOME_POPUP")}>Lihat area Pop Up</button>}
+  function apply(selected:Area[],duration:number){
+    const pkg=selected.length===2?"HOME_POPUP":selected[0];
+    const price=media.prices.find(p=>p.package===pkg&&p.months===duration);
+    onAdd(price??null,packageEnd(start,duration));
+  }
+  const selected=areas.filter(a=>selection&&includesArea(selection.package,a));
+  function changeDuration(duration:number){
+    setMonths(duration);
+    const through=packageEnd(start,duration);
+    apply(selected.filter(a=>!occupied(a,through).length),duration);
+  }
+  function areaButton(area:Area){
+    const rows=occupied(area,until);
+    const checked=selected.includes(area);
+    const live=rows.find(b=>b.status==="BERJALAN"&&b.start<=today);
+    const state=!start?"off":live?(Date.parse(live.end)-Date.parse(today)<=30*86400000?"ending":"live"):rows.length?"booked":"empty";
+    return <button key={area} type="button" role="checkbox" aria-label={appLabels[area]} aria-checked={checked}
+      disabled={!start||rows.length>0} data-state={showStatus?state:"off"} className={styles.hotspot}
+      onClick={()=>apply(checked?selected.filter(a=>a!==area):[...selected,area],months)}>
+      <strong><span aria-hidden>{checked?"☑":"☐"}</span> {area==="POPUP"?"Pop Up":"Home Slide"}</strong>
+      <small>{!start?"Pilih tanggal mulai":rows.length?(state==="ending"?"Akan habis":state==="live"?"Berjalan":"Booking")+" · "+rows.map(b=>b.brand_name).join(", "):checked?"Dipilih":"Kosong"}</small>
+    </button>;
+  }
+  return <div className={styles.appGrid}><section><h3>Simulasi aplikasi · 2D</h3>
+    <div className={styles.phone}><div className={styles.phoneHead}>☰　Trans Jogja</div>
+      <div className={styles.popup}>{areaButton("POPUP")}</div>
+      {areaButton("HOME_SLIDE")}<div className={styles.dots} aria-hidden>● · ·</div>
+      <strong>Cari rute</strong><div className={styles.route}>⌕　Cari koridor atau tujuan</div>
     </div></section>
-    <section><h3>Paket iklan aplikasi</h3><label>Slot penayangan<select value={slot} onChange={e=>setSlot(e.target.value as "A"|"B")}>
-        <option value="A">Slot A</option><option value="B">Slot B</option></select></label>
-      {blocked&&<p role="status">Slot {slot} terisi · {occupied.map(b=>b.brand_name+" ("+b.start+" – "+b.end+")").join(", ")}</p>}
-      <label>Durasi paket<select value={months} onChange={e=>setMonths(Number(e.target.value))}>
+    <section><h3>Penempatan App</h3><label>Durasi tayang<select value={months} onChange={e=>changeDuration(Number(e.target.value))}>
       {[1,3,6,12].map(n=><option key={n} value={n}>{n} bulan</option>)}</select></label>
-      {media.prices.filter(p=>p.months===months).sort((a,b)=>a.gross-b.gross).map(p=><label className={styles.rateCard} key={p.package}>
-        <input type="radio" checked={p.package===code} onChange={()=>select(p.package)}/><span><b>{appLabels[p.package]}</b><small>{formatRupiah(String(p.gross))}</small></span></label>)}
-      <p className="muted small-text">Harga paket termasuk PPN. Nilai PKS sebelum PPN diisi di jadwal pembayaran.</p>
-      <p>{start?start+" sampai "+until:"Isi tanggal mulai tayang."} · {code==="HOME_POPUP"?"2 area":"1 area"}</p>
-      {start&&end&&end!==until&&<p className="small-text">Periode referensi akan berakhir {until}. Periksa kembali pilihan bus jika periode berubah.</p>}
-      <button type="button" className="btn primary" disabled={!start||blocked||!chosenPrice} onClick={()=>chosenPrice&&onAdd({...chosenPrice,slot},until)}>Tambahkan ke referensi</button>
-    </section>
-  </div>;
+      <p>{start?start+" sampai "+until:"Isi tanggal mulai tayang."}</p>
+      <p>Klik area Pop Up atau Home Slide pada simulasi. Kedua area bisa dipilih bersama jika tersedia.</p>
+      {selection&&<div className={styles.rateCard}><span><b>{appLabels[selection.package]}</b><small>{selection.gross===null?"Tarif Pop Up belum ditetapkan":formatRupiah(String(selection.gross))+" termasuk PPN"}</small></span></div>}
+    </section></div>;
 }

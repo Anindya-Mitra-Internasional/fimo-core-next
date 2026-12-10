@@ -1,8 +1,8 @@
-export const appLabels={HOME_SLIDE:"Home Slide App",HOME_POPUP:"Home Slide App + Pop Up"};
+export const appLabels={HOME_SLIDE:"Home Slide App",POPUP:"Pop Up",HOME_POPUP:"Home Slide App + Pop Up"};
 export type AppPackage=keyof typeof appLabels;
-export type AppPrice={package:AppPackage;months:number;gross:number};
-export type AppSelection=AppPrice & {slot:"A"|"B"};
-export type AppBooking=AppSelection & {group_id:string;reference_no:string;brand_name:string;company_name:string|null;start:string;end:string;status:string};
+export type AppPrice={package:AppPackage;months:number;gross:number|null};
+export type AppSelection=AppPrice;
+export type AppBooking=AppSelection & {id:string;group_id:string;reference_no:string;brand_name:string;company_name:string|null;start:string;end:string;status:string};
 export type AppMedia={prices:AppPrice[];bookings:AppBooking[]};
 
 export function packageEnd(start:string,months:number){

@@ -18,8 +18,8 @@ export async function createBooking(form:FormData) {
   const principal=form.getAll('principal');
   const plan={values:members.map(m=>form.get('value_'+m.bus_id+':'+m.placement)),
     installments:form.getAll('due').map((due,i)=>({due,principal:principal[i]}))};
-  const apps=form.getAll('app_slot').map(slot=>({slot,package:form.get('app_package_'+slot),
-    months:Number(form.get('app_months_'+slot)),gross:Number(form.get('app_gross_'+slot)),value:form.get('value_app_'+slot)}));
+  const apps=form.has('app_package')?[{package:form.get('app_package'),months:Number(form.get('app_months')),
+    gross:form.get('app_gross')?Number(form.get('app_gross')):null,value:form.get('value_app_'+form.get('app_package'))}]:[];
   const data=await mutate('','POST',{...fields(form),status:form.get('status'),members,plan,apps});
   const warning=data.details.find((d:{warning:string|null})=>d.warning)?.warning;
   const query=new URLSearchParams({ok:warning?'booking-tanpa-harga':'booking-dibuat',msg:'Nomor Referensi '+data.reference_no+' — '+new Set(members.map(m=>m.bus_id)).size+' bus · '+members.length+' penempatan bus'+(apps.length?' · '+apps.length+' paket App':'')});

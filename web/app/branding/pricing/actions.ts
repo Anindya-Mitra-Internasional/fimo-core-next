@@ -26,8 +26,8 @@ export async function publishPenalties(form:FormData) {
 }
 
 export async function saveAppPrices(form:FormData){
-  const rows=['HOME_SLIDE','HOME_POPUP'].flatMap(pkg=>[1,3,6,12].map(months=>({
-    package:pkg,months,gross:Number(form.get(pkg+months))
+  const rows=['HOME_SLIDE','POPUP','HOME_POPUP'].flatMap(pkg=>[1,3,6,12].map(months=>({
+    package:pkg,months,gross:form.get(pkg+months)?Number(form.get(pkg+months)):null
   })));
   const res=await apiRequest('/pricing/app',{method:'POST',body:JSON.stringify(rows)});
   redirect('/branding/pricing?tab=app&'+(res.ok?'ok=tarif':'error=tarif'));

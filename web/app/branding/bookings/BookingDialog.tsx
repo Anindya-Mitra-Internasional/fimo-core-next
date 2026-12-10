@@ -87,7 +87,7 @@ export default function BookingDialog({buses,media,initialOpen,action}:{media:Ap
           <div className={styles.tabs}>{["Outdoor","Indoor","App"].map(a=><button type="button" key={a} className={"btn "+(area===a?"primary":"ghost")} aria-pressed={area===a} onClick={()=>setArea(a)}>{a}</button>)}
           <label><input type="checkbox" checked={showStatus} onChange={e=>setShowStatus(e.target.checked)}/> Warna status</label></div>
         {area==="App"?<AppSimulator media={media} start={start} end={end} added={apps} showStatus={showStatus}
-          onAdd={(choice,until)=>{if(until!==end){changePeriod(until,"end");setApps([choice])}else setApps([...apps.filter(a=>a.slot!==choice.slot),choice])}}/>:
+          onAdd={(choice,until)=>{if(until&&until!==end)changePeriod(until,"end");setApps(choice?[choice]:[])}}/>:
         <div className={styles.layout}><section><h3>Bus</h3><input type="search" aria-label="Cari bus" placeholder="Cari lambung, pelat, jalur…" value={query} onChange={e=>setQuery(e.target.value)}/>
           <button type="button" className="btn small ghost" onClick={()=>{
             const next={...chosen};for(const b of filtered)next[b.id]??=[];setChosen(next);if(!active)setActive(filtered[0]?.id??"");
@@ -107,13 +107,13 @@ export default function BookingDialog({buses,media,initialOpen,action}:{media:Ap
         </section></div>}
         {Object.entries(chosen).map(([id,slots])=><div className={styles.summary} key={id}><b>{buses.find(b=>b.id===id)?.no_polisi}</b> · {slots.map(p=>PLACEMENTS[p]).join(", ")||"Pilih penempatan"}
           {slots.map(p=><input key={p} type="hidden" name="bus_placements" value={id+":"+p}/>)}</div>)}
-        {apps.map(app=><div key={app.slot} className={styles.summary}><b>Slot {app.slot} · {appLabels[app.package]}</b> · {app.months} bulan
-          <input type="hidden" name="app_slot" value={app.slot}/><input type="hidden" name={'app_package_'+app.slot} value={app.package}/>
-          <input type="hidden" name={'app_months_'+app.slot} value={app.months}/><input type="hidden" name={'app_gross_'+app.slot} value={app.gross}/>
-          <button type="button" className="btn small ghost" onClick={()=>setApps(apps.filter(a=>a.slot!==app.slot))}>Hapus Slot {app.slot}</button></div>)}
+        {apps.map(app=><div key={app.package} className={styles.summary}><b>{appLabels[app.package]}</b> · {app.months} bulan
+          <input type="hidden" name="app_package" value={app.package}/><input type="hidden" name="app_months" value={app.months}/>
+          <input type="hidden" name="app_gross" value={app.gross??""}/>
+        </div>)}
         {(count>0||apps.length>0)&&<PaymentPlan slots={[...Object.entries(chosen).flatMap(([id,slots])=>slots.map(p=>({
           key:id+":"+p,label:(buses.find(b=>b.id===id)?.no_polisi??"")+" · "+PLACEMENTS[p]
-        }))),...apps.map(a=>({key:"app_"+a.slot,label:"Slot "+a.slot+" · "+appLabels[a.package]}))]}/>}
+        }))),...apps.map(a=>({key:"app_"+a.package,label:appLabels[a.package]}))]}/>}
         <footer><span>{ids.length} bus · {count} penempatan bus{apps.length>0&&" · "+apps.length+" paket App"}</span><button className="btn primary" disabled={(!count&&!apps.length)||ids.some(id=>!chosen[id].length)||!periodValid}>Simpan transaksi</button></footer>
       </form>
     </dialog></>;
