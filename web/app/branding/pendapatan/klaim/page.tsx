@@ -3,6 +3,8 @@ import {todayJakarta} from "@/lib/branding";
 import type {IncomeClaimItem} from "@/lib/branding-income-claims";
 import { BrandingIncomeClaimBuilder } from "@/components/laporan/BrandingIncomeClaimBuilder";
 
+import {ReportedIncome,type ReportedMonth} from "@/components/laporan/ReportedIncome";
+
 type ClaimHistoryRow = { id: string; title: string; report_month: string; pdf_file_name: string; created_at: string };
 const companyKey = (company: string) => company.trim().toLocaleLowerCase("id-ID") || "(tanpa perusahaan)";
 
@@ -10,7 +12,7 @@ export default async function BrandingIncomeClaimPage() {
   const ctx=await staffContext();
   const response=await apiRequest('/branding/income');
   if(!response.ok)throw new Error("Gagal membaca data pendapatan.");
-  const {items:allItems,reports}=await response.json() as {items:IncomeClaimItem[];reports:ClaimHistoryRow[]};
+  const {items:allItems,reports,monthly}=await response.json() as {items:IncomeClaimItem[];reports:ClaimHistoryRow[];monthly:ReportedMonth[]};
   const dataError=ctx.permissions.includes("branding.booking.view") ? "" : "Izin melihat data Branding diperlukan untuk membuat klaim pendapatan.";
   const months=[...new Set(allItems.map(i=>i.revenueMonth))].sort().reverse();
   const companies: { company: string; items: IncomeClaimItem[] }[] = [];
@@ -31,6 +33,7 @@ export default async function BrandingIncomeClaimPage() {
       <h1 style={{ margin: 0, fontSize: 22 }}>Klaim Pendapatan Branding</h1>
       <p className="muted" style={{ margin: "4px 0 0" }}>Pilih nomor referensi branding yang mau diklaim, tentukan bulan laporan, lalu tinjau PDF beserta dokumen pendukungnya.</p>
     </div>
+    {ctx.permissions.includes("branding.booking.view")&&<ReportedIncome months={monthly}/>}
     <BrandingIncomeClaimBuilder
       months={months}
       companies={companies}

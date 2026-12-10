@@ -1811,3 +1811,7 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
 .fleet-dialog dl div {margin:12px 0}
 .fleet-dialog dt,.fleet-dialog small {color:var(--muted)}
 .fleet-dialog dd {margin:3px 0;font-weight:600;overflow-wrap:anywhere}
+.reported-income-chart {display:grid;gap:10px;max-height:22rem;overflow:auto}
+.reported-income-bar {display:grid;grid-template-columns:minmax(6rem,9rem) minmax(2rem,1fr) auto;align-items:center;gap:10px;font-size:.85rem}
+.reported-income-bar div {background:var(--surface-2);border-radius:6px}
+.reported-income-bar i {display:block;background:var(--primary);border-radius:6px;height:12px}

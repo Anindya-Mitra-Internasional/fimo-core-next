@@ -1,12 +1,12 @@
 import {BadRequestException,Body,ConflictException,Controller,ForbiddenException,Get,NotFoundException,Param,ParseUUIDPipe,Post,Req,Res,StreamableFile} from '@nestjs/common';
 import {createHash} from 'node:crypto';
 import {sql} from 'drizzle-orm';
-import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
+import {PDFDocument,StandardFonts,rgb,degrees,PageSizes} from 'pdf-lib';
 import {z} from 'zod';
 import {authorize,type RequestContext} from './access';
 import {db} from './db';
 import {fileAudit,storeFile,type Tx} from './files';
-import {getObject} from './objects';
+import {getObject,readIncomeAttachment} from './objects';
 import {buildReportPdf} from './presentation/report-pdf';
 
 const keys=z.array(z.string().regex(/^[0-9a-f-]{36}::\d{4}-(0[1-9]|1[012])$/)).min(1).refine(v=>new Set(v).size===v.length);
@@ -30,29 +30,64 @@ async function selection(tx:Tx,selected:string[]) {
   return items;
 }
 const fingerprint=(period:string,items:IncomeItem[])=>createHash('sha256').update(JSON.stringify([period,items])).digest('hex');
-async function pdf(title:string,items:IncomeItem[]) {
-  const bytes=await buildReportPdf({title,subtitle:'Rincian branding terpilih untuk pelaporan pendapatan. Periode data dapat berbeda dari bulan laporan.',
-    orientation:'landscape',columns:[{header:'No',w:30,align:'c'},{header:'Nama Branding',w:165},{header:'Perusahaan',w:150},{header:'Periode Data',w:115,align:'c'},{header:'Armada',w:60,align:'c'},{header:'Nominal',w:160,align:'r'}],
+async function appendPortrait(output:PDFDocument,bytes:Buffer){
+  const source=await PDFDocument.load(bytes);
+  for(const original of source.getPages()){
+    const page=output.addPage(PageSizes.A4);
+    if(!original.node.Contents())continue;
+    const box=original.getCropBox();
+    const angle=((original.getRotation().angle%360)+360)%360;
+    const sideways=angle===90||angle===270;
+    const width=sideways?box.height:box.width,height=sideways?box.width:box.height;
+    const scale=Math.min(page.getWidth()/width,page.getHeight()/height);
+    const embedded=await output.embedPage(original,{left:box.x,bottom:box.y,right:box.x+box.width,top:box.y+box.height});
+    const x=(page.getWidth()-width*scale)/2+(angle===180||angle===270?width*scale:0);
+    const y=(page.getHeight()-height*scale)/2+(angle===90||angle===180?height*scale:0);
+    page.drawPage(embedded,{x,y,xScale:scale,yScale:scale,rotate:degrees(-angle)});
+  }
+}
+
+export async function incomePdf(title:string,items:IncomeItem[]) {
+  const bytes=await buildReportPdf({title,prominentTransitLogo:true,orientation:'portrait',
+    columns:[{header:'No',w:25,align:'c'},{header:'Branding',w:105},{header:'Perusahaan',w:128},{header:'Periode data',w:79},{header:'Bus',w:36,align:'c'},{header:'Nominal',w:142,align:'r'}],
     rows:items.map((i,index)=>[String(index+1),i.brandName,i.companyName||'—',monthName(i.revenueMonth),String(i.buses),rupiah(i.amount)]),
-    totalRow:['','TOTAL','','','',rupiah(items[0].total)],fileNote:'Nominal menggunakan nilai branding efektif terbaru; Override Total aktif telah diperhitungkan.'});
+    totalRow:['','TOTAL','','','',rupiah(items[0].total)]});
   const output=await PDFDocument.load(bytes);
   const font=await output.embedFont(StandardFonts.Helvetica),bold=await output.embedFont(StandardFonts.HelveticaBold);
+  const missing:string[]=[];
   for(const group of new Set(items.map(i=>i.id))){
     const rows=items.filter(i=>i.id===group),first=rows[0];
-    const divider=output.addPage([841.89,595.28]),green=rgb(.055,.29,.192);
-    divider.drawRectangle({x:40,y:40,width:761.89,height:515.28,borderWidth:1.2,borderColor:green});
-    const line=(text:string,y:number,size:number,heavy=false)=>{
-      const face=heavy?bold:font;divider.drawText(text,{x:Math.max(42,(841.89-face.widthOfTextAtSize(text,size))/2),y,size,font:face,color:green});
-    };
-    line('DOKUMEN PENDUKUNG BRANDING',390,17,true);line(first.brandName,345,22,true);line(first.companyName||'Perusahaan tidak tercatat',312,15);
-    line('Periode data: '+rows.map(i=>monthName(i.revenueMonth)).join(', '),282,12);line('Referensi: '+first.referenceNo,260,10);line(rupiah(first.subtotal),230,14,true);
-    if(!first.documents.length)line('Belum ada berkas PDF pendukung pada Dokumen Branding.',180,11);
+    let divider=output.addPage(PageSizes.A4),y=640;
+    const green=rgb(.055,.29,.192);
+    function line(text:string,size:number,heavy=false){
+      const face=heavy?bold:font,width=divider.getWidth();
+      const write=(part:string)=>{
+        if(y<64){divider=output.addPage(PageSizes.A4);y=770;}
+        divider.drawText(part,{x:(width-face.widthOfTextAtSize(part,size))/2,y,size,font:face,color:green});y-=size+7;
+      };
+      let part='';
+      for(const char of text){
+        let safe=char;
+        try{face.encodeText(char);}catch{safe='?';}
+        if(face.widthOfTextAtSize(part+safe,size)>width-90){write(part);part='';}
+        part+=safe;
+      }
+      write(part);y-=5;
+    }
+    line('DOKUMEN PENDUKUNG BRANDING',18,true);line(first.brandName,22,true);line(first.companyName||'Perusahaan tidak tercatat',15);
+    line('Periode data: '+rows.map(i=>monthName(i.revenueMonth)).join(', '),12);line('Referensi: '+first.referenceNo,11);line(rupiah(first.subtotal),14,true);
+    if(!first.documents.length)line('Belum ada berkas PDF pendukung pada Dokumen Branding.',11);
     for(const doc of first.documents){
-      const source=await PDFDocument.load(await getObject(doc.object_key,doc.version_id,doc.checksum));
-      for(const page of await output.copyPages(source,source.getPageIndices()))output.addPage(page);
+      const attachment=await readIncomeAttachment(doc.object_key,doc.version_id,doc.checksum);
+      if(!attachment){
+        missing.push(first.referenceNo+' / '+doc.file_name);
+        line('Lampiran perlu dipulihkan: '+doc.file_name,11);
+        continue;
+      }
+      await appendPortrait(output,attachment);
     }
   }
-  return Buffer.from(await output.save());
+  return {bytes:Buffer.from(await output.save()),missing};
 }
 @Controller('branding/income')
 export class IncomeController {
@@ -62,7 +97,17 @@ export class IncomeController {
     const items=actor.permissions.includes('branding.booking.view')?(await db.execute(sql`SELECT ${projection} FROM income_candidates c ORDER BY c.revenue_month,c.brand_name`)).rows:[];
     const reports=(await db.execute(sql`SELECT r.id,r.title,r.report_month::text,r.created_at,f.file_name AS pdf_file_name
       FROM income_reports r JOIN file_objects f ON f.id=r.object_id ORDER BY r.created_at DESC LIMIT 100`)).rows;
-    return {items,reports};
+    const monthly=actor.permissions.includes('branding.booking.view')?(await db.execute(sql`
+      WITH companies AS (
+        SELECT r.report_month,lower(trim(i.snapshot->>'companyName')) company_key,
+          coalesce(nullif(min(trim(i.snapshot->>'companyName')),''),'Perusahaan tidak tercatat') company,
+          sum(i.amount) amount
+        FROM income_reports r JOIN income_items i ON i.report_id=r.id GROUP BY 1,2
+      )
+      SELECT to_char(report_month,'YYYY-MM') AS "month",sum(amount)::text total,
+        jsonb_agg(jsonb_build_object('name',company,'amount',amount::text) ORDER BY amount DESC,company) companies
+      FROM companies GROUP BY report_month ORDER BY report_month DESC`)).rows:[];
+    return {items,reports,monthly};
   }
   @Post('total')
   async total(@Req() req:RequestContext,@Body() raw:unknown){
@@ -80,10 +125,13 @@ export class IncomeController {
     const input=parsed.data,items=await db.transaction(tx=>selection(tx,input.itemKeys));
     const hash=fingerprint(input.reportMonth,items),title='Laporan Pendapatan Branding Bulan '+monthName(input.reportMonth);
     if(input.action==='finalize' && hash!==input.previewFingerprint)throw new ConflictException('Data berubah, tinjau ulang pratinjau.');
-    const name='Laporan-Pendapatan-Branding-'+input.reportMonth+'.pdf',bytes=await pdf(title,items);
+    const name='Laporan-Pendapatan-Branding-'+input.reportMonth+'.pdf';
+    const {bytes,missing}=await incomePdf(title,items);
+    if(input.action==='finalize' && missing.length)throw new ConflictException('Pulihkan lampiran sebelum menyimpan: '+missing.join(', '));
     response.setHeader('Cache-Control','private, no-store');
     if(input.action==='preview') {
-      response.setHeader('X-FIMO-Preview-Fingerprint',hash);
+      if(missing.length)response.setHeader('X-FIMO-Missing-Attachments',String(missing.length));
+      else response.setHeader('X-FIMO-Preview-Fingerprint',hash);
       await db.transaction(tx=>fileAudit(tx,actor.id,items[0].id,'income.preview'));
     } else {
       const report=await storeFile({buffer:bytes,mimetype:'application/pdf',originalname:name},actor.id,async(tx,objectId)=>{

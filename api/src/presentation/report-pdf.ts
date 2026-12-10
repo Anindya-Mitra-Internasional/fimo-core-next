@@ -30,6 +30,7 @@ export interface ReportPdfOptions {
   rows: string[][];
   totalRow?: string[];
   fileNote?: string;
+  prominentTransitLogo?: boolean;
   columnGroups?: {label:string; start:number; count:number}[];
 }
 
@@ -87,15 +88,15 @@ export async function buildReportPdf(opts: ReportPdfOptions): Promise<Uint8Array
     page.drawRectangle({ x: 0, y: PH - 58, width: PW, height: 4, color: GREEN_DARK });
     // Logo dari varian bagian bawah SVG TransJogja yang dilampirkan; warna
     // dijadikan putih agar terbaca pada pita hijau FIMO.
-    const logoScale = 0.0035;
+    const logoScale = opts.prominentTransitLogo ? 0.008 : 0.0035;
     TRANSJOGJA_LOGO_PATHS.forEach((path) => page.drawSvgPath(path, {
       x: M - 5000 * logoScale,
-      y: PH + 25,
+      y: opts.prominentTransitLogo ? PH + 92 : PH + 25,
       scale: logoScale,
       color: WHITE,
     }));
-    page.drawText("FIMO", { x: M + 50, y: PH - 38, size: 19, font: bold, color: WHITE });
-    page.drawText("Fleet Integrated Management & Operations", { x: M + 112, y: PH - 38, size: 9.5, font: reg, color: WHITE });
+    page.drawText("FIMO", { x: M + (opts.prominentTransitLogo ? 108 : 50), y: PH - 38, size: opts.prominentTransitLogo ? 10 : 19, font: bold, color: WHITE });
+    if (!opts.prominentTransitLogo) page.drawText("Fleet Integrated Management & Operations", { x: M + 112, y: PH - 38, size: 9.5, font: reg, color: WHITE });
     const right1 = "PT ANINDYA MITRA INTERNASIONAL";
     const right2 = "Unit Transportasi Trans Jogja — Yogyakarta";
     page.drawText(right1, { x: PW - M - bold.widthOfTextAtSize(right1, 9.5), y: PH - 30, size: 9.5, font: bold, color: WHITE });
@@ -172,7 +173,7 @@ export async function buildReportPdf(opts: ReportPdfOptions): Promise<Uint8Array
   // Footer semua halaman
   const pages = doc.getPages();
   pages.forEach((p, i) => {
-    const left = "FIMO — Fleet Integrated Management & Operations • PT Anindya Mitra Internasional";
+    const left = opts.prominentTransitLogo ? "Trans Jogja · FIMO" : "FIMO — Fleet Integrated Management & Operations • PT Anindya Mitra Internasional";
     const mid = `Dicetak ${printedAt} WIB`;
     const right = `Halaman ${i + 1} dari ${pages.length}`;
     p.drawLine({ start: { x: M, y: 30 }, end: { x: PW - M, y: 30 }, thickness: 0.6, color: LINE });

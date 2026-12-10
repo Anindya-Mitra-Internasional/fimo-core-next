@@ -103,6 +103,8 @@ export function BrandingIncomeClaimBuilder({
       const blob = await response.blob();
       if (action === "preview") {
         setPreviewUrl(URL.createObjectURL(blob));
+        const missing=Number(response.headers.get("X-FIMO-Missing-Attachments")??0);
+        if(missing)setMessage(missing+" lampiran tidak tersedia. Nama berkas ada pada halaman dokumen pendukung. Pulihkan atau unggah ulang di Dokumen Branding, lalu pratinjau kembali.");
         setPreviewFingerprint(response.headers.get("X-FIMO-Preview-Fingerprint") ?? "");
       } else {
         saveBlob(blob, `Laporan-Pendapatan-Branding-${reportMonth}.pdf`);
