@@ -21,3 +21,7 @@
 .phone .popup{text-align:left}.phone .popup>.hotspot:first-child,.phone>.hotspot{border:1px dashed #557466;font-size:14px;padding:16px 8px;cursor:pointer}
 .phone .hotspot[aria-checked=true]{outline:2px solid #087647}.phone .hotspot:disabled{cursor:not-allowed;opacity:.85}
 .phone .hotspot[data-state=booked]{background:#dbeaff}.phone .hotspot[data-state=empty]{background:#ffe4df}.phone .hotspot[data-state=ending]{background:#ffedac}.phone .hotspot[data-state=live]{background:#d8efdb}
+.typeChoices{display:grid;gap:8px;border:0;padding:0;margin:16px 0}.typeChoices legend{padding:0;margin-bottom:6px;font-weight:650}
+.areaCard{display:grid;gap:3px;width:100%;text-align:left;padding:11px 14px;background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#cbd8cf);border-radius:10px;cursor:pointer}
+.areaCard[aria-checked=true]{border-color:#087647;box-shadow:inset 0 0 0 1px #087647;background:#eff8f3;color:#174b33}
+.areaCard:disabled{cursor:not-allowed;color:var(--muted,#53645d)}.areaCard[data-state=booked]:disabled{background:#e7effa;color:#254f74}

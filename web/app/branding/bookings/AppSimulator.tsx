@@ -27,15 +27,17 @@ export function AppSimulator({media,start,end,added,onAdd,showStatus}:{media:App
     const through=packageEnd(start,duration);
     apply(selected.filter(a=>!occupied(a,through).length),duration);
   }
-  function areaButton(area:Area){
+  function areaButton(area:Area,card=false){
+    const price=media.prices.find(p=>p.package===area&&p.months===months);
     const rows=occupied(area,until);
     const checked=selected.includes(area);
     const live=rows.find(b=>b.status==="BERJALAN"&&b.start<=today);
     const state=!start?"off":live?(Date.parse(live.end)-Date.parse(today)<=30*86400000?"ending":"live"):rows.length?"booked":"empty";
-    return <button key={area} type="button" role="checkbox" aria-label={appLabels[area]} aria-checked={checked}
-      disabled={!start||rows.length>0} data-state={showStatus?state:"off"} className={styles.hotspot}
+    return <button key={area} type="button" role="checkbox" aria-label={card?"Pilih "+appLabels[area]:appLabels[area]} aria-checked={checked}
+      disabled={!start||rows.length>0} data-state={showStatus?state:"off"} className={card?styles.areaCard:styles.hotspot}
       onClick={()=>apply(checked?selected.filter(a=>a!==area):[...selected,area],months)}>
       <strong><span aria-hidden>{checked?"☑":"☐"}</span> {area==="POPUP"?"Pop Up":"Home Slide"}</strong>
+      {card&&<small>{price?.gross?formatRupiah(String(price.gross))+" termasuk PPN":"Tarif belum ditetapkan"}</small>}
       <small>{!start?"Pilih tanggal mulai":rows.length?(state==="ending"?"Akan habis":state==="live"?"Berjalan":"Booking")+" · "+rows.map(b=>b.brand_name).join(", "):checked?"Dipilih":"Kosong"}</small>
     </button>;
   }
@@ -45,10 +47,11 @@ export function AppSimulator({media,start,end,added,onAdd,showStatus}:{media:App
       {areaButton("HOME_SLIDE")}<div className={styles.dots} aria-hidden>● · ·</div>
       <strong>Cari rute</strong><div className={styles.route}>⌕　Cari koridor atau tujuan</div>
     </div></section>
-    <section><h3>Penempatan App</h3><label>Durasi tayang<select value={months} onChange={e=>changeDuration(Number(e.target.value))}>
+    <section><label>Durasi iklan<select value={months} onChange={e=>changeDuration(Number(e.target.value))}>
       {[1,3,6,12].map(n=><option key={n} value={n}>{n} bulan</option>)}</select></label>
+      <fieldset className={styles.typeChoices}><legend>Jenis iklan</legend>{areas.map(area=>areaButton(area,true))}</fieldset>
       <p>{start?start+" sampai "+until:"Isi tanggal mulai tayang."}</p>
-      <p>Klik area Pop Up atau Home Slide pada simulasi. Kedua area bisa dipilih bersama jika tersedia.</p>
-      {selection&&<div className={styles.rateCard}><span><b>{appLabels[selection.package]}</b><small>{selection.gross===null?"Tarif Pop Up belum ditetapkan":formatRupiah(String(selection.gross))+" termasuk PPN"}</small></span></div>}
+
+      {selection?.package==="HOME_POPUP"&&<div className={styles.rateCard}><span><b>{appLabels[selection.package]}</b><small>{selection.gross===null?"Tarif Pop Up belum ditetapkan":formatRupiah(String(selection.gross))+" termasuk PPN"}</small></span></div>}
     </section></div>;
 }
