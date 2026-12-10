@@ -20,7 +20,15 @@ export async function publishPricing(form:FormData) {
 }
 
 export async function publishPenalties(form:FormData) {
-  const body=Object.fromEntries(['effective','outdoor','indoor'].map(k=>[k,form.get(k)]));
+  const body=Object.fromEntries(['effective','outdoor','indoor','app'].map(k=>[k,form.get(k)]));
   const response=await apiRequest('/pricing/penalties',{method:'POST',body:JSON.stringify(body)});
   redirect('/branding/pricing?tab=denda&'+(response.ok?'ok=denda':'error=denda'));
+}
+
+export async function saveAppPrices(form:FormData){
+  const rows=['HOME_SLIDE','HOME_POPUP'].flatMap(pkg=>[1,3,6,12].map(months=>({
+    package:pkg,months,gross:Number(form.get(pkg+months))
+  })));
+  const res=await apiRequest('/pricing/app',{method:'POST',body:JSON.stringify(rows)});
+  redirect('/branding/pricing?tab=app&'+(res.ok?'ok=tarif':'error=tarif'));
 }

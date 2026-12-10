@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Tags } from "lucide-react";
 import { apiRequest,staffContext } from "@/lib/bus";
-import { publishPenalties,publishPricing } from "./actions";
+import {appLabels,type AppMedia} from "@/lib/app-branding";
+import { saveAppPrices,publishPenalties,publishPricing } from "./actions";
 import { DataTable } from "@/components/datatable/DataTable";
 import { parseTableParams, type DataTableColumn } from "@/components/datatable/types";
 
@@ -26,20 +27,33 @@ export default async function PricingPage({
   const canManage=ctx.permissions.includes("branding.pricing.manage");
   const tabs=<nav style={{display:'flex',gap:8,marginBottom:12}}>
     <Link className="btn" href="/branding/pricing">Tarif Branding</Link>
+    <Link className="btn" href="/branding/pricing?tab=app">Tarif App</Link>
     <Link className="btn" href="/branding/pricing?tab=denda">Denda Keterlambatan</Link></nav>;
+  if(sp.tab==='app'){
+    const res=await apiRequest('/pricing/app');
+    if(!res.ok)throw Error("Gagal memuat tarif App.");
+    const prices:AppMedia['prices']=await res.json();
+    return <>{tabs}<section className="card"><h2>Tarif branding aplikasi</h2><p>Harga per paket termasuk PPN. Tarif awal mengikuti draf pricelist Trans Jogja.</p>
+      {sp.ok&&<p role="status">Tarif disimpan.</p>}{sp.error&&<p role="alert">Periksa nilai tarif App.</p>}
+      <form action={saveAppPrices}><table className="mtable"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga (Rp)</th></tr></thead>
+        <tbody>{prices.map(p=><tr key={p.package+p.months}><td>{appLabels[p.package]}</td><td>{p.months} bulan</td><td>
+          <input type="number" aria-label={appLabels[p.package]+" "+p.months+" bulan"} min="1" max="2147483647" required readOnly={!canManage} name={p.package+p.months} defaultValue={p.gross}/></td></tr>)}</tbody></table>
+        {canManage&&<button className="btn primary">Simpan tarif App</button>}</form></section></>;
+  }
   if(sp.tab==='denda'){
     const response=await apiRequest('/pricing/penalties');
     if(!response.ok)throw Error('Gagal memuat tarif denda.');
-    const rates=await response.json() as {id:string;effective:string;outdoor:string;indoor:string;active:boolean}[];
+    const rates=await response.json() as {id:string;effective:string;outdoor:string;indoor:string;app:string;active:boolean}[];
     const current=rates.find(r=>r.active);
     return <>{tabs}<section className="card"><h2>Denda Keterlambatan</h2>
       {sp.ok&&<p role="status">Tarif disimpan.</p>}{sp.error&&<p role="alert">Periksa tarif dan tanggal berlaku.</p>}
       <p>Tarif per hari untuk kontrak baru. Setiap nomor referensi menyimpan tarif yang berlaku saat dibuat.</p>
-      <table className="mtable"><thead><tr><th>Mulai berlaku</th><th>Outdoor</th><th>Indoor</th><th>Status</th></tr></thead>
-      <tbody>{rates.map(r=><tr key={r.id}><td>{r.effective==='0001-01-01'?'Tarif awal':r.effective}</td><td>{Number(r.outdoor)}%</td><td>{Number(r.indoor)}%</td><td>{r.active?'Aktif':'Versi lain'}</td></tr>)}</tbody></table>
+      <table className="mtable"><thead><tr><th>Mulai berlaku</th><th>Outdoor</th><th>Indoor</th><th>App</th><th>Status</th></tr></thead>
+      <tbody>{rates.map(r=><tr key={r.id}><td>{r.effective==='0001-01-01'?'Tarif awal':r.effective}</td><td>{Number(r.outdoor)}%</td><td>{Number(r.indoor)}%</td><td>{Number(r.app)}%</td><td>{r.active?'Aktif':'Versi lain'}</td></tr>)}</tbody></table>
       {canManage&&<form action={publishPenalties}><h3>Ubah tarif</h3>
         <label>Outdoor (% per hari)<input type="number" name="outdoor" step=".001" min="0" max="100" defaultValue={current?.outdoor} required/></label>
         <label>Indoor (% per hari)<input type="number" name="indoor" step=".001" min="0" max="100" defaultValue={current?.indoor} required/></label>
+        <label>App (% per hari)<input type="number" name="app" step=".001" min="0" max="100" defaultValue={current?.app} required/></label>
         <label>Berlaku mulai<input type="date" name="effective" required/></label><button className="btn primary">Simpan tarif</button>
       </form>}</section></>;
   }

@@ -486,3 +486,29 @@ it('stores one PKS schedule per reference and moves only the finalized installme
   const entries=await rows(`SELECT m.key,g FROM monthly_recap m CROSS JOIN jsonb_array_elements(m.groups) g WHERE g->>'brand'='SYN Termin' ORDER BY g->>'ordinal'`);
   assert.deepEqual(entries.map(e=>[e.key,e.g.reportId]),[['2041-02',report.id],['2041-02',null]]);
 });
+
+it('books digital slots by period independently of buses and snapshots the App amounts',async()=>{
+  const book=(brand,slot,pkg='HOME_SLIDE',members=[])=>write('booking_manager','','POST',{
+    brand_name:brand,start_date:'2043-01-01',end_date:'2043-01-31',members,
+    apps:[{package:pkg,slot,months:1,gross:pkg==='HOME_SLIDE'?1300000:2200000,value:'1000000'}],
+    plan:{values:members.map(()=>'3000000'),installments:[{due:'2043-01-31',principal:members.length?'4000000':'1000000'}]}
+  });
+  const races=await Promise.all([book('Digital A','A'),book('Digital race','A','HOME_POPUP')]);
+  assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
+  const first=await races.find(r=>r.status===201).json();
+  const mixed=await book('Campuran B','B','HOME_POPUP',[{bus_id:firstBus,placement:'HANDGRIP'}]);
+  assert.equal(mixed.status,201);
+  const m=await mixed.json();
+  for(const [group,buses,principal,indoor] of [[first,0,1000000,0],[m,1,4000000,3000000]]){
+    const [term]=await rows('SELECT key,buses,amount FROM income_candidates WHERE id=$1',[group.group_id]);
+    assert.equal(term.buses,buses);
+    assert.equal(Number(term.amount),principal);
+    const [fee]=await rows('SELECT * FROM branding_claim_penalties($1::jsonb)',[JSON.stringify({[term.key]:'2043-02-03'})]);
+    assert.equal(Number(fee.app_penalty),30000);
+    assert.equal(Number(fee.indoor_penalty),indoor*.005*3);
+  }
+  assert.equal((await book('Digital C','B')).status,409);
+  const changed=await write('booking_manager','/'+first.group_id+'/group-status','POST',{status:'SELESAI'});
+  assert.equal(changed.status,201);
+  assert.equal((await book('Digital bebas','A','HOME_POPUP')).status,201);
+});

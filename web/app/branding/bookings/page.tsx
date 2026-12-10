@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { apiRequest,staffContext } from "@/lib/bus";
-import { createBooking } from "./actions";
+import {appLabels,type AppMedia} from "@/lib/app-branding";
+import { groupStatus,createBooking } from "./actions";
 
 import { BOOKING_STATUSES, effectiveStatus } from "@/lib/branding";
 import { todayJakarta } from "@/lib/branding";
@@ -21,7 +22,7 @@ const ERR: Record<string, string> = {
   izin: "Anda tidak memiliki izin untuk aksi ini.",
   wajib: "Field wajib belum lengkap.",
   bus: "Bus tidak ditemukan.",
-  konflik: "Konflik: bus sudah memiliki booking aktif pada rentang tanggal tersebut.",
+  konflik: "Booking tidak dapat disimpan.",
   gagal: "Operasi gagal.",
   "gagal-hapus": "Gagal menghapus (mungkin masih dirujuk data lain).",
   "history-hanya-lihat": "Transaksi selesai di History hanya dapat dilihat dan tidak bisa diubah.",
@@ -67,6 +68,14 @@ export default async function BookingsPage({
       .join("&");
     return qs ? `/branding/bookings?${qs}` : "/branding/bookings";
   };
+  const appResponse=await apiRequest('/bookings/app-media');
+  if(!appResponse.ok)throw Error("Gagal membaca booking aplikasi.");
+  const media:AppMedia=await appResponse.json();
+  const apps=media.bookings.filter(b=>(!sp.ref||b.reference_no===sp.ref)&&(!sp.status||b.status===sp.status)&&
+    (!sp.q||[b.reference_no,b.brand_name,b.company_name,appLabels[b.package]].join(" ").toLowerCase().includes(sp.q.toLowerCase()))&&
+    (!hasPeriod||(b.status!=="SELESAI"&&b.start<=periodEnd!&&b.end>=periodStart!))&&
+    (sp.ref||sp.q||sp.status||b.status!=="SELESAI")&&
+    (endingDays===null||(b.status!=="SELESAI"&&(Date.parse(b.end)-Date.parse(todayJakarta()))/86400000<=endingDays))&&!sp.lambung);
   const bookingResponse=await apiRequest('/bookings');
   if(!bookingResponse.ok) throw new Error("Gagal membaca booking.");
   let rows=await bookingResponse.json() as BrandingTransactionRow[];
@@ -163,7 +172,7 @@ export default async function BookingsPage({
       </p>
 
       {canManage && (
-        <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
+        <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} media={media} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
 
       )}
 
@@ -208,6 +217,13 @@ export default async function BookingsPage({
         )}
       </div>
       </div>
+      {apps.length>0&&<section className="card"><h3>Penayangan aplikasi</h3><div className="table-wrap"><table className="mtable">
+        <thead><tr><th>Referensi</th><th>Materi</th><th>Paket</th><th>Periode</th><th>Status</th></tr></thead>
+        <tbody>{apps.map(b=><tr key={b.group_id+b.slot}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
+          <td>Slot {b.slot} · {appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<form action={groupStatus.bind(null,b.group_id)}>
+            <select aria-label="Status referensi" name="status" defaultValue={b.status}>{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
+            <button className="btn small">Ubah status referensi</button></form>:b.status}</td></tr>)}</tbody>
+      </table></div></section>}
       <BrandingTransactionTable rows={rows} buses={(buses ?? []) as BrandingBusOption[]} canManage={canManage} adjustments={adjustments} canOverride={ctx?.permissions.includes("branding.total.override") ?? false} canAddBus={ctx?.permissions.includes("branding.booking.add_bus") ?? false} canManageLetters={ctx?.permissions.includes("branding.documents.manage") ?? false} lastEdit={lastEdit} />
       <p className="muted small-text" style={{ marginTop: 10 }}>
         Setiap Nomor Referensi menampilkan seluruh bus anggotanya. Status Selesai dihitung otomatis dari tanggal akhir dalam zona waktu Asia/Jakarta.

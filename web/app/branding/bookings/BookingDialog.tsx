@@ -4,6 +4,8 @@ import {Armchair,PanelTop,RectangleHorizontal,Grip,PanelsTopLeft,Plus} from "luc
 import {BOOKING_STATUSES,PLACEMENTS,formatRupiah,type Placement} from "@/lib/branding";
 import type {BrandingBusOption} from "@/components/dashboard/BrandingTransactionTable";
 import {PaymentPlan} from "./PaymentPlan";
+import {AppSimulator} from "./AppSimulator";
+import {appLabels,type AppMedia,type AppSelection} from "@/lib/app-branding";
 import styles from "./booking.module.css";
 
 const indoor = {HANDGRIP:Grip,SEAT_COVER:Armchair,ACRYLIC_CENTER:RectangleHorizontal,ACRYLIC_DRIVER:PanelsTopLeft,CEILING_PANEL:PanelTop};
@@ -11,11 +13,12 @@ const outdoor:Placement[]=["FULL_BODY","LEFT_BODY","RIGHT_BODY","BACK_BODY"];
 type Option = {code:Placement;price:string|null;material:string|null;state:"live"|"ending"|"booked"|null};
 type Model = Window & {paintSelection?:(names:string[],focus:string|null)=>void};
 
-export default function BookingDialog({buses,initialOpen,action}:{buses:BrandingBusOption[];initialOpen:boolean;action:(data:FormData)=>Promise<void>}) {
+export default function BookingDialog({buses,media,initialOpen,action}:{media:AppMedia;buses:BrandingBusOption[];initialOpen:boolean;action:(data:FormData)=>Promise<void>}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const frame=useRef<HTMLIFrameElement>(null);
   const [query,setQuery]=useState("");
   const [start,setStart]=useState(""),[end,setEnd]=useState("");
+  const [apps,setApps]=useState<AppSelection[]>([]);
   const [area,setArea]=useState("Outdoor");
   const [chosen,setChosen]=useState<Record<string,Placement[]>>({});
   const [active,setActive]=useState("");
@@ -58,7 +61,7 @@ export default function BookingDialog({buses,initialOpen,action}:{buses:Branding
     window.addEventListener("message",clicked);return ()=>window.removeEventListener("message",clicked);
   });
   function changePeriod(value:string,which:"start"|"end"){
-    (which==="start"?setStart:setEnd)(value);
+    (which==="start"?setStart:setEnd)(value);setApps([]);
     setChosen(Object.fromEntries(Object.keys(chosen).map(id=>[id,[]])));setFocus(null);setResult(undefined);
   }
   const ids=Object.keys(chosen);
@@ -81,6 +84,10 @@ export default function BookingDialog({buses,initialOpen,action}:{buses:Branding
           <label>Status<select name="status">{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select></label>
           <label>Keterangan<input name="notes"/></label>
         </div>
+          <div className={styles.tabs}>{["Outdoor","Indoor","App"].map(a=><button type="button" key={a} className={"btn "+(area===a?"primary":"ghost")} aria-pressed={area===a} onClick={()=>setArea(a)}>{a}</button>)}
+          <label><input type="checkbox" checked={showStatus} onChange={e=>setShowStatus(e.target.checked)}/> Warna status</label></div>
+        {area==="App"?<AppSimulator media={media} start={start} end={end} added={apps} showStatus={showStatus}
+          onAdd={(choice,until)=>{if(until!==end){changePeriod(until,"end");setApps([choice])}else setApps([...apps.filter(a=>a.slot!==choice.slot),choice])}}/>:
         <div className={styles.layout}><section><h3>Bus</h3><input type="search" aria-label="Cari bus" placeholder="Cari lambung, pelat, jalur…" value={query} onChange={e=>setQuery(e.target.value)}/>
           <button type="button" className="btn small ghost" onClick={()=>{
             const next={...chosen};for(const b of filtered)next[b.id]??=[];setChosen(next);if(!active)setActive(filtered[0]?.id??"");
@@ -88,8 +95,7 @@ export default function BookingDialog({buses,initialOpen,action}:{buses:Branding
           <div className={styles.list}>{filtered.map(b=><div key={b.id}><label><input type="checkbox" checked={b.id in chosen} onChange={()=>toggleBus(b.id)}/>{b.hull_no??b.no_polisi} · {b.route??b.no_polisi}</label>
             {b.id in chosen&&<button type="button" className="btn small" aria-pressed={active===b.id} onClick={()=>{setActive(b.id);setFocus(null)}}>Atur ({chosen[b.id].length})</button>}</div>)}</div>
         </section><section><h3>Penempatan {active && "· "+buses.find(b=>b.id===active)?.no_polisi}</h3>
-          <div className={styles.tabs}>{["Outdoor","Indoor"].map(a=><button type="button" key={a} className={"btn "+(area===a?"primary":"ghost")} aria-pressed={area===a} onClick={()=>setArea(a)}>{a}</button>)}
-          <label><input type="checkbox" checked={showStatus} onChange={e=>setShowStatus(e.target.checked)}/> Warna status</label></div>
+
           {area==="Outdoor" && <iframe ref={frame} className={styles.model} title="Bus medium 3D · seret untuk memutar" src="/booking-model/index.html" onLoad={paint}/>}
           {!active?<p>Pilih bus untuk mengatur penempatan.</p>:!periodValid?<p>Isi periode minimal 26 hari untuk melihat ketersediaan dan harga.</p>:result?.key!==key?<p role="status">Memuat penempatan…</p>:result.error?<button type="button" className="btn" onClick={()=>setRetry(retry+1)}>Gagal memuat. Coba lagi</button>:null}
           <div className={styles.cards}>{(area==="Outdoor"?outdoor:Object.keys(indoor) as Placement[]).map(code=>{
@@ -98,13 +104,17 @@ export default function BookingDialog({buses,initialOpen,action}:{buses:Branding
             return <button key={code} type="button" aria-pressed={selected.includes(code)} disabled={!selected.includes(code)&&locked(code)} onClick={()=>pick(code)} data-state={showStatus&&option?(option.state??"empty"):"off"}>
               {Icon&&<Icon size={20}/>}<strong>{PLACEMENTS[code]}</strong>{option&&<><span>{option.state?({live:"Berjalan",ending:"Akan habis ≤ 30 hari",booked:"Booking"}[option.state]+" · "+option.material):"Kosong"}</span><small>{option.price?formatRupiah(option.price):"Tarif belum tersedia"}</small></>}
             </button>})}</div>
-        </section></div>
+        </section></div>}
         {Object.entries(chosen).map(([id,slots])=><div className={styles.summary} key={id}><b>{buses.find(b=>b.id===id)?.no_polisi}</b> · {slots.map(p=>PLACEMENTS[p]).join(", ")||"Pilih penempatan"}
           {slots.map(p=><input key={p} type="hidden" name="bus_placements" value={id+":"+p}/>)}</div>)}
-        {count>0&&<PaymentPlan slots={Object.entries(chosen).flatMap(([id,slots])=>slots.map(p=>({
+        {apps.map(app=><div key={app.slot} className={styles.summary}><b>Slot {app.slot} · {appLabels[app.package]}</b> · {app.months} bulan
+          <input type="hidden" name="app_slot" value={app.slot}/><input type="hidden" name={'app_package_'+app.slot} value={app.package}/>
+          <input type="hidden" name={'app_months_'+app.slot} value={app.months}/><input type="hidden" name={'app_gross_'+app.slot} value={app.gross}/>
+          <button type="button" className="btn small ghost" onClick={()=>setApps(apps.filter(a=>a.slot!==app.slot))}>Hapus Slot {app.slot}</button></div>)}
+        {(count>0||apps.length>0)&&<PaymentPlan slots={[...Object.entries(chosen).flatMap(([id,slots])=>slots.map(p=>({
           key:id+":"+p,label:(buses.find(b=>b.id===id)?.no_polisi??"")+" · "+PLACEMENTS[p]
-        })))}/>}
-        <footer><span>{ids.length} bus · {count} penempatan</span><button className="btn primary" disabled={!count||ids.some(id=>!chosen[id].length)||!periodValid}>Simpan transaksi</button></footer>
+        }))),...apps.map(a=>({key:"app_"+a.slot,label:"Slot "+a.slot+" · "+appLabels[a.package]}))]}/>}
+        <footer><span>{ids.length} bus · {count} penempatan bus{apps.length>0&&" · "+apps.length+" paket App"}</span><button className="btn primary" disabled={(!count&&!apps.length)||ids.some(id=>!chosen[id].length)||!periodValid}>Simpan transaksi</button></footer>
       </form>
     </dialog></>;
 }

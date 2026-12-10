@@ -21,7 +21,7 @@ function monthName(value:string) {return new Intl.DateTimeFormat('id-ID',{year:'
 const rupiah=(n:string)=>'Rp '+(new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format as unknown as (s:string)=>string)(n);
 type DocumentRef={id:string;file_name:string;checksum:string;version_id:string;object_key:string};
 type IncomeItem={id:string;key:string;referenceNo:string;brandName:string;companyName:string;revenueMonth:string;status:string;
-  principal:string;outdoorPenalty:string;indoorPenalty:string;days:number;settled:string|null;
+  principal:string;outdoorPenalty:string;indoorPenalty:string;appPenalty:string;days:number;settled:string|null;
   installmentId:string|null;ordinal:number|null;due:string|null; buses:number;amount:string;members:unknown[];documents:DocumentRef[];total:string;subtotal:string;claimed:boolean};
 const projection=sql`c.id,c.key,c.reference_no AS "referenceNo",c.brand_name AS "brandName",coalesce(c.company_name,'') AS "companyName",
   to_char(c.revenue_month,'YYYY-MM') AS "revenueMonth",c.status,c.buses,c.claimed,c.ordinal,c.due_date::text AS due,c.installment_id AS "installmentId"`;
@@ -30,13 +30,13 @@ async function selection(tx:Tx,selected:string[],dates:Record<string,string>) {
   if(scheduled.length!==Object.keys(dates).length || scheduled.some(k=>!dates[k]))
     throw new BadRequestException("Isi tanggal uang diterima untuk setiap termin terpilih.");
   const result=await tx.execute(sql`WITH priced AS (
-    SELECT source.*,p.days,p.settled,coalesce(p.outdoor_penalty,0) op,coalesce(p.indoor_penalty,0) ip,
-      source.amount+coalesce(p.outdoor_penalty,0)+coalesce(p.indoor_penalty,0) gross
-    FROM income_candidates source LEFT JOIN installment_penalties(${JSON.stringify(dates)}::jsonb) p USING(installment_id)
+    SELECT source.*,p.days,p.settled,coalesce(p.outdoor_penalty,0) op,coalesce(p.indoor_penalty,0) ip,coalesce(p.app_penalty,0) ap,
+      source.amount+coalesce(p.outdoor_penalty,0)+coalesce(p.indoor_penalty,0)+coalesce(p.app_penalty,0) gross
+    FROM income_candidates source LEFT JOIN branding_claim_penalties(${JSON.stringify(dates)}::jsonb) p USING(installment_id)
     WHERE source.key IN(SELECT jsonb_array_elements_text(${JSON.stringify(selected)}::jsonb))
   )
   SELECT ${projection},c.members,c.amount::text principal,c.gross::text amount,c.days,c.settled::text,
-    c.op::text AS "outdoorPenalty",c.ip::text AS "indoorPenalty",sum(c.gross) OVER()::text AS total,
+    c.op::text AS "outdoorPenalty",c.ip::text AS "indoorPenalty",c.ap::text AS "appPenalty",sum(c.gross) OVER()::text AS total,
     sum(c.gross) OVER(PARTITION BY c.id)::text AS subtotal,coalesce((
       SELECT jsonb_agg(jsonb_build_object('id',d.id,'file_name',f.file_name,'object_key',f.object_key,'version_id',f.version_id,'checksum',f.checksum) ORDER BY d.doc_type,d.id)
       FROM branding_clients bc JOIN admin_documents d ON bc.id=d.record_id AND d.current JOIN file_objects f ON f.id=d.object_id
@@ -96,7 +96,7 @@ export async function incomePdf(title:string,items:IncomeItem[]) {
     for(const item of rows.filter(i=>i.installmentId)){
       line('Termin '+item.ordinal+' | Jatuh tempo '+item.due+' | Realisasi '+item.settled,11);
       line('Pokok '+rupiah(item.principal)+' | Hari denda '+item.days,11);
-      line('Denda outdoor '+rupiah(item.outdoorPenalty)+' | Indoor '+rupiah(item.indoorPenalty),11);
+      line('Denda outdoor '+rupiah(item.outdoorPenalty)+' | Indoor '+rupiah(item.indoorPenalty)+' | App '+rupiah(item.appPenalty),11);
       line('Jumlah '+rupiah(item.amount),12,true);
     }
     if(!first.documents.length)line('Belum ada berkas PDF pendukung pada Dokumen Branding.',11);

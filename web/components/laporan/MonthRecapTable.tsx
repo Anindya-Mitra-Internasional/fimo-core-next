@@ -121,7 +121,7 @@ export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh 
                               <td><strong>{g.brand}</strong><div>{g.reference}{g.ordinal && ` · Termin ${g.ordinal} · Jatuh tempo ${g.due}`}</div></td>
                               <td>{g.company ?? "-"}</td>
                               <td className="dt-num">{g.buses}</td>
-                              <td className="dt-num">{formatRupiah(g.revenue)}{g.ordinal&&g.reportId&&<div>Pokok {formatRupiah(g.principal)} · Denda outdoor {formatRupiah(g.outdoorPenalty)} · indoor {formatRupiah(g.indoorPenalty)}</div>}</td>
+                              <td className="dt-num">{formatRupiah(g.revenue)}{g.ordinal&&g.reportId&&<div>Pokok {formatRupiah(g.principal)} · Denda outdoor {formatRupiah(g.outdoorPenalty)} · indoor {formatRupiah(g.indoorPenalty)}{g.appPenalty && Number(g.appPenalty)>0 && " · App "+formatRupiah(g.appPenalty)}</div>}</td>
                               <td>{g.reportId?<a href={'/api/branding/income/reports/'+g.reportId}>Sudah diklaim · Lihat laporan</a>:'Belum diklaim'}</td>
                             </tr>
                           ))}

@@ -24,8 +24,11 @@ const groupInput = z.object({
     values:z.array(z.string().regex(/^[1-9]\d{0,15}$/)),
     installments:z.array(z.object({due:z.iso.date(),principal:z.string().regex(/^[1-9]\d{0,17}$/)})).min(1).max(120),
   }).optional(),
-  members: z.array(memberInput).min(1),
-}).strict().refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase()+':'+m.placement)).size === g.members.length);
+  apps:z.array(z.object({slot:z.enum(['A','B']),gross:z.number().int().positive(),package:z.enum(['HOME_SLIDE','HOME_POPUP']),months:z.union([z.literal(1),z.literal(3),z.literal(6),z.literal(12)]),
+    value:z.string().regex(/^[1-9]\d{0,15}$/)}).strict()).max(2).refine(apps=>new Set(apps.map(a=>a.slot)).size===apps.length).default([]),
+  members: z.array(memberInput),
+
+}).strict().refine(g=>(g.members.length>0 || g.apps.length>0) && (!g.apps.length || !!g.plan)).refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase()+':'+m.placement)).size === g.members.length);
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 function parse<T>(schema: z.ZodType<T>, raw: unknown) {
   const result = schema.safeParse(raw);
@@ -80,17 +83,28 @@ export class BookingController {
           VALUES (nullif(${input.company_name??null},''),${input.brand_name},${input.start_date},${input.end_date})
           ON CONFLICT (company_key,brand_key,start_date,end_date) DO UPDATE SET id=booking_groups.id
           RETURNING id,reference_no,booking_duration(start_date,end_date) AS duration`)).rows;
+        for(const app of [...input.apps].sort((a,b)=>a.slot.localeCompare(b.slot))){
+          const price=(await tx.execute(sql`SELECT gross FROM branding_app_prices WHERE package=${app.package}
+            AND months=${app.months} AND ${input.end_date}::date=
+              ((${input.start_date}::date+make_interval(months=>${app.months}::int))::date-1) FOR SHARE`)).rows[0];
+          if(!price)throw new BadRequestException('Sesuaikan tanggal tayang dengan durasi paket App.');
+          if(Number(price.gross)!==app.gross)throw new ConflictException('Tarif App berubah. Muat ulang sebelum menyimpan.');
+          await tx.execute(sql`INSERT INTO branding_app_bookings(group_id,slot,package,months,gross,status,booking_date,notes)
+            VALUES(${group.id},${app.slot},${app.package},${app.months},${app.gross},${input.status},${input.booking_date??null},${input.notes??null})`);
+          await record(tx,actor.id,String(group.id),null,'booking.app.create',app);
+        }
         if(input.plan){
           const existing=await tx.execute(sql`SELECT 1 FROM booking_details WHERE group_id=${group.id} LIMIT 1`);
           if(existing.rows.length)throw new ConflictException('Referensi ini sudah memiliki transaksi. Periksa jadwal PKS yang ada.');
           const {values,installments}=input.plan;
           const sum=(entries:string[])=>entries.reduce((n,v)=>n+BigInt(v),0n);
-          if(values.length!==input.members.length || sum(values)!==sum(installments.map(t=>t.principal)))
+          const appValue=sum(input.apps.map(a=>a.value));
+          if(values.length!==input.members.length || sum(values)+appValue!==sum(installments.map(t=>t.principal)))
             throw new BadRequestException('Total seluruh termin harus sama dengan nilai branding.');
           const allocations=input.members.map((m,i)=>({...m,value:values[i]}));
           const outdoor=sum(allocations.filter(m=>m.placement.endsWith('_BODY')).map(m=>m.value));
-          await tx.execute(sql`INSERT INTO branding_payment_plans(group_id,rate_id,allocations,outdoor,indoor)
-            SELECT ${group.id},id,${JSON.stringify(allocations)}::jsonb,${String(outdoor)},${String(sum(values)-outdoor)}
+          await tx.execute(sql`INSERT INTO branding_payment_plans(group_id,rate_id,allocations,outdoor,indoor,app)
+            SELECT ${group.id},id,${JSON.stringify([...allocations,...input.apps.map(a=>({...a,placement:a.package}))])}::jsonb,${String(outdoor)},${String(sum(values)-outdoor)},${String(appValue)}
             FROM branding_penalty_rates WHERE effective_from<=booking_today() ORDER BY effective_from DESC,id DESC LIMIT 1`);
           await tx.execute(sql`INSERT INTO branding_installments(group_id,ordinal,due_date,principal)
             SELECT ${group.id},n,(t->>'due')::date,(t->>'principal')::numeric
@@ -192,6 +206,17 @@ export class BookingController {
       ) held ON true WHERE b.id=${input.bus}`)).rows;
   }
 
+  @Get('app-media')
+  async appMedia(@Req() req:RequestContext){
+    await authorize(req,'branding.booking.view');
+    const prices=(await db.execute(sql`SELECT package,months,gross FROM branding_app_prices ORDER BY months,package`)).rows;
+    const bookings=(await db.execute(sql`SELECT a.*,g.reference_no,g.brand_name,g.company_name,
+      g.start_date::text AS start,g.end_date::text AS "end",
+      CASE WHEN g.end_date<booking_today() THEN 'SELESAI' ELSE a.status END AS status
+      FROM branding_app_bookings a JOIN booking_groups g ON g.id=a.group_id ORDER BY g.start_date DESC,g.id`)).rows;
+    return {prices,bookings};
+  }
+
   @Get('choices')
   async choices(@Req() req:RequestContext) {
     await authorize(req,'branding.booking.manage');
@@ -229,19 +254,29 @@ export class BookingController {
       return await db.transaction(async tx=>{
         const locked=await tx.execute(sql`SELECT b.id FROM buses b WHERE EXISTS(SELECT FROM booking_details d
           WHERE d.group_id=${id} AND d.bus_id=b.id) ORDER BY b.id FOR UPDATE`);
-        if (!locked.rows.length) throw new NotFoundException();
         await tx.execute(sql`SELECT id FROM booking_groups WHERE id=${id} FOR UPDATE`);
+        const apps=(await tx.execute(sql`SELECT a.slot,a.status='SELESAI' OR g.end_date<booking_today() finished
+          FROM branding_app_bookings a JOIN booking_groups g ON g.id=a.group_id WHERE a.group_id=${id} ORDER BY a.slot FOR UPDATE OF a`)).rows;
+        if (!locked.rows.length && !apps.length)throw new NotFoundException();
         const members=(await tx.execute(sql`SELECT d.id,(d.status='SELESAI' OR g.end_date<booking_today()) finished
           FROM booking_details d JOIN booking_groups g ON g.id=d.group_id WHERE d.group_id=${id} ORDER BY d.id FOR UPDATE OF d`)).rows;
         const movable=members.filter(m=>!m.finished);
-        if (!movable.length || (!input.skip_completed && movable.length!==members.length)) throw new ForbiddenException('Riwayat hanya dapat dilihat.');
+        const appSlots=apps.filter(a=>!a.finished);
+        const moved=movable.length+appSlots.length, skipped=members.length+apps.length-moved;
+        if (!moved || (!input.skip_completed && skipped)) throw new ForbiddenException('Riwayat hanya dapat dilihat.');
         for(const m of movable) {
           await tx.execute(sql`UPDATE booking_details SET status=${input.status},updated_by=${actor.id} WHERE id=${m.id}`);
           await record(tx,actor.id,id,String(m.id),'booking.status',{status:input.status});
         }
-        const counts=(await tx.execute(sql`SELECT CASE WHEN g.end_date<booking_today() THEN 'SELESAI' ELSE d.status END AS status,count(*)::int AS n
-          FROM booking_details d JOIN booking_groups g ON g.id=d.group_id WHERE g.id=${id} GROUP BY 1`)).rows;
-        return {ok:true,moved:movable.length,skipped:members.length-movable.length,statusCounts:Object.fromEntries(counts.map(c=>[String(c.status),c.n]))};
+        for(const app of appSlots){
+          await tx.execute(sql`UPDATE branding_app_bookings SET status=${input.status} WHERE group_id=${id} AND slot=${app.slot}`);
+          await record(tx,actor.id,id,null,'booking.app.status',{...input,slot:app.slot});
+        }
+        const counts=(await tx.execute(sql`SELECT CASE WHEN g.end_date<booking_today() THEN 'SELESAI' ELSE m.status END AS status,count(*)::int AS n
+          FROM (SELECT status FROM booking_details WHERE group_id=${id} UNION ALL
+                SELECT status FROM branding_app_bookings WHERE group_id=${id}) m
+          CROSS JOIN booking_groups g WHERE g.id=${id} GROUP BY 1`)).rows;
+        return {ok:true,moved,skipped,statusCounts:Object.fromEntries(counts.map(c=>[String(c.status),c.n]))};
       });
     } catch(error) {translate(error);}
   }
