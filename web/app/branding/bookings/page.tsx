@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+
 import { apiRequest,staffContext } from "@/lib/bus";
 import { createBooking } from "./actions";
 
 import { BOOKING_STATUSES, effectiveStatus } from "@/lib/branding";
 import { todayJakarta } from "@/lib/branding";
-import BusPicker from "@/components/BusPicker";
-import CollapsibleSection from "@/components/CollapsibleSection";
+import BookingDialog from "./BookingDialog";
+
 import BrandingTransactionTable, { type BrandingBusOption, type BrandingTransactionRow } from "@/components/dashboard/BrandingTransactionTable";
 
 const OK: Record<string, string> = {
@@ -163,58 +163,8 @@ export default async function BookingsPage({
       </p>
 
       {canManage && (
-        <CollapsibleSection
-          title={<><Plus size={18} /> Transaksi branding baru</>}
-          defaultOpen={Boolean(sp.error) || sp.baru === "1"}
-          variant="cta"
-        >
-          <form action={createBooking}>
-            <div style={{ marginBottom: 12 }}>
-              <label>Pilih bus dan atur penempatan setiap bus (Nomor Referensi mengikuti company, brand, dan periode)</label>
-              <BusPicker buses={buses ?? []} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
-              <div>
-                <label htmlFor="brand_name">Nama brand</label>
-                <input id="brand_name" name="brand_name" required />
-              </div>
-              <div>
-                <label htmlFor="company_name">Nama PT</label>
-                <input id="company_name" name="company_name" />
-              </div>
-              <div>
-                <label htmlFor="booking_date">Tanggal booking</label>
-                <input id="booking_date" name="booking_date" type="date" />
-              </div>
-              <div>
-                <label htmlFor="start_date">Tanggal mulai</label>
-                <input id="start_date" name="start_date" type="date" required />
-              </div>
-              <div>
-                <label htmlFor="end_date">Tanggal selesai</label>
-                <input id="end_date" name="end_date" type="date" required />
-              </div>
-              <div>
-                <label htmlFor="status">Status</label>
-                <select id="status" name="status">
-                  {BOOKING_STATUSES.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="notes">Keterangan</label>
-                <input id="notes" name="notes" />
-              </div>
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <button className="btn primary" type="submit">Simpan transaksi</button>
-              <span className="muted small-text" style={{ marginLeft: 10 }}>
-                Harga snapshot dihitung otomatis per bus dari pricelist aktif; konflik booking aktif diperiksa server untuk semua bus — satu bus berkonflik membatalkan seluruh pengajuan.
-              </span>
-            </div>
-          </form>
-        </CollapsibleSection>
+        <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
+
       )}
 
       {sp.ref?.trim() && (

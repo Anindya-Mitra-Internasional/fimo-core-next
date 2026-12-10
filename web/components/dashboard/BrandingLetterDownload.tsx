@@ -27,7 +27,18 @@ type LetterData = {
 const WORD_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const rupiahNumber = (value: string | undefined) => value == null ? "-" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value as unknown as number);
 const rupiah = (value: string | undefined) => value == null ? "-" : `Rp.${new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value as unknown as number)}`;
-const placementName: Record<string, string> = { FULL_BODY: "Full Body", SIDE_BODY: "Full Body (Kiri + Kanan)", BACK_BODY: "Back Body" };
+const placementName: Record<string, string> = {
+  "FULL_BODY": "Full Body",
+  "SIDE_BODY": "Side Body",
+  "LEFT_BODY": "Left Body",
+  "RIGHT_BODY": "Right Body",
+  "BACK_BODY": "Back Body",
+  "HANDGRIP": "Handgrip",
+  "SEAT_COVER": "Cover Kursi",
+  "ACRYLIC_CENTER": "Akrilik Tengah",
+  "ACRYLIC_DRIVER": "Akrilik Belakang Pengemudi",
+  "CEILING_PANEL": "Ceiling Panel"
+};
 const monthName: Record<string, string> = { "1": "1 Bulan", "3": "3 Bulan", "6": "6 Bulan", "12": "12 Bulan" };
 
 function textOf(element: Element) {

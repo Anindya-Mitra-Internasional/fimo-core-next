@@ -435,3 +435,17 @@ describe('Notifications and live recaps',()=>{
     assert.equal((await rows('SELECT count(*)::int n FROM expiration_letters WHERE group_id=$1',[soon.id]))[0].n,1);
   });
 });
+
+it('reserves individual indoor and outdoor slots, including overlapping end dates',async()=>{
+    const [bus]=await rows("INSERT INTO buses(no_polisi) VALUES('SYN SLOTS') RETURNING id");
+    const first=await newGroup(1100,1130), next=await newGroup(1130,1160);
+    const reserve=(group,code)=>pg.query(`INSERT INTO booking_details(group_id,bus_id,placement,created_by,updated_by)
+      VALUES($1,$2,$3,$4,$4)`,[group.id,bus.id,code,actor]);
+    await reserve(first,'LEFT_BODY');
+    await reserve(next,'RIGHT_BODY');
+    await reserve(first,'HANDGRIP');
+    await reserve(next,'SEAT_COVER');
+    for(const slot of ['FULL_BODY','SIDE_BODY','LEFT_BODY','HANDGRIP'])
+      await assert.rejects(reserve(next,slot),{code:'23P01'});
+    await reserve(next,'BACK_BODY');
+  });

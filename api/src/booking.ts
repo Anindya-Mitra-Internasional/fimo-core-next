@@ -11,7 +11,7 @@ const periodQuery = z.object({
 }).strict().refine(period => period.start <= period.end);
 
 const memberInput = z.object({
-  bus_id: z.uuid(), placement: z.enum(['FULL_BODY','SIDE_BODY','BACK_BODY']),
+  bus_id: z.uuid(), placement: z.enum(['FULL_BODY','SIDE_BODY','LEFT_BODY','RIGHT_BODY','BACK_BODY','HANDGRIP','SEAT_COVER','ACRYLIC_CENTER','ACRYLIC_DRIVER','CEILING_PANEL']),
 }).strict();
 const status = z.enum(['BOOKING','PROSES','BERJALAN','SELESAI']);
 const groupInput = z.object({
@@ -21,7 +21,7 @@ const groupInput = z.object({
   booking_date: z.iso.date().nullable().optional(), status: status.default('BOOKING'),
   notes: z.string().trim().nullable().optional(),
   members: z.array(memberInput).min(1),
-}).strict().refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase())).size === g.members.length);
+}).strict().refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase()+':'+m.placement)).size === g.members.length);
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 function parse<T>(schema: z.ZodType<T>, raw: unknown) {
   const result = schema.safeParse(raw);
@@ -67,7 +67,7 @@ export class BookingController {
     const input=parse(groupInput,raw);
     try {
       return await db.transaction(async tx=>{
-        const ids=input.members.map(m=>m.bus_id);
+        const ids=[...new Set(input.members.map(m=>m.bus_id.toLowerCase()))];
         const locked=await tx.execute(sql`SELECT id FROM buses
           WHERE id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)
           ORDER BY id FOR UPDATE`);
@@ -136,8 +136,10 @@ export class BookingController {
           FROM booking_details WHERE group_id=${id} ORDER BY created_at,id`)).rows;
         if (!members.length) throw new NotFoundException('Grup transaksi kosong.');
         if (members.some(row=>row.bus_id===bus.id)) throw new ConflictException('Bus sudah ada di grup ini.');
+        const legacyPlacements=['FULL_BODY','SIDE_BODY','BACK_BODY'];
         const source=members.find(row=>row.placement===member.placement && row.pricing_snapshot)
-          ?? members.find(row=>row.pricing_snapshot);
+          ?? (legacyPlacements.includes(member.placement)
+            ? members.find(row=>legacyPlacements.includes(String(row.placement)) && row.pricing_snapshot) : undefined);
         const price=source ? {snapshot:source.pricing_snapshot,warning:null} :
           (await tx.execute(sql`SELECT q.* FROM buses b CROSS JOIN LATERAL quote_booking_bus(b,
             (SELECT max(version) FROM pricing_versions),${member.placement},${group.duration}::int) q WHERE b.id=${bus.id}`)).rows[0];
@@ -148,6 +150,26 @@ export class BookingController {
         return {id:added.id,reference_no:group.reference_no,priced:price.snapshot!==null,warn:price.warning};
       });
     } catch(error) {translate(error);}
+  }
+
+  @Get('placement-options')
+  async placementOptions(@Req() req:RequestContext,@Query() raw:unknown) {
+    await authorize(req,'branding.booking.manage');
+    const input=parse(z.object({bus:z.uuid(),start:z.iso.date(),end:z.iso.date()})
+      .strict().refine(p=>(Date.parse(p.end)-Date.parse(p.start))/86400000>=25),raw);
+    return (await db.execute(sql`SELECT code, q.snapshot->>'totalWithPpn' price,
+      held.material, held.state
+      FROM buses b CROSS JOIN jsonb_array_elements_text(${JSON.stringify(memberInput.shape.placement.options)}::jsonb) AS slots(code)
+      LEFT JOIN LATERAL quote_booking_bus(b,(SELECT max(version) FROM pricing_versions),code,
+        booking_duration(${input.start}::date,${input.end}::date)) q ON true
+      LEFT JOIN LATERAL (
+        SELECT g.brand_name material, CASE WHEN d.status<>'BERJALAN' OR g.start_date>booking_today()
+          THEN 'booked' WHEN g.end_date-booking_today()<=30 THEN 'ending' ELSE 'live' END state
+        FROM booking_details d JOIN booking_groups g ON g.id=d.group_id WHERE d.bus_id=b.id
+          AND booking_slots(d.placement) && booking_slots(code) AND d.status<>'SELESAI'
+          AND g.end_date>=booking_today() AND g.start_date<=${input.end}::date AND g.end_date>=${input.start}::date
+        ORDER BY g.start_date,d.id LIMIT 1
+      ) held ON true WHERE b.id=${input.bus}`)).rows;
   }
 
   @Get('choices')

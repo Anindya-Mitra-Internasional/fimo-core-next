@@ -1,7 +1,14 @@
 export const PLACEMENTS = {
-  FULL_BODY: "Full Body",
-  SIDE_BODY: "Side Body",
-  BACK_BODY: "Back Body",
+  "FULL_BODY": "Full Body",
+  "SIDE_BODY": "Side Body",
+  "LEFT_BODY": "Left Body",
+  "RIGHT_BODY": "Right Body",
+  "BACK_BODY": "Back Body",
+  "HANDGRIP": "Handgrip",
+  "SEAT_COVER": "Cover Kursi",
+  "ACRYLIC_CENTER": "Akrilik Tengah",
+  "ACRYLIC_DRIVER": "Akrilik Belakang Pengemudi",
+  "CEILING_PANEL": "Ceiling Panel"
 } as const;
 export type Placement = keyof typeof PLACEMENTS;
 

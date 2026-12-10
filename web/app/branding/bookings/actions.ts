@@ -17,7 +17,7 @@ export async function createBooking(form:FormData) {
   const members=form.getAll('bus_placements').map(v=>{const [bus_id,placement]=String(v).split(':');return {bus_id,placement};});
   const data=await mutate('','POST',{...fields(form),status:form.get('status'),members});
   const warning=data.details.find((d:{warning:string|null})=>d.warning)?.warning;
-  const query=new URLSearchParams({ok:warning?'booking-tanpa-harga':'booking-dibuat',msg:'Nomor Referensi '+data.reference_no+' — '+members.length+' bus'});
+  const query=new URLSearchParams({ok:warning?'booking-tanpa-harga':'booking-dibuat',msg:'Nomor Referensi '+data.reference_no+' — '+new Set(members.map(m=>m.bus_id)).size+' bus · '+members.length+' penempatan'});
   if(warning)query.set('warn',warning);
   redirect('/branding/bookings?'+query);
 }

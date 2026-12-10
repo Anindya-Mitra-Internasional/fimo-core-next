@@ -22,12 +22,13 @@ export function prepareFleet(buses:FleetBus[], query:Record<string,string>):Flee
   const brands=unique(buses.flatMap(b=>b.entries.map(e=>e.material)));
   const term=(query.q||'').trim().toLocaleLowerCase('id');
   const rows=buses.map(bus=>{
-    const outdoorBusy=bus.entries.some(e=>columns.some(c=>c.area==='Outdoor'&&c.key===e.placement) && e.currentPeriod);
+    const slots=(key:string)=>key==='FULL_BODY'?['LEFT_BODY','RIGHT_BODY','BACK_BODY']:
+      key==='SIDE_BODY'?['LEFT_BODY','RIGHT_BODY']:[key];
+    const occupied=new Set(bus.entries.filter(e=>e.currentPeriod).flatMap(e=>slots(e.placement)));
     const cells=visible.map((col):FleetCell=>{
       const entries=bus.entries.filter(e=>e.placement===col.key);
       if(entries.length)return {status:entries[0].status,entries};
-      // Indoor capability has not been registered for this fleet yet.
-      const unavailable=col.area==='Indoor'||col.key==='SIDE_BODY'||outdoorBusy;
+      const unavailable=col.key==='SIDE_BODY'||slots(col.key).some(slot=>occupied.has(slot));
       return {status:unavailable?'unavailable':'empty',entries};
     });
     return {...bus,cells};
