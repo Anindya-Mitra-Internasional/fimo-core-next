@@ -47,6 +47,7 @@ export function BrandingIncomeClaimBuilder({
   const [sourceMonths, setSourceMonths] = useState<string[]>(months[0] ? [months[0]] : []);
   const [reportMonth, setReportMonth] = useState(defaultReportMonth);
   const [checkedItems, setCheckedItems] = useState<string[]>([]);
+  const [dates,setDates]=useState<Record<string,string>>({});
   const [tablePage, setTablePage] = useState(1);
   const [busy, setBusy] = useState<"preview" | "finalize" | null>(null);
   const [message, setMessage] = useState("");
@@ -65,17 +66,19 @@ export function BrandingIncomeClaimBuilder({
     () => groups.flatMap((group) => group.items).filter((item) => checkedItems.includes(item.key) && item.claimed === false),
     [groups, checkedItems],
   );
-  const selected=JSON.stringify(selectedItems.map(i=>i.key));
+  const scheduled=selectedItems.filter(i=>i.ordinal);
+  const ready=selectedItems.length>0 && scheduled.every(i=>dates[i.key]);
+  const selected=JSON.stringify({itemKeys:selectedItems.map(i=>i.key),paymentDates:Object.fromEntries(scheduled.map(i=>[i.key,dates[i.key]]))});
   const [summary,setSummary]=useState({selection:"",total:"0"});
   useEffect(()=>{
-    if(selected==="[]")return;
+    if(!ready)return;
     const controller=new AbortController();
     fetch("/api/branding/income/total",{method:"POST",headers:{"content-type":"application/json"},body:selected,signal:controller.signal})
       .then(async r=>{if(!r.ok)throw new Error("Gagal membaca total pilihan.");return r.json();})
       .then(data=>{if(!controller.signal.aborted)setSummary({selection:selected,total:data.total});})
       .catch(e=>{if(!controller.signal.aborted)setMessage(e.message);});
     return ()=>controller.abort();
-  },[selected]);
+  },[selected,ready]);
   const total=summary.selection===selected?summary.total:null;
 
   function toggleSourceMonth(month: string) {
@@ -87,14 +90,14 @@ export function BrandingIncomeClaimBuilder({
   }
 
   async function run(action: "preview" | "finalize") {
-    if (!selectedItems.length || !reportMonth) return;
+    if (!ready || !reportMonth) return;
     setBusy(action);
     setMessage("");
     try {
       const response = await fetch("/api/branding/income/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, reportMonth, itemKeys: selectedItems.map((item) => item.key), previewFingerprint }),
+        body: JSON.stringify({ action, reportMonth, ...JSON.parse(selected), previewFingerprint }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null) as { message?: string } | null;
@@ -137,11 +140,13 @@ export function BrandingIncomeClaimBuilder({
           <input type="month" value={reportMonth} onChange={(event) => { setReportMonth(event.target.value); setPreviewUrl(""); setPreviewFingerprint(""); }} />
         </label>
         <div className="income-claim-actions">
-          <button type="button" className="btn ghost" disabled={!selectedItems.length || selectedItems.length > 100 || busy !== null || !documentsAllowed || !schemaReady || Boolean(dataError)} onClick={() => void run("preview")}>
+          <button type="button" className="btn ghost" disabled={!ready || selectedItems.length > 100 || busy !== null || !documentsAllowed || !schemaReady || Boolean(dataError)} onClick={() => void run("preview")}>
             {busy === "preview" ? <LoaderCircle size={16} className="income-claim-spin" /> : <Eye size={16} />} Pratinjau PDF
           </button>
         </div>
       </div>
+      {scheduled.map(i=><label key={i.key}>Tanggal uang diterima · {i.referenceNo} · Termin {i.ordinal} (jatuh tempo {i.due})
+        <input type="date" value={dates[i.key]??''} onChange={e=>{setDates({...dates,[i.key]:e.target.value});setPreviewUrl("");setPreviewFingerprint("");}}/></label>)}
       <p className="muted small-text" style={{ margin: "10px 0 0" }}>
         Pilih nomor referensi yang mau diklaim. Satu laporan boleh berisi beberapa referensi, dari perusahaan yang sama maupun berbeda. Bulan laporan dipilih terpisah; contoh data Januari dapat dimasukkan ke laporan Maret.
       </p>
@@ -169,7 +174,7 @@ export function BrandingIncomeClaimBuilder({
             {visibleGroups.map((group) => <CompanyRows key={group.company} group={group} checkedItems={checkedItems} onToggleItem={toggleItem} />)}
             {!groups.length && <tr><td colSpan={8} className="muted" style={{ textAlign: "center", padding: 30 }}>{!sourceMonths.length ? "Pilih satu atau beberapa periode data untuk melihat branding." : hasBrandingData ? "Tidak ada data pada periode terpilih." : "Belum ada data branding bernilai untuk dilaporkan."}</td></tr>}
           </tbody>
-          {selectedItems.length > 0 && <tfoot><tr><th colSpan={7} style={{ textAlign: "right" }}>Total terpilih</th><th className="right">{formatRupiah(total)}</th></tr></tfoot>}
+          {selectedItems.length > 0 && <tfoot><tr><th colSpan={7} style={{ textAlign: "right" }}>Total terpilih termasuk denda</th><th className="right">{formatRupiah(total)}</th></tr></tfoot>}
         </table>
       </div>
     </section>
@@ -205,7 +210,7 @@ function CompanyRows({ group, checkedItems, onToggleItem }: { group: CompanyGrou
     {group.items.map((item) => <tr key={item.key}>
       <td><input type="checkbox" aria-label={`Pilih ${item.brandName}${item.referenceNo ? ` (${item.referenceNo})` : ""}`} checked={checkedItems.includes(item.key)} disabled={item.claimed !== false} onChange={() => onToggleItem(item.key)} /></td>
       <td><strong>{item.brandName}</strong><div className="muted small-text">{group.company || "Perusahaan tidak tercatat"}</div></td>
-      <td>{monthLabel(item.revenueMonth)}</td><td>{item.status}</td><td><span className={`income-claim-status${item.claimed === true ? " done" : item.claimed === false ? " pending" : " unknown"}`}>{item.claimed === true ? "Sudah dilaporkan" : item.claimed === false ? "Belum dilaporkan" : "Status belum tersedia"}</span></td><td>{item.referenceNo || "—"}</td><td>{item.buses} bus</td><td className="right">{formatRupiah(item.amount)}</td>
+      <td>{monthLabel(item.revenueMonth)}</td><td>{item.status}</td><td><span className={`income-claim-status${item.claimed === true ? " done" : item.claimed === false ? " pending" : " unknown"}`}>{item.claimed === true ? "Sudah dilaporkan" : item.claimed === false ? "Belum dilaporkan" : "Status belum tersedia"}</span></td><td>{item.referenceNo || "—"}{item.ordinal&&<div>Termin {item.ordinal} · {item.due}</div>}</td><td>{item.buses} bus</td><td className="right">{formatRupiah(item.amount)}</td>
     </tr>)}
   </>;
 }

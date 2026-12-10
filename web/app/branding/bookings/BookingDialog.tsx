@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {Armchair,PanelTop,RectangleHorizontal,Grip,PanelsTopLeft,Plus} from "lucide-react";
 import {BOOKING_STATUSES,PLACEMENTS,formatRupiah,type Placement} from "@/lib/branding";
 import type {BrandingBusOption} from "@/components/dashboard/BrandingTransactionTable";
+import {PaymentPlan} from "./PaymentPlan";
 import styles from "./booking.module.css";
 
 const indoor = {HANDGRIP:Grip,SEAT_COVER:Armchair,ACRYLIC_CENTER:RectangleHorizontal,ACRYLIC_DRIVER:PanelsTopLeft,CEILING_PANEL:PanelTop};
@@ -100,6 +101,9 @@ export default function BookingDialog({buses,initialOpen,action}:{buses:Branding
         </section></div>
         {Object.entries(chosen).map(([id,slots])=><div className={styles.summary} key={id}><b>{buses.find(b=>b.id===id)?.no_polisi}</b> · {slots.map(p=>PLACEMENTS[p]).join(", ")||"Pilih penempatan"}
           {slots.map(p=><input key={p} type="hidden" name="bus_placements" value={id+":"+p}/>)}</div>)}
+        {count>0&&<PaymentPlan slots={Object.entries(chosen).flatMap(([id,slots])=>slots.map(p=>({
+          key:id+":"+p,label:(buses.find(b=>b.id===id)?.no_polisi??"")+" · "+PLACEMENTS[p]
+        })))}/>}
         <footer><span>{ids.length} bus · {count} penempatan</span><button className="btn primary" disabled={!count||ids.some(id=>!chosen[id].length)||!periodValid}>Simpan transaksi</button></footer>
       </form>
     </dialog></>;

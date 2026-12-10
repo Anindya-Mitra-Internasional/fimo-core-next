@@ -18,3 +18,9 @@ export async function publishPricing(form:FormData) {
   const {version}=await response.json();
   redirect('/branding/pricing?ok=pricing-v'+version);
 }
+
+export async function publishPenalties(form:FormData) {
+  const body=Object.fromEntries(['effective','outdoor','indoor'].map(k=>[k,form.get(k)]));
+  const response=await apiRequest('/pricing/penalties',{method:'POST',body:JSON.stringify(body)});
+  redirect('/branding/pricing?tab=denda&'+(response.ok?'ok=denda':'error=denda'));
+}

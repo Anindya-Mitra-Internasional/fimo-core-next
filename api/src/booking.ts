@@ -20,6 +20,10 @@ const groupInput = z.object({
   start_date: z.iso.date(), end_date: z.iso.date(),
   booking_date: z.iso.date().nullable().optional(), status: status.default('BOOKING'),
   notes: z.string().trim().nullable().optional(),
+  plan:z.object({
+    values:z.array(z.string().regex(/^[1-9]\d{0,15}$/)),
+    installments:z.array(z.object({due:z.iso.date(),principal:z.string().regex(/^[1-9]\d{0,17}$/)})).min(1).max(120),
+  }).optional(),
   members: z.array(memberInput).min(1),
 }).strict().refine(g => new Set(g.members.map(m => m.bus_id.toLowerCase()+':'+m.placement)).size === g.members.length);
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -76,6 +80,22 @@ export class BookingController {
           VALUES (nullif(${input.company_name??null},''),${input.brand_name},${input.start_date},${input.end_date})
           ON CONFLICT (company_key,brand_key,start_date,end_date) DO UPDATE SET id=booking_groups.id
           RETURNING id,reference_no,booking_duration(start_date,end_date) AS duration`)).rows;
+        if(input.plan){
+          const existing=await tx.execute(sql`SELECT 1 FROM booking_details WHERE group_id=${group.id} LIMIT 1`);
+          if(existing.rows.length)throw new ConflictException('Referensi ini sudah memiliki transaksi. Periksa jadwal PKS yang ada.');
+          const {values,installments}=input.plan;
+          const sum=(entries:string[])=>entries.reduce((n,v)=>n+BigInt(v),0n);
+          if(values.length!==input.members.length || sum(values)!==sum(installments.map(t=>t.principal)))
+            throw new BadRequestException('Total seluruh termin harus sama dengan nilai branding.');
+          const allocations=input.members.map((m,i)=>({...m,value:values[i]}));
+          const outdoor=sum(allocations.filter(m=>m.placement.endsWith('_BODY')).map(m=>m.value));
+          await tx.execute(sql`INSERT INTO branding_payment_plans(group_id,rate_id,allocations,outdoor,indoor)
+            SELECT ${group.id},id,${JSON.stringify(allocations)}::jsonb,${String(outdoor)},${String(sum(values)-outdoor)}
+            FROM branding_penalty_rates WHERE effective_from<=booking_today() ORDER BY effective_from DESC,id DESC LIMIT 1`);
+          await tx.execute(sql`INSERT INTO branding_installments(group_id,ordinal,due_date,principal)
+            SELECT ${group.id},n,(t->>'due')::date,(t->>'principal')::numeric
+            FROM jsonb_array_elements(${JSON.stringify(installments)}::jsonb) WITH ORDINALITY AS items(t,n)`);
+        }
         const [config]=(await tx.execute(sql`SELECT max(version) AS version FROM pricing_versions`)).rows;
         const details=[];
         for (const member of input.members) {

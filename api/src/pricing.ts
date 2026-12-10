@@ -35,6 +35,24 @@ function databaseError(err: unknown): never {
 
 @Controller('pricing')
 export class PricingController {
+  @Get('penalties')
+  async penaltyRates(@Req() req:RequestContext) {
+    await authorize(req,'branding.pricing.view');
+    return (await db.execute(sql`SELECT id,effective_from::text AS effective,outdoor::text,indoor::text,
+      id=(SELECT id FROM branding_penalty_rates WHERE effective_from<=booking_today()
+        ORDER BY effective_from DESC,id DESC LIMIT 1) AS active
+      FROM branding_penalty_rates ORDER BY effective_from DESC,id DESC`)).rows;
+  }
+
+  @Post('penalties')
+  async changePenalties(@Req() req:RequestContext,@Body() raw:unknown) {
+    const actor=await authorize(req,'branding.pricing.manage',true);
+    const percent=z.string().regex(/^\d{1,3}(?:\.\d{1,3})?$/).refine(v=>Number(v)<=100);
+    const data=checked(z.object({effective:z.iso.date(),outdoor:percent,indoor:percent}).strict(),raw);
+    await db.execute(sql`INSERT INTO branding_penalty_rates(effective_from,outdoor,indoor,created_by)
+      VALUES(${data.effective},${data.outdoor},${data.indoor},${actor.id})`);
+    return {ok:true};
+  }
   @Get('versions')
   async versions(@Req() req:RequestContext) {
     await authorize(req,'branding.pricing.view');

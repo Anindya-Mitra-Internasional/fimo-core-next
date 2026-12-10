@@ -9,22 +9,39 @@ import {fileAudit,storeFile,type Tx} from './files';
 import {getObject,readIncomeAttachment} from './objects';
 import {buildReportPdf} from './presentation/report-pdf';
 
-const keys=z.array(z.string().regex(/^[0-9a-f-]{36}::\d{4}-(0[1-9]|1[012])$/)).min(1).refine(v=>new Set(v).size===v.length);
+const itemKey=z.string().refine(key=>{
+  const parts=key.split('::');
+  return parts.length===2 && z.uuid().safeParse(parts[0]).success &&
+    (z.uuid().safeParse(parts[1]).success || /^\d{4}-(0[1-9]|1[012])$/.test(parts[1]));
+});
+const keys=z.array(itemKey).min(1).refine(v=>new Set(v).size===v.length);
+const paymentDates=z.record(itemKey,z.iso.date());
 const month=z.string().regex(/^\d{4}-(0[1-9]|1[012])$/);
 function monthName(value:string) {return new Intl.DateTimeFormat('id-ID',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(value+'-01T00:00:00Z'));}
 const rupiah=(n:string)=>'Rp '+(new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format as unknown as (s:string)=>string)(n);
 type DocumentRef={id:string;file_name:string;checksum:string;version_id:string;object_key:string};
 type IncomeItem={id:string;key:string;referenceNo:string;brandName:string;companyName:string;revenueMonth:string;status:string;
-  buses:number;amount:string;members:unknown[];documents:DocumentRef[];total:string;subtotal:string;claimed:boolean};
+  principal:string;outdoorPenalty:string;indoorPenalty:string;days:number;settled:string|null;
+  installmentId:string|null;ordinal:number|null;due:string|null; buses:number;amount:string;members:unknown[];documents:DocumentRef[];total:string;subtotal:string;claimed:boolean};
 const projection=sql`c.id,c.key,c.reference_no AS "referenceNo",c.brand_name AS "brandName",coalesce(c.company_name,'') AS "companyName",
-  to_char(c.revenue_month,'YYYY-MM') AS "revenueMonth",c.status,c.buses,c.amount::text,c.claimed`;
-async function selection(tx:Tx,selected:string[]) {
-  const result=await tx.execute(sql`SELECT ${projection},c.members,sum(c.amount) OVER()::text AS total,
-    sum(c.amount) OVER(PARTITION BY c.id)::text AS subtotal,coalesce((
+  to_char(c.revenue_month,'YYYY-MM') AS "revenueMonth",c.status,c.buses,c.claimed,c.ordinal,c.due_date::text AS due,c.installment_id AS "installmentId"`;
+async function selection(tx:Tx,selected:string[],dates:Record<string,string>) {
+  const scheduled=selected.filter(k=>k.split("::")[1].length===36);
+  if(scheduled.length!==Object.keys(dates).length || scheduled.some(k=>!dates[k]))
+    throw new BadRequestException("Isi tanggal uang diterima untuk setiap termin terpilih.");
+  const result=await tx.execute(sql`WITH priced AS (
+    SELECT source.*,p.days,p.settled,coalesce(p.outdoor_penalty,0) op,coalesce(p.indoor_penalty,0) ip,
+      source.amount+coalesce(p.outdoor_penalty,0)+coalesce(p.indoor_penalty,0) gross
+    FROM income_candidates source LEFT JOIN installment_penalties(${JSON.stringify(dates)}::jsonb) p USING(installment_id)
+    WHERE source.key IN(SELECT jsonb_array_elements_text(${JSON.stringify(selected)}::jsonb))
+  )
+  SELECT ${projection},c.members,c.amount::text principal,c.gross::text amount,c.days,c.settled::text,
+    c.op::text AS "outdoorPenalty",c.ip::text AS "indoorPenalty",sum(c.gross) OVER()::text AS total,
+    sum(c.gross) OVER(PARTITION BY c.id)::text AS subtotal,coalesce((
       SELECT jsonb_agg(jsonb_build_object('id',d.id,'file_name',f.file_name,'object_key',f.object_key,'version_id',f.version_id,'checksum',f.checksum) ORDER BY d.doc_type,d.id)
       FROM branding_clients bc JOIN admin_documents d ON bc.id=d.record_id AND d.current JOIN file_objects f ON f.id=d.object_id
       WHERE bc.brand_key=c.brand_key AND bc.company_key=c.company_key),'[]'::jsonb) AS documents
-    FROM income_candidates c WHERE c.key IN(SELECT jsonb_array_elements_text(${JSON.stringify(selected)}::jsonb)) ORDER BY c.key`);
+    FROM priced c ORDER BY c.key`);
   const items=result.rows as unknown as IncomeItem[];
   if(items.length!==selected.length || items.some(i=>i.claimed))throw new ConflictException('Sebagian data sudah dilaporkan atau tidak lagi tersedia.');
   return items;
@@ -76,6 +93,12 @@ export async function incomePdf(title:string,items:IncomeItem[]) {
     }
     line('DOKUMEN PENDUKUNG BRANDING',18,true);line(first.brandName,22,true);line(first.companyName||'Perusahaan tidak tercatat',15);
     line('Periode data: '+rows.map(i=>monthName(i.revenueMonth)).join(', '),12);line('Referensi: '+first.referenceNo,11);line(rupiah(first.subtotal),14,true);
+    for(const item of rows.filter(i=>i.installmentId)){
+      line('Termin '+item.ordinal+' | Jatuh tempo '+item.due+' | Realisasi '+item.settled,11);
+      line('Pokok '+rupiah(item.principal)+' | Hari denda '+item.days,11);
+      line('Denda outdoor '+rupiah(item.outdoorPenalty)+' | Indoor '+rupiah(item.indoorPenalty),11);
+      line('Jumlah '+rupiah(item.amount),12,true);
+    }
     if(!first.documents.length)line('Belum ada berkas PDF pendukung pada Dokumen Branding.',11);
     for(const doc of first.documents){
       const attachment=await readIncomeAttachment(doc.object_key,doc.version_id,doc.checksum);
@@ -94,7 +117,9 @@ export class IncomeController {
   @Get()
   async page(@Req() req:RequestContext) {
     const actor=await authorize(req,'branding.reports.view');
-    const items=actor.permissions.includes('branding.booking.view')?(await db.execute(sql`SELECT ${projection} FROM income_candidates c ORDER BY c.revenue_month,c.brand_name`)).rows:[];
+    const items=actor.permissions.includes('branding.booking.view')?(await db.execute(sql`SELECT ${projection},coalesce(i.amount,c.amount)::text amount FROM income_candidates c
+      LEFT JOIN income_items i ON i.group_id=c.id AND (i.installment_id=c.installment_id OR
+        (i.installment_id IS NULL AND c.installment_id IS NULL AND i.revenue_month=c.revenue_month)) ORDER BY c.revenue_month,c.brand_name`)).rows:[];
     const reports=(await db.execute(sql`SELECT r.id,r.title,r.report_month::text,r.created_at,f.file_name AS pdf_file_name
       FROM income_reports r JOIN file_objects f ON f.id=r.object_id ORDER BY r.created_at DESC LIMIT 100`)).rows;
     const monthly=actor.permissions.includes('branding.booking.view')?(await db.execute(sql`
@@ -112,17 +137,20 @@ export class IncomeController {
   @Post('total')
   async total(@Req() req:RequestContext,@Body() raw:unknown){
     const actor=await authorize(req,'branding.reports.view');if(!actor.permissions.includes('branding.booking.view'))throw new ForbiddenException();
-    const parsed=keys.safeParse(raw);if(!parsed.success)throw new BadRequestException();
-    return (await db.execute(sql`SELECT coalesce(sum(amount),0)::text AS total FROM income_candidates WHERE NOT claimed
-      AND key IN(SELECT jsonb_array_elements_text(${JSON.stringify(parsed.data)}::jsonb))`)).rows[0];
+    const parsed=z.union([keys,z.object({itemKeys:keys,paymentDates})]).safeParse(raw);
+    if(!parsed.success)throw new BadRequestException();
+    const data=Array.isArray(parsed.data)?{itemKeys:parsed.data,paymentDates:{}}:parsed.data;
+    const items=await db.transaction(tx=>selection(tx,data.itemKeys,data.paymentDates));
+    return {total:items[0].total};
+
   }
   @Post('reports')
   async generate(@Req() req:RequestContext,@Body() raw:unknown,@Res({passthrough:true}) response:{setHeader:(k:string,v:string)=>void}) {
     const actor=await authorize(req,'branding.reports.view',true);
     if(!['branding.booking.view','branding.documents.view'].every(p=>actor.permissions.includes(p)))throw new ForbiddenException();
-    const parsed=z.object({action:z.enum(['preview','finalize']),reportMonth:month,itemKeys:keys,previewFingerprint:z.string().optional()}).strict().safeParse(raw);
+    const parsed=z.object({action:z.enum(['preview','finalize']),reportMonth:month,itemKeys:keys,paymentDates:paymentDates.default({}),previewFingerprint:z.string().optional()}).strict().safeParse(raw);
     if(!parsed.success)throw new BadRequestException('Pilihan laporan tidak valid.');
-    const input=parsed.data,items=await db.transaction(tx=>selection(tx,input.itemKeys));
+    const input=parsed.data,items=await db.transaction(tx=>selection(tx,input.itemKeys,input.paymentDates));
     const hash=fingerprint(input.reportMonth,items),title='Laporan Pendapatan Branding Bulan '+monthName(input.reportMonth);
     if(input.action==='finalize' && hash!==input.previewFingerprint)throw new ConflictException('Data berubah, tinjau ulang pratinjau.');
     const name='Laporan-Pendapatan-Branding-'+input.reportMonth+'.pdf';
@@ -139,12 +167,12 @@ export class IncomeController {
         await tx.execute(sql`SELECT id FROM booking_groups WHERE id IN
            (SELECT split_part(value,'::',1)::uuid FROM jsonb_array_elements_text(${JSON.stringify(input.itemKeys)}::jsonb)) ORDER BY id FOR UPDATE`);
         await tx.execute(sql`LOCK TABLE booking_details,booking_adjustments,admin_documents,branding_clients IN SHARE MODE`);
-        const final=await selection(tx,input.itemKeys);
+        const final=await selection(tx,input.itemKeys,input.paymentDates);
         if(hash!==fingerprint(input.reportMonth,final))throw new ConflictException('Data berubah, tinjau ulang pratinjau.');
         const [r]=(await tx.execute(sql`INSERT INTO income_reports(report_month,title,total,object_id,created_by)
           VALUES(${input.reportMonth+'-01'},${title},${final[0].total},${objectId},${actor.id}) RETURNING id`)).rows;
-        for(const item of final)await tx.execute(sql`INSERT INTO income_items(report_id,group_id,revenue_month,amount,snapshot)
-          VALUES(${r.id},${item.id},${item.revenueMonth+'-01'},${item.amount},${JSON.stringify(item)}::jsonb)`);
+        for(const item of final)await tx.execute(sql`INSERT INTO income_items(report_id,group_id,revenue_month,amount,snapshot,installment_id)
+          VALUES(${r.id},${item.id},${item.revenueMonth+'-01'},${item.amount},${JSON.stringify(item)}::jsonb,${item.installmentId})`);
         await fileAudit(tx,actor.id,String(r.id),'income.finalize');return r;
       });
       response.setHeader('X-FIMO-Report-Id',String(report.id));

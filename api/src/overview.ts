@@ -22,11 +22,9 @@ export class OverviewController {
           d.placement,g.start_date::text,g.end_date::text,d.status
         FROM booking_details d JOIN booking_groups g ON d.group_id=g.id ORDER BY g.end_date,d.id`)).rows : [];
       const trend = can('branding.booking.view') ? (await tx.execute(sql`
-        WITH monthly AS (SELECT revenue_month,sum(amount) AS revenue FROM income_candidates
-          WHERE revenue_month BETWEEN date_trunc('month',${start}::date) AND date_trunc('month',${end}::date)
-          GROUP BY revenue_month)
-        SELECT to_char(revenue_month,'YYYY-MM') AS month,revenue::text,sum(revenue) OVER()::text AS total
-        FROM monthly ORDER BY revenue_month`)).rows : [];
+        SELECT key AS month,revenue,sum(revenue::numeric) OVER()::text AS total FROM monthly_recap
+        WHERE key BETWEEN to_char(${start}::date,'YYYY-MM') AND to_char(${end}::date,'YYYY-MM')
+        ORDER BY key`)).rows : [];
       const reminders = can('branding.booking.view') ? (await tx.execute(sql`
         SELECT reference_no AS "referenceNo",company AS "clientName",buses,end_date::text AS "endDate",days
         FROM expiration_reminders ORDER BY days,reference_no`)).rows : [];

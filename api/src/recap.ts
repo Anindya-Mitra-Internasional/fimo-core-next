@@ -9,7 +9,7 @@ import {fileAudit} from './files';
 
 const month=(s:string)=>new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(s+'-01T00:00:00Z'));
 const currency=(s:string)=>'Rp '+(new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format as unknown as (s:string)=>string)(s);
-type Group={brand:string;company:string|null;buses:number;revenue:string};
+type Group={reportId:string|null;reference:string;ordinal:number|null;brand:string;company:string|null;buses:number;revenue:string};
 async function months(){
   return (await db.execute(sql`SELECT * FROM monthly_recap ORDER BY key`)).rows.map(row=>({...row,
     key:String(row.key),label:month(String(row.key)),groups:row.groups as Group[],revenue:String(row.revenue),cumulative:String(row.cumulative),
@@ -42,11 +42,11 @@ export class RecapController{
     let headers:string[],rows:string[][],title:string,widths:number[],totalRow:string[]|undefined;
     if(kind==='months'){
       const data=(await months()).filter(r=>!query.year || r.key.startsWith(query.year+'-'));
-      title='Rekap Pendapatan Branding';headers=['No','Bulan','Kontrak Aktif','Bus Terpasang','Pendapatan Bulan','Kumulatif'];widths=[24,140,70,70,106,105];
-      rows=data.flatMap((r,i)=>[[String(i+1),r.label,String(r.contracts),String(r.buses),currency(r.revenue),currency(r.cumulative)],
-        ...r.groups.map(g=>['','  '+g.brand+(g.company?' · '+g.company:''),'',String(g.buses),currency(g.revenue),''])]);
+      title='Rekap Pendapatan Branding';headers=['No','Bulan','Kontrak Aktif','Bus Terpasang','Pendapatan Bulan','Kumulatif','Klaim'];widths=[20,110,54,54,96,96,85];
+      rows=data.flatMap((r,i)=>[[String(i+1),r.label,String(r.contracts),String(r.buses),currency(r.revenue),currency(r.cumulative),r.groups.every(g=>g.reportId)?"Sudah diklaim":r.groups.some(g=>g.reportId)?"Sebagian":"Belum diklaim"],
+        ...r.groups.map(g=>['','  '+g.brand+(g.ordinal?' · '+g.reference+' · Termin '+g.ordinal:'')+(g.company?' · '+g.company:''),'',String(g.buses),currency(g.revenue),'',g.reportId?'Sudah diklaim':'Belum diklaim'])]);
       const total=query.year?data[0]?.year_total:data.at(-1)?.cumulative;
-      totalRow=['',query.year?'TOTAL TAHUN '+query.year:'TOTAL SELURUH PERIODE','','',currency(total??'0'),currency(total??'0')];
+      totalRow=['',query.year?'TOTAL TAHUN '+query.year:'TOTAL SELURUH PERIODE','','',currency(total??'0'),currency(total??'0'),''];
     }else if(kind==='buses'){
       const report=await fleetReport(query);
       title='Rekap Bus Branding Live';
