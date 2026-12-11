@@ -1,3 +1,5 @@
+import {RequestError,failureMessage} from '@/lib/request-error';
+import {withRequestFeedback} from '@/lib/page-feedback';
 import { staffContext } from "@/lib/bus";
 
 import { apiRequest } from "@/lib/bus";
@@ -5,9 +7,9 @@ import { rateToViolationRate } from "@/components/spm/spm-data";
 import type { SpmRate } from "@/lib/spm";
 import RatesTable from "@/components/spm/RatesTable";
 
-export default async function RatesPage() {
+async function RatesPage() {
   const ctx = await staffContext();
-  if (!ctx.permissions.includes("spm.view")) return <p>Akses submenu Besaran Denda SPM dibatasi untuk akun Anda.</p>;
+  if(!ctx.permissions.includes("spm.view"))throw new RequestError(403,failureMessage(403,"spm.view"));
   const response=await apiRequest('/spm/rates');
   if(!response.ok)throw Error('Gagal membaca master tarif.');
   const {rates:data}=await response.json();
@@ -31,3 +33,5 @@ export default async function RatesPage() {
     </>
   );
 }
+
+export default withRequestFeedback(RatesPage);

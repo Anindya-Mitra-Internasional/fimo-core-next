@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import {
   AppWindow,
@@ -18,7 +19,7 @@ import { requireContext } from "@/lib/platform";
  * data eksekutif, Home adalah peluncur modul. Bottom bar mobile dan
  * start_url PWA menunjuk ke sini (konsep owner 10 Nov 2026).
  */
-export default async function HomePage() {
+async function HomePage() {
   const ctx=await requireContext('platform.home.view');
   const has=(code:string)=>ctx.permissions.includes(code);
 
@@ -110,3 +111,5 @@ export default async function HomePage() {
     </>
   );
 }
+
+export default withRequestFeedback(HomePage);

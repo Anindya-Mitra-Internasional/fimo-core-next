@@ -13,12 +13,12 @@ import type { MonthRecapRow } from "@/lib/laporan";
 type SortKey = "label" | "contracts" | "buses" | "revenue" | "cumulative";
 const PER_OPTIONS = [5, 10, 50] as const;
 
-export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh periode" }: { rows: MonthRecapRow[]; grandTotal: string; totalLabel?: string }) {
+export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "Total seluruh periode" }: { rows: MonthRecapRow[]; grandTotal: string; initialMonth?: string; totalLabel?: string }) {
   const [sortKey, setSortKey] = useState<SortKey>("label");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [per, setPer] = useState<number>(10);
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(Math.max(1,1+Math.floor(rows.map(r=>r.key).sort().indexOf(initialMonth ?? "")/10)));
+  const [open, setOpen] = useState<Set<string>>(new Set(initialMonth?[initialMonth]:[]));
 
   const sorted = useMemo(() => {
     const arr = [...rows];
@@ -72,12 +72,13 @@ export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh 
               <th scope="col" className="dt-num"><SortBtn k="contracts" align="right">Kontrak Aktif</SortBtn></th>
               <th scope="col" className="dt-num"><SortBtn k="buses" align="right">Bus Terpasang</SortBtn></th>
               <th scope="col" className="dt-num"><SortBtn k="revenue" align="right">Pendapatan Bulan</SortBtn></th>
-              <th scope="col" className="dt-num"><SortBtn k="cumulative" align="right">Kumulatif</SortBtn></th>
+              <th scope="col" className="dt-num"><SortBtn k="cumulative" align="right">Kumulatif</SortBtn></th><th>Klaim</th>
             </tr>
           </thead>
           <tbody key={`${per}-${curPage}-${sortKey}-${sortDir}`}>
             {pageRows.map((r, i) => {
               const isOpen = open.has(r.key);
+              const claimed=r.groups.filter(g=>g.reportId).length;
               return [
                 <tr key={r.key} className="dt-row" style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}>
                   <td>
@@ -97,11 +98,11 @@ export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh 
                   <td className="dt-num">{r.contracts}</td>
                   <td className="dt-num">{r.buses}</td>
                   <td className="dt-num">{formatRupiah(r.revenue)}</td>
-                  <td className="dt-num">{formatRupiah(r.cumulative)}</td>
+                  <td className="dt-num">{formatRupiah(r.cumulative)}</td><td>{claimed===0?"Belum diklaim":claimed===r.groups.length?"Sudah diklaim":`Sebagian · ${claimed}/${r.groups.length}`}</td>
                 </tr>,
                 isOpen ? (
                   <tr key={r.key + "-detail"} className="dt-expanded-row">
-                    <td colSpan={7} className="lap-expand" style={{ background: "var(--surface-2)", padding: "10px 14px" }}>
+                    <td colSpan={8} className="lap-expand" style={{ background: "var(--surface-2)", padding: "10px 14px" }}>
                       <div className="small-text" style={{ fontWeight: 600, marginBottom: 6 }}>
                         Rincian per branding — {r.label}
                       </div>
@@ -111,16 +112,17 @@ export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh 
                             <th scope="col">Brand</th>
                             <th scope="col">Perusahaan</th>
                             <th scope="col" className="dt-num">Bus</th>
-                            <th scope="col" className="dt-num">Pendapatan Bulan Ini</th>
+                            <th scope="col" className="dt-num">Pendapatan Bulan Ini</th><th>Klaim</th>
                           </tr>
                         </thead>
                         <tbody>
                           {r.groups.map((g) => (
-                            <tr key={g.brand + (g.company ?? "")}>
-                              <td><strong>{g.brand}</strong></td>
+                            <tr key={g.key}>
+                              <td><strong>{g.brand}</strong><div>{g.reference}{g.ordinal && ` · Termin ${g.ordinal} · Jatuh tempo ${g.due}`}</div></td>
                               <td>{g.company ?? "-"}</td>
                               <td className="dt-num">{g.buses}</td>
-                              <td className="dt-num">{formatRupiah(g.revenue)}</td>
+                              <td className="dt-num">{formatRupiah(g.revenue)}{g.ordinal&&g.reportId&&<div>Pokok {formatRupiah(g.principal)} · Denda outdoor {formatRupiah(g.outdoorPenalty)} · indoor {formatRupiah(g.indoorPenalty)}{g.appPenalty && Number(g.appPenalty)>0 && " · App "+formatRupiah(g.appPenalty)}</div>}</td>
+                              <td>{g.reportId?<a href={'/api/branding/income/reports/'+g.reportId}>Sudah diklaim · Lihat laporan</a>:'Belum diklaim'}</td>
                             </tr>
                           ))}
                           {r.groups.length === 0 && (
@@ -134,7 +136,7 @@ export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh 
               ];
             })}
             {pageRows.length === 0 && (
-              <tr><td colSpan={7} className="muted" style={{ textAlign: "center", padding: 18 }}>Belum ada data pendapatan.</td></tr>
+              <tr><td colSpan={8} className="muted" style={{ textAlign: "center", padding: 18 }}>Belum ada data pendapatan.</td></tr>
             )}
           </tbody>
           <tfoot>

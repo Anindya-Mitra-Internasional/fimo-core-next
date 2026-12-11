@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import type { ClaimRow } from "@/lib/claim-server";
 import Link from "next/link";
 import { requireContext, claimRead } from "@/lib/claim-server";
@@ -14,7 +15,7 @@ import type { KanbanCardItem } from "@/components/dashboard/Kanban";
  * claim.submit / claim.review. Tujuan yang ditawarkan disaring status +
  * hak akun (submit / verify / approve); server tetap penentu akhir.
  */
-export default async function ClaimKanbanPage() {
+async function ClaimKanbanPage() {
   const ctx = await requireContext("claim.claim.view");
   const {claims}=await claimRead<{claims:ClaimRow[]}>('claims');
   const items: KanbanCardItem[] = (claims ?? []).map((c) => ({
@@ -52,3 +53,5 @@ export default async function ClaimKanbanPage() {
     </>
   );
 }
+
+export default withRequestFeedback(ClaimKanbanPage);

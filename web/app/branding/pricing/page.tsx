@@ -1,6 +1,10 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
+import Link from "next/link";
 import { Tags } from "lucide-react";
 import { apiRequest,staffContext } from "@/lib/bus";
-import { publishPricing } from "./actions";
+import {appLabels,type AppMedia} from "@/lib/app-branding";
+import { saveAppPrices,publishPenalties,publishPricing } from "./actions";
 import { DataTable } from "@/components/datatable/DataTable";
 import { parseTableParams, type DataTableColumn } from "@/components/datatable/types";
 
@@ -15,14 +19,46 @@ function matrixForEditor(entries: PricingEntry[]) {
   }));
 }
 
-export default async function PricingPage({
+async function PricingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ tab?:string; ok?: string; error?: string; sort?: string; dir?: string }>;
 }) {
   const sp = await searchParams;
   const ctx=await staffContext();
   const canManage=ctx.permissions.includes("branding.pricing.manage");
+  const tabs=<nav style={{display:'flex',gap:8,marginBottom:12}}>
+    <Link className="btn" href="/branding/pricing">Tarif Branding</Link>
+    <Link className="btn" href="/branding/pricing?tab=app">Tarif App</Link>
+    <Link className="btn" href="/branding/pricing?tab=denda">Denda Keterlambatan</Link></nav>;
+  if(sp.tab==='app'){
+    const res=await apiRequest('/pricing/app');
+    if(!res.ok)throw Error("Gagal memuat tarif App.");
+    const prices:AppMedia['prices']=await res.json();
+    return <>{tabs}<section className="card"><h2>Tarif branding aplikasi</h2><p>Harga per paket termasuk PPN. Tarif awal mengikuti draf pricelist Trans Jogja.</p>
+      {sp.ok&&<p role="status">Tarif disimpan.</p>}{sp.error&&<p role="alert">Periksa nilai tarif App.</p>}
+      <ActionForm action={saveAppPrices}><table className="mtable"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga (Rp)</th></tr></thead>
+        <tbody>{prices.map(p=><tr key={p.package+p.months}><td>{appLabels[p.package]}</td><td>{p.months} bulan</td><td>
+          <input type="number" aria-label={appLabels[p.package]+" "+p.months+" bulan"} min="1" max="2147483647" required={p.package!=="POPUP"} placeholder="Belum ditetapkan" readOnly={!canManage} name={p.package+p.months} defaultValue={p.gross??""}/></td></tr>)}</tbody></table>
+        {canManage&&<button className="btn primary">Simpan tarif App</button>}</ActionForm></section></>;
+  }
+  if(sp.tab==='denda'){
+    const response=await apiRequest('/pricing/penalties');
+    if(!response.ok)throw Error('Gagal memuat tarif denda.');
+    const rates=await response.json() as {id:string;effective:string;outdoor:string;indoor:string;app:string;active:boolean}[];
+    const current=rates.find(r=>r.active);
+    return <>{tabs}<section className="card"><h2>Denda Keterlambatan</h2>
+      {sp.ok&&<p role="status">Tarif disimpan.</p>}{sp.error&&<p role="alert">Periksa tarif dan tanggal berlaku.</p>}
+      <p>Tarif per hari untuk kontrak baru. Setiap nomor referensi menyimpan tarif yang berlaku saat dibuat.</p>
+      <table className="mtable"><thead><tr><th>Mulai berlaku</th><th>Outdoor</th><th>Indoor</th><th>App</th><th>Status</th></tr></thead>
+      <tbody>{rates.map(r=><tr key={r.id}><td>{r.effective==='0001-01-01'?'Tarif awal':r.effective}</td><td>{Number(r.outdoor)}%</td><td>{Number(r.indoor)}%</td><td>{Number(r.app)}%</td><td>{r.active?'Aktif':'Versi lain'}</td></tr>)}</tbody></table>
+      {canManage&&<ActionForm action={publishPenalties}><h3>Ubah tarif</h3>
+        <label>Outdoor (% per hari)<input type="number" name="outdoor" step=".001" min="0" max="100" defaultValue={current?.outdoor} required/></label>
+        <label>Indoor (% per hari)<input type="number" name="indoor" step=".001" min="0" max="100" defaultValue={current?.indoor} required/></label>
+        <label>App (% per hari)<input type="number" name="app" step=".001" min="0" max="100" defaultValue={current?.app} required/></label>
+        <label>Berlaku mulai<input type="date" name="effective" required/></label><button className="btn primary">Simpan tarif</button>
+      </ActionForm>}</section></>;
+  }
   const versions=await apiRequest('/pricing/versions');
   if(!versions.ok) throw new Error("Gagal membaca versi pricelist.");
   const [latest]=await versions.json() as {version:number}[];
@@ -50,6 +86,7 @@ export default async function PricingPage({
 
   return (
     <>
+      {tabs}
       {sp.ok && <div className="alert ok">Pricelist versi baru diterbitkan: {sp.ok.replace("pricing-v", "v")}.</div>}
       {sp.error && <div className="alert error">{sp.error === "duplicate" ? "Tier harga duplikat dalam satu versi." : sp.error === "json" ? "Format JSON entri harga tidak valid." : "Operasi gagal / tidak berizin."}</div>}
 
@@ -87,7 +124,7 @@ export default async function PricingPage({
             Versi lama tidak berubah (snapshot booking lama tetap utuh). Entri dalam format JSON:
             array objek {"{ mediaBus, spaceIklan, durations: { \"1\": harga, \"3\": harga, \"6\": harga, \"12\": harga } }"}.
           </p>
-          <form action={publishPricing}>
+          <ActionForm action={publishPricing}>
             <div className="field">
               <label htmlFor="entries">Entri harga (JSON)</label>
               <textarea
@@ -106,9 +143,11 @@ export default async function PricingPage({
               </label>
               <button className="btn primary" type="submit">Terbitkan versi baru</button>
             </div>
-          </form>
+          </ActionForm>
         </div>
       )}
     </>
   );
 }
+
+export default withRequestFeedback(PricingPage);

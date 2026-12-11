@@ -1,8 +1,10 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
 import { Bus, CalendarRange } from "lucide-react";
 import {results} from "@/lib/platform";
 
-export default async function SearchPage({
+async function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
@@ -14,7 +16,7 @@ export default async function SearchPage({
     <>
       <div className="card anim-pop" style={{ marginBottom: 16 }}>
         <h3 className="section-title" style={{ marginTop: 0 }}>Pencarian Global</h3>
-        <form method="get" action="/search" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <ActionForm method="get" action="/search" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
             name="q"
             defaultValue={q}
@@ -23,7 +25,7 @@ export default async function SearchPage({
             autoFocus
           />
           <button type="submit" className="btn">Cari</button>
-        </form>
+        </ActionForm>
         {q.length >= 2 && (
           <p className="kpi-note" style={{ marginTop: 10 }}>
             {total > 0
@@ -95,3 +97,5 @@ export default async function SearchPage({
     </>
   );
 }
+
+export default withRequestFeedback(SearchPage);

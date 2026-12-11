@@ -1,4 +1,6 @@
 "use client";
+import ActionForm from '@/components/ActionForm';
+
 
 // Tabel Dokumen Administrasi Branding — satu baris per grup transaksi
 // (Nomor Referensi yang sama dengan History/Bookings), diperluas berisi
@@ -196,7 +198,7 @@ export default function BrandingDocumentsTable({
                                         )}
                                       </div>
                                     ) : canManage ? (
-                                      <form
+                                      <ActionForm
 
                                         action={upload}
 
@@ -216,7 +218,7 @@ export default function BrandingDocumentsTable({
                                         <button className="btn ghost small" type="submit">
                                           <Upload size={13} /> Unggah
                                         </button>
-                                      </form>
+                                      </ActionForm>
                                     ) : (
                                       <div className="muted small-text" style={{ marginTop: 5 }}>
                                         Belum diunggah

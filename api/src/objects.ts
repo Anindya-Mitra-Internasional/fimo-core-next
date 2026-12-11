@@ -56,6 +56,23 @@ export async function getObject(key:string,version:string,digest:string) {
   if(sha(bytes)!==digest)throw new ServiceUnavailableException('Isi objek tidak cocok dengan metadata.');
   return bytes;
 }
+// Restored objects can have new version IDs. Accept a replacement only if its
+// content matches the immutable checksum recorded for this specific attachment.
+export async function readIncomeAttachment(key:string,version:string,digest:string):Promise<Buffer|null> {
+  await ready();
+  let response=await request('GET',key,{versionId:version});
+  if(response.status!==404){
+    await requireOk(response);
+    const bytes=Buffer.from(await response.arrayBuffer());
+    if(sha(bytes)!==digest)throw new ServiceUnavailableException('Isi lampiran tidak cocok dengan metadata.');
+    return bytes;
+  }
+  response=await request('GET',key,{});
+  if(response.status===404)return null;
+  await requireOk(response);
+  const bytes=Buffer.from(await response.arrayBuffer());
+  return sha(bytes)===digest?bytes:null;
+}
 export async function reclaimUpload(key:string) {
   // A random, per-upload key can have multiple versions after a lost PUT response.
   await ready();

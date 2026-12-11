@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
 import type { Metadata, Viewport } from "next";
+import NavigationFeedback from "@/components/NavigationFeedback";
+import RequestFeedback from "@/components/RequestFeedback";
 import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -23,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="id" data-theme={theme}>
       <body>
         {children}
-        <PwaRegister />
+        <RequestFeedback /><NavigationFeedback /><PwaRegister />
       </body>
     </html>
   );

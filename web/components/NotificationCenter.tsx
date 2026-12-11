@@ -1,4 +1,6 @@
 "use client";
+import {navigateWithFeedback} from "@/lib/feedback-router";
+import {clientFetch} from '@/lib/client-request';
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -111,7 +113,7 @@ export default function NotificationCenter({ fullPage = false, canCreateLetter =
   }, [open, fullPage, closePanel]);
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch(`/api/notifications?offset=${fullPage ? page * 100 : 0}${fullPage ? "&history=1" : ""}`, { cache: "no-store" });
+      const response = await clientFetch(`/api/notifications?offset=${fullPage ? page * 100 : 0}${fullPage ? "&history=1" : ""}`, { cache: "no-store" });
       const json = await parseJson(response);
       if (!response.ok) throw new Error(typeof json?.error === "string" ? json.error : "Notifikasi tidak dapat dimuat.");
       if (!json || !Array.isArray(json.notifications)) throw new Error("Notifikasi tidak dapat dimuat.");
@@ -124,14 +126,14 @@ export default function NotificationCenter({ fullPage = false, canCreateLetter =
   useEffect(() => { void refresh(); }, [refresh]);
   const update = async (action: string, id?: string) => {
     try {
-      const response = await fetch(action==="read_all"?"/api/notifications/read-all":`/api/notifications/${id}/state`, { method: action==="read_all"?"POST":"PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+      const response = await clientFetch(action==="read_all"?"/api/notifications/read-all":`/api/notifications/${id}/state`, { method: action==="read_all"?"POST":"PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
       if (!response.ok) {
         const json = await parseJson(response);
         setError(typeof json?.error === "string" ? json.error : "Perubahan notifikasi gagal disimpan.");
         return;
       }
-      await refresh();
-    } catch { setError("Perubahan notifikasi gagal disimpan."); }
+      await refresh();return true;
+    } catch { setError("Perubahan notifikasi gagal disimpan.");return false; }
   };
   const ordered = [...rows].sort((a, b) => (a.severity === "critical" ? 0 : 1) - (b.severity === "critical" ? 0 : 1) || Date.parse(b.occurred_at) - Date.parse(a.occurred_at));
   const unread = unreadCount;
@@ -173,6 +175,6 @@ export default function NotificationCenter({ fullPage = false, canCreateLetter =
       {open && <div className={closing ? "notification-popover is-closing" : "notification-popover"} ref={popoverRef}><header><strong>Notifikasi</strong><div><button type="button" title="Tandai semua dibaca" onClick={() => void update("read_all")}><CheckCheck size={16} /></button><button type="button" title="Tutup" onClick={closePanel}><X size={16} /></button></div></header>{error && <p className="notification-error" role="alert">{error}</p>}{rows.length ? list(visible) : !error && <p className="notification-empty">Belum ada notifikasi.</p>}{isMobile && visible < activeCount && <button type="button" className="notification-load-more" onClick={() => setVisible((v) => v + 3)}>Muat Lebih Banyak</button>}<Link className="notification-all" href="/notifications" onClick={closePanel}>Lihat semua notifikasi</Link></div>}
     </div>}
     {fullPage && <section className="card notification-history"><div className="notification-history-head"><div><h2>Notifikasi</h2><p className="muted">Riwayat sesuai akses modul akun Anda · {totalCount} notifikasi</p></div><button type="button" className="btn small" onClick={() => void update("read_all")}><CheckCheck size={15} /> Tandai semua dibaca</button></div>{error && <p className="notification-error" role="alert">{error}</p>}{rows.length ? list(undefined, true) : !error && <p className="notification-empty">Belum ada notifikasi.</p>}{totalCount > 100 && <div className="notification-pagination"><button className="btn ghost small" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>Sebelumnya</button><span>Halaman {page + 1} dari {Math.ceil(totalCount / 100)}</span><button className="btn ghost small" disabled={(page + 1) * 100 >= totalCount} onClick={() => setPage((p) => p + 1)}>Berikutnya</button></div>}</section>}
-    {!fullPage && popup && <div className="notification-modal-backdrop" role="presentation"><section className="notification-modal" role="alertdialog" aria-modal="true" aria-labelledby="critical-notification-title"><span className="notification-critical-label">Peringatan penting</span>{(() => { const c = compactOf(popup); return c ? <><div className="notification-compact-head"><h2 id="critical-notification-title">{c.title}</h2>{c.badge && <span className={`notification-countdown ${c.badge.tone}`}>{c.badge.label}</span>}</div>{c.entity && <strong className="notification-entity">{c.entity}</strong>}<p className="notification-compact-desc">{c.desc}</p>{c.note && <p className="notification-compact-note">Catatan: {c.note}</p>}</> : <><h2 id="critical-notification-title">{popup.title}</h2><p>{popup.description}</p></>; })()}<div className="notification-modal-actions"><button type="button" className="btn ghost" onClick={() => void update("ignore", popup.id)}>Abaikan</button>{canCreateLetter ? <Link className="btn primary" href={`/branding/surat-berakhir?ref=${encodeURIComponent(referenceFromHref(popup.href))}&end=${encodeURIComponent(endDateFromHref(popup.href))}`} onClick={(event) => { event.preventDefault(); void update("open_critical", popup.id).then(() => window.location.assign(`/branding/surat-berakhir?ref=${encodeURIComponent(referenceFromHref(popup.href))}&end=${encodeURIComponent(endDateFromHref(popup.href))}`)); }}>Buat Surat Pemberitahuan ke Client</Link> : <Link className="btn primary" href={popup.href} onClick={(event) => { event.preventDefault(); void update("open_critical", popup.id).then(() => window.location.assign(popup.href)); }}>Buka transaksi</Link>}</div></section></div>}
+    {!fullPage && popup && <div className="notification-modal-backdrop" role="presentation"><section className="notification-modal" role="alertdialog" aria-modal="true" aria-labelledby="critical-notification-title"><span className="notification-critical-label">Peringatan penting</span>{(() => { const c = compactOf(popup); return c ? <><div className="notification-compact-head"><h2 id="critical-notification-title">{c.title}</h2>{c.badge && <span className={`notification-countdown ${c.badge.tone}`}>{c.badge.label}</span>}</div>{c.entity && <strong className="notification-entity">{c.entity}</strong>}<p className="notification-compact-desc">{c.desc}</p>{c.note && <p className="notification-compact-note">Catatan: {c.note}</p>}</> : <><h2 id="critical-notification-title">{popup.title}</h2><p>{popup.description}</p></>; })()}<div className="notification-modal-actions"><button type="button" className="btn ghost" onClick={() => void update("ignore", popup.id)}>Abaikan</button>{canCreateLetter ? <Link className="btn primary" href={`/branding/surat-berakhir?ref=${encodeURIComponent(referenceFromHref(popup.href))}&end=${encodeURIComponent(endDateFromHref(popup.href))}`} onClick={(event) => { event.preventDefault(); void update("open_critical", popup.id).then(ok => ok ? navigateWithFeedback(`/branding/surat-berakhir?ref=${encodeURIComponent(referenceFromHref(popup.href))}&end=${encodeURIComponent(endDateFromHref(popup.href))}`) : undefined); }}>Buat Surat Pemberitahuan ke Client</Link> : <Link className="btn primary" href={popup.href} onClick={(event) => { event.preventDefault(); void update("open_critical", popup.id).then(ok => ok ? navigateWithFeedback(popup.href) : undefined); }}>Buka transaksi</Link>}</div></section></div>}
   </>;
 }

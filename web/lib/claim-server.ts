@@ -1,7 +1,7 @@
-import {forbidden} from 'next/navigation';
+import {RequestError,failureMessage} from './request-error';
 import {apiRequest,staffContext} from './bus';
 export async function requireContext(permission:string){
-  const staff=await staffContext();if(!staff.permissions.includes(permission))forbidden();return staff;
+  const staff=await staffContext();if(!staff.permissions.includes(permission))throw new RequestError(403,failureMessage(403,permission));return staff;
 }
 export async function claimRead<T>(path:string):Promise<T>{
   const res=await apiRequest('/claim/'+path);if(!res.ok)throw new Error('Gagal membaca data Klaim.');return res.json();

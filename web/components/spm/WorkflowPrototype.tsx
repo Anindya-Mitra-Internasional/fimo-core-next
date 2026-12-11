@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PENALTY_DOC_STATUSES, formatDurationMin, type SpmFinding, type SpmRate } from "@/lib/spm";
 import { OPERATORS } from "./spm-data";
@@ -53,7 +54,7 @@ function durationClock(minutes: number | null | undefined): string {
 }
 
 async function fetchJson(url: string, init?: RequestInit) {
-  const r = await fetch(url, init);
+  const r = await clientFetch(url, init);
   return r.json();
 }
 
@@ -259,7 +260,7 @@ export function ReconciliationPrototype({canManage}:{canManage:boolean}) {
   async function downloadClarificationReport(month: string) {
     setReportBusy(true);
     try {
-      const response = await fetch(`/api/spm/reconciliation/report?month=${encodeURIComponent(month)}`);
+      const response = await clientFetch(`/api/spm/reconciliation/report?month=${encodeURIComponent(month)}`);
       if (!response.ok) { setContinueMessage("Laporan belum dapat dibuat. Pastikan data rekonsiliasi periode ini sudah disimpan."); return; }
       const blob = await response.blob(); const url = URL.createObjectURL(blob);
       const link = document.createElement("a"); link.href = url; link.download = `Surat-Klarifikasi-SPM-${month}.pdf`; link.click(); URL.revokeObjectURL(url);

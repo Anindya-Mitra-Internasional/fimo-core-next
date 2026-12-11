@@ -1,4 +1,6 @@
 "use client";
+import {navigateWithFeedback} from "@/lib/feedback-router";
+import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -44,7 +46,7 @@ export default function AddBusModal({
 
   useEffect(() => {
     const q = new URLSearchParams({ start: startDate, end: endDate, transaction_id: transactionId });
-    fetch(`/api/bookings/available?${q}`)
+    clientFetch(`/api/bookings/available?${q}`)
       .then(async (r) => {
         if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? "Gagal memuat daftar bus.");
         return r.json();
@@ -60,7 +62,7 @@ export default function AddBusModal({
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch(`/api/bookings/${transactionId}/buses`, {
+      const r = await clientFetch(`/api/bookings/${transactionId}/buses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bus_id: busId, placement }),
@@ -70,7 +72,7 @@ export default function AddBusModal({
       const next = new URL(window.location.href);
       next.searchParams.set("ok", j.priced ? "booking-diubah" : "booking-tanpa-harga");
       if (j.warn) next.searchParams.set("warn", j.warn); else next.searchParams.delete("warn");
-      window.location.assign(next);
+      navigateWithFeedback(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menambahkan bus.");
       setBusy(false);

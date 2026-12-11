@@ -1,3 +1,4 @@
+import ActionForm from '@/components/ActionForm';
 const ERRORS: Record<string, string> = {
   lama: "Password lama salah.",
   pendek: "Password baru minimal 6 karakter.",
@@ -36,7 +37,7 @@ export default async function ChangePasswordPage({
           masuk ke aplikasi.
         </p>
         {error && <div className="alert error">{ERRORS[error] ?? "Gagal mengganti password."}</div>}
-        <form method="post" action="/api/auth/password">
+        <ActionForm method="post" action="/api/auth/password">
           <div className="field">
             <label htmlFor="current_password">Password lama</label>
             <input
@@ -72,7 +73,7 @@ export default async function ChangePasswordPage({
           <button className="btn primary" type="submit" style={{ width: "100%", justifyContent: "center" }}>
             <ShieldCheck size={16} /> Simpan password baru
           </button>
-        </form>
+        </ActionForm>
       </div>
       <AppFooter />
       </div>

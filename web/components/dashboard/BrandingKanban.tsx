@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import Kanban, { type KanbanCardItem, type KanbanMoveResult, type KanbanTarget } from "./Kanban";
 import { BOOKING_STATUSES, formatStatusBreakdown } from "@/lib/branding";
@@ -55,7 +56,7 @@ export default function BrandingKanban({ items, canMove }: { items: KanbanCardIt
   async function onMove(itemId: string, targetKey: string): Promise<KanbanMoveResult> {
     let res: Response;
     try {
-      res = await fetch(`/api/bookings/${itemId}/group-status`, {
+      res = await clientFetch(`/api/bookings/${itemId}/group-status`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ skip_completed: true, status: targetKey }),

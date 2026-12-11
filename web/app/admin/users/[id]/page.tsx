@@ -1,3 +1,6 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
+import DrawSignature from "@/components/dashboard/DrawSignature";
 import Link from "next/link";
 import {roleLabel} from '@/lib/roles';
 import { ArrowLeft, PenLine, ShieldCheck, Signature, UserRound } from "lucide-react";
@@ -40,7 +43,7 @@ const ERR: Record<string, string> = {
   "hapus-terakhir": "Superadmin terakhir tidak dapat dihapus.",
 };
 
-export default async function UserAccessPage({
+async function UserAccessPage({
   params,
   searchParams,
 }: {
@@ -73,7 +76,7 @@ export default async function UserAccessPage({
       <div className="card" style={{ marginBottom: 20 }}>
         <h3 className="section-title" style={{ marginTop: 0 }}><PenLine size={19} /> Profil &amp; Tanda Tangan</h3>
         {canManage ? (
-          <form method="post" action={`/api/admin/users/${profile.id}`}>
+          <ActionForm method="post" action={`/api/admin/users/${profile.id}`}>
             <input type="hidden" name="action" value="profile" />
             <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))" }}>
               <div className="field">
@@ -92,7 +95,7 @@ export default async function UserAccessPage({
               </div>
             </div>
             <button className="btn primary small" type="submit">Simpan Profil</button>
-          </form>
+          </ActionForm>
         ) : (
           <p style={{ marginTop: 0 }}>
             <strong>{profile.display_name || profile.username}</strong>
@@ -124,13 +127,14 @@ export default async function UserAccessPage({
             )}
             {canManage && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
-                <form method="post" action={`/api/admin/users/${profile.id}`} encType="multipart/form-data">
+                <ActionForm method="post" action={`/api/admin/users/${profile.id}`} encType="multipart/form-data">
                   <input type="hidden" name="action" value="signature" />
                   <input type="file" name="file" accept="image/png" required style={{ maxWidth: 180 }} />
                   <button className="btn ghost small" type="submit" style={{ marginTop: 4 }}>
                     Unggah TTD
                   </button>
-                </form>
+                </ActionForm>
+                <DrawSignature userId={profile.id}/>
                 {profile.signature_path && (
                   <ConfirmDelete
                     action={`/api/admin/users/${profile.id}`}
@@ -145,7 +149,7 @@ export default async function UserAccessPage({
           </div>
           <div style={{ flex: "1 1 240px", minWidth: 240 }}>
             {canManage ? (
-              <form method="post" action={`/api/admin/users/${profile.id}`}>
+              <ActionForm method="post" action={`/api/admin/users/${profile.id}`}>
                 <input type="hidden" name="action" value="sign-toggle" />
                 <label className="mx-switch">
                   <input
@@ -168,7 +172,7 @@ export default async function UserAccessPage({
                 <button className="btn ghost small" type="submit">
                   Simpan Pengaturan TTD
                 </button>
-              </form>
+              </ActionForm>
             ) : (
               <p className="muted small-text" style={{ margin: 0 }}>
                 {profile.can_sign !== false
@@ -215,3 +219,5 @@ export default async function UserAccessPage({
   );
 }
 
+
+export default withRequestFeedback(UserAccessPage);

@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import Kanban, { type KanbanCardItem, type KanbanMoveResult, type KanbanTarget } from "./Kanban";
 import { CLAIM_STATUS_LABELS } from "@/lib/claim";
@@ -83,7 +84,7 @@ export default function ClaimKanban({ items, canMove, canSubmit, canVerify, canA
     }
     let res: Response;
     try {
-      res = await fetch(`/api/claim/claims/${itemId}`, { method: "POST", body: form });
+      res = await clientFetch(`/api/claim/claims/${itemId}`, { method: "POST", body: form });
     } catch {
       return { ok: false, error: "Tidak dapat menghubungi server." };
     }

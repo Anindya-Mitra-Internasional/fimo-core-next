@@ -1,10 +1,12 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import type { Masters } from "@/lib/claim-server";
 import Link from "next/link";
 
 import { requireContext, claimRead } from "@/lib/claim-server";
 import { MONTH_NAMES } from "@/lib/claim";
 
-export default async function NewClaimPage({
+async function NewClaimPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; status?: string; year?: string; page?: string; per?: string; sort?: string; dir?: string; err?: string }>;
@@ -21,7 +23,7 @@ export default async function NewClaimPage({
   const {vehicles,regulations}=await claimRead<Masters>('master?form=new');
   const [year,month]=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta'}).format(new Date()).split('-');
   return (
-    <form className="card" method="post" action={filters.size ? `/api/claim/claims?${filters}` : "/api/claim/claims"} style={{ marginBottom: 18 }}>
+    <ActionForm className="card" method="post" action={filters.size ? `/api/claim/claims?${filters}` : "/api/claim/claims"} style={{ marginBottom: 18 }}>
       <h3 style={{ marginTop: 0 }}>Pengajuan Klaim Baru</h3>
       {sp.err && <div role="alert" className="notice err">{sp.err}</div>}
       <div className="form-grid">
@@ -63,6 +65,8 @@ export default async function NewClaimPage({
         <button className="btn" type="submit">Buat Klaim</button>
         <Link className="btn secondary" href={listHref}>Batal</Link>
       </div>
-    </form>
+    </ActionForm>
   );
 }
+
+export default withRequestFeedback(NewClaimPage);

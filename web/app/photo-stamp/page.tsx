@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import { Camera, Expand } from "lucide-react";
 import { requireContext } from "@/lib/platform";
 
@@ -6,7 +7,7 @@ import { requireContext } from "@/lib/platform";
  * laporan lembur disajikan dari /photo-stamp-overtime/. Aplikasi berjalan di
  * iframe agar sidebar dan navigasi OMS tetap terlihat; prosesnya client-side.
  */
-export default async function PhotoStampPage() {
+async function PhotoStampPage() {
   await requireContext("photo_stamp.view");
   return (
     <>
@@ -41,3 +42,5 @@ export default async function PhotoStampPage() {
     </>
   );
 }
+
+export default withRequestFeedback(PhotoStampPage);

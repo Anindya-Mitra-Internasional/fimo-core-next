@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 
 import {requireContext,claimRead,type ClaimRow} from "@/lib/claim-server";
@@ -18,7 +19,7 @@ const SORT_COLUMNS: Record<string, string> = {
   subsidi: "calculated_subsidy",
 };
 
-export default async function ClaimListPage({
+async function ClaimListPage({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string; ok?: string; err?: string; q?: string; page?: string; per?: string; sort?: string; dir?: string; year?: string }>;
@@ -152,3 +153,5 @@ export default async function ClaimListPage({
     </>
   );
 }
+
+export default withRequestFeedback(ClaimListPage);

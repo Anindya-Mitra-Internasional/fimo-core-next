@@ -1,9 +1,9 @@
-import {forbidden} from 'next/navigation';
+import {RequestError,failureMessage} from './request-error';
 import {staffContext} from './bus';
 
 export async function requireContext(permission:string){
   const actor=await staffContext();
-  if(!actor.permissions.includes(permission))forbidden();
+  if(!actor.permissions.includes(permission))throw new RequestError(403,failureMessage(403,permission));
   return actor;
 }
 

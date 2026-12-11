@@ -1,0 +1,80 @@
+import {chromium} from 'playwright-core';
+import pg from 'pg';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+const cwd='/workspace/fimo-core-next',origin='http://127.0.0.1:3108',api='http://127.0.0.1:3001';
+const url='postgresql://postgres:local-test@127.0.0.1:35564/postgres';
+const root=new pg.Client({connectionString:url});await root.connect();
+const name='popup_'+randomUUID().replaceAll('-','');
+await root.query('CREATE DATABASE '+name);
+const databaseURL=url.replace(/postgres$/,name);
+const db=new pg.Client({connectionString:databaseURL});
+const env={...process.env,DATABASE_URL:databaseURL,WEB_ORIGIN:origin,API_INTERNAL_URL:api};
+const start=(args,extra)=>spawn('node',args,{cwd,env:{...env,...extra},stdio:['ignore','ignore','inherit']});
+const {createServer}=await import('node:http');
+const objects=new Map();
+const store=createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(req.method==='HEAD'){res.end();return}
+  if(url.searchParams.has('versioning')){res.end('<Status>Enabled</Status>');return}
+  if(req.method==='PUT'){const data=[];for await(const part of req)data.push(part);objects.set(url.pathname,Buffer.concat(data));res.setHeader('x-amz-version-id','test');res.end();return}
+  if(objects.has(url.pathname)){res.end(objects.get(url.pathname));return}res.writeHead(404);res.end();
+});
+await new Promise(r=>store.listen(35125,'127.0.0.1',r));
+Object.assign(env,{MINIO_ENDPOINT:'http://127.0.0.1:35125',MINIO_ACCESS_KEY:'test',MINIO_SECRET_KEY:'test'});
+const a=start(['dist/api/main.js'],{PORT:'3001'}), w=start(['node_modules/next/dist/bin/next','start','web','-H','127.0.0.1','-p','3108']);
+let browser;
+try{
+for(let i=0;i<80;i++){try{if((await fetch(api+'/api/session')).status===401 && (await fetch(origin+'/login')).ok)break}catch{}await new Promise(r=>setTimeout(r,250))}
+await db.connect();
+await db.query("INSERT INTO staff(username,display_name,role) VALUES('popupqa','QA','superadmin')");
+await db.query("INSERT INTO staff_sessions(digest,staff_id,expires_at) SELECT encode(digest('popup-test','sha256'),'hex'),id,now()+interval '1 hour' FROM staff");
+await db.query("INSERT INTO buses(no_polisi,hull_no,route,media_bus) VALUES('QA A','114','1A','Medium'),('QA B','115','1B','Medium')");
+await db.query("BEGIN");
+await db.query("INSERT INTO pricing_rows(version,media,placement,months,price,row_order) VALUES(1,'Medium','Left Body',1,200000,1)");
+await db.query("INSERT INTO pricing_versions(version,ppn_enabled,published_by) SELECT 1,false,id FROM staff");
+await db.query("COMMIT");
+browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+const ctx=await browser.newContext({viewport:{width:1440,height:1080},locale:'id-ID'});await ctx.addCookies([{name:'fimo_session',value:'popup-test',url:origin}]);
+const p=await ctx.newPage();p.setDefaultTimeout(8000);p.on('pageerror',console.error);
+await p.goto(origin+'/branding/bookings?baru=1');const d=p.getByRole('dialog');
+const button=(n)=>d.getByRole('button',{name:n});
+await d.getByLabel('Nama brand').fill('QA 3D');await d.getByLabel('Tanggal mulai').fill('2030-01-01');await d.getByLabel('Tanggal selesai').fill('2030-01-31');
+await d.getByRole('checkbox',{name:/114/}).check();await button(/Left Body.*200.000/).waitFor();
+await button(/^Left Body/).click();await button('Indoor').click();await button(/^Handgrip/).click();
+await d.getByLabel(/Left Body · Nilai/).fill('20000000');await d.getByLabel(/Handgrip · Nilai/).fill('10000000');
+assert.equal(await d.getByLabel('Pokok termin (Rp)').inputValue(),'30000000');
+await d.getByLabel('Jumlah pembayaran').fill('2');await d.getByLabel('Jatuh tempo sesuai PKS').nth(0).fill('2030-01-31');
+await d.getByLabel('Jatuh tempo sesuai PKS').nth(1).fill('2030-02-28');
+await d.getByLabel('Pokok termin (Rp)').nth(0).fill('12000000');await d.getByLabel('Pokok termin (Rp)').nth(1).fill('18000000');
+await d.locator('fieldset').screenshot({animations:'disabled',path:'/workspace/shared/render-termin/jadwal.png'});
+await button('Simpan transaksi').click();await p.waitForURL(/ok=booking/);
+await p.goto(origin+'/branding/pendapatan?myear=2030');
+await p.getByRole('button',{name:'Rincian branding Januari 2030'}).click();
+assert.match(await p.locator('body').innerText(),/Termin 1/);
+await p.goto(origin+'/branding/pricing?tab=denda');
+await p.locator('section.card').filter({hasText:'Ubah tarif'}).last().screenshot({animations:'disabled',path:'/workspace/shared/render-termin/tarif.png'});
+await p.getByLabel('Outdoor (% per hari)').fill('1.25');await p.getByLabel('Indoor (% per hari)').fill('0.75');
+await p.getByLabel('Berlaku mulai').fill('2030-03-01');await p.getByRole('button',{name:'Simpan tarif'}).click();await p.getByText('Tarif disimpan.').waitFor();
+const rates=await db.query('SELECT r.outdoor,r.indoor FROM branding_payment_plans p JOIN branding_penalty_rates r ON r.id=p.rate_id');
+assert.equal(rates.rows[0].outdoor,'1.000');assert.equal(rates.rows[0].indoor,'0.500');
+await p.goto(origin+'/branding/pendapatan/klaim');
+await p.getByRole('button',{name:'Januari 2030'}).click();
+await p.locator('tr').filter({hasText:'Termin 1 ·'}).getByRole('checkbox').check();
+await p.getByLabel(/Tanggal uang diterima/).fill('2030-02-03');
+await p.getByLabel('Bulan laporan',{exact:true}).fill('2030-02');
+await p.getByRole('button',{name:'Pratinjau PDF'}).click();
+await p.getByRole('button',{name:/Setujui, simpan/}).click();
+await p.getByText(/Laporan berhasil disimpan/).first().waitFor();
+const saved=await db.query('SELECT amount,snapshot FROM income_items WHERE installment_id IS NOT NULL');
+assert.equal(Number(saved.rows[0].amount),12750000);assert.equal(saved.rows[0].snapshot.days,3);
+assert.equal(saved.rows[0].snapshot.settled,'2030-02-03');
+await p.goto(origin+'/branding/pendapatan?myear=2030');
+await p.getByRole('button',{name:'Rincian branding Februari 2030'}).click();
+assert.match(await p.locator('body').innerText(),/Sebagian · 1\/2/);
+assert.equal(await p.getByRole('button',{name:'Rincian branding Januari 2030'}).count(),0);
+await p.locator('.dt-wrap').last().screenshot({animations:'disabled',path:'/workspace/shared/render-termin/rekap.png'});
+console.log('PASS Chromium booking, rate snapshot, PDF preview, finalize with simulated versioned storage and moved total 12,750,000.');
+console.log('PASS Chromium: independent rates, price snapshot, schedule, two installments and January recap.');
+}finally{await browser?.close();a.kill();w.kill();await db.end();await root.end();store.close()}

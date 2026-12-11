@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import AgentFab from "./AgentFab";
 import {roleLabel} from '@/lib/roles';
 import {Suspense} from "react";
@@ -15,7 +16,7 @@ import NavLinks from '@/components/NavLinks';
 import BottomNav from '@/components/BottomNav';
 import NotificationCenter from '@/components/NotificationCenter';
 
-export default async function StaffShell({children}:{children:React.ReactNode}) {
+async function StaffShell({children}:{children:React.ReactNode}) {
   const staff=await staffContext();
   const has=(code:string)=>staff.permissions.includes(code);
   const featureAccess={
@@ -36,7 +37,7 @@ export default async function StaffShell({children}:{children:React.ReactNode}) 
       </aside>
       <div className="main-col"><header className="app-header"><MobileNav/>
         <div className="app-header-title">Fleet Integrated Management &amp; Operations<span>Trans Jogja</span></div>
-        <div className="app-header-actions">{(has('platform.search.view')||has('branding.bus.view')) && <GlobalSearch global={has('platform.search.view')}/>}<ThemeToggle/><NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>
+        <div className="app-header-actions">{(has('platform.search.view')||has('branding.bus.view')) && <GlobalSearch global={has('platform.search.view')}/>}<ThemeToggle/>{has("platform.notifications.view")&&<NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>}
           <AccountMenu displayName={staff.display_name} username={staff.username} roles={[roleLabel(staff.role)]}/>
         </div></header>
         <main className="main page-enter">
@@ -46,3 +47,5 @@ export default async function StaffShell({children}:{children:React.ReactNode}) 
     </div><ToastStack/><AgentFab show={has("agent.use")}/><BottomNav {...navigation}/>
   </>;
 }
+
+export default withRequestFeedback(StaffShell);

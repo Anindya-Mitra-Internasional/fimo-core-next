@@ -1,9 +1,11 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import type { Masters } from "@/lib/claim-server";
 
 import { requireContext, claimRead } from "@/lib/claim-server";
 import ConfirmDelete from "@/components/ConfirmDelete";
 
-export default async function ClaimMasterPage({
+async function ClaimMasterPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; err?: string }>;
@@ -16,11 +18,11 @@ export default async function ClaimMasterPage({
   const catLabel = new Map(cats.map((c) => [c.id, `${c.code} ${c.name}`]));
   const docLabel = new Map((docTypes ?? []).map((d) => [d.id, `${d.name} (${d.code})`]));
   const F = (entity: string, children: React.ReactNode) => (
-    <form method="post" action="/api/claim/master" className="form-grid" style={{ marginBottom: 10 }}>
+    <ActionForm method="post" action="/api/claim/master" className="form-grid" style={{ marginBottom: 10 }}>
       <input type="hidden" name="_entity" value={entity} />
       {children}
       <button className="btn" type="submit">Tambah</button>
-    </form>
+    </ActionForm>
   );
   const Del = ({ entity, id }: { entity: string; id: string }) => (
     <ConfirmDelete action="/api/claim/master" fields={{ _entity: entity, _action: "delete", id }} triggerClassName="btn secondary" triggerStyle={{ padding: "2px 10px" }} message="Data master ini akan dihapus. Baris yang masih dipakai klaim yang ada akan ditolak oleh database." />
@@ -140,3 +142,5 @@ export default async function ClaimMasterPage({
     </>
   );
 }
+
+export default withRequestFeedback(ClaimMasterPage);

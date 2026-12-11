@@ -1,8 +1,9 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from 'next/link';
 import { Bus, Plus } from 'lucide-react';
 import { staffContext } from '@/lib/bus';
 import StaffShell from '@/components/StaffShell';
-export default async function BrandingLayout({children}:{children:React.ReactNode}) {
+async function BrandingLayout({children}:{children:React.ReactNode}) {
  const staff=await staffContext();
  return <StaffShell>
           <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
@@ -10,3 +11,5 @@ export default async function BrandingLayout({children}:{children:React.ReactNod
           <p className="subtitle" style={{marginBottom:0}}>Penjadwalan branding bus, pricelist, dan kelengkapan administrasi.</p>
     {children}</StaffShell>;
 }
+
+export default withRequestFeedback(BrandingLayout);

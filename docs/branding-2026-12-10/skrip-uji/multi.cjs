@@ -1,0 +1,9 @@
+const {chromium}=require('playwright-core'),fs=require('fs'),assert=require('assert/strict');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+const p=await b.newPage({viewport:{width:1400,height:940}});const dir='/workspace/shared/booking-prototipe/';await p.setContent(fs.readFileSync(dir+'index.html','utf8'));const fr=p.frameLocator('#model'),can=fr.locator('canvas');await can.first().waitFor();
+const flat=()=>can.evaluateAll(xs=>xs.slice(0,6).map(x=>x.toDataURL()));const before=await flat();
+const btn=m=>p.getByRole('button',{name:m,exact:true});await btn('Full Body').click();const after=await flat();assert.deepEqual(after.map((x,i)=>x!==before[i]),[true,true,false,true,true,false]);assert(await btn('Right Body').isDisabled());await btn('Full Body').click();
+await btn('Right Body').click();let turn=await fr.locator('.model').evaluate(e=>e.style.transform);assert(turn.includes('172deg'));assert(await btn('Full Body').isDisabled());await btn('Left Body').click();assert((await fr.locator('.model').evaluate(e=>e.style.transform)).includes('8deg'));await btn('Back Body').click();assert.equal(await p.locator('#cards .pick').count(),3);await btn('Left Body').click();await btn('Left Body').click();await p.locator('#modal').screenshot({path:dir+'outdoor.png'});
+await p.locator('#inside').click();await btn('Handgrip').click();await btn('Cover Kursi').click();assert.equal(await p.locator('#cards .pick').count(),2);
+await p.locator('#modal').screenshot({path:dir+'indoor.png'});await p.locator('#add').click();assert.equal(await p.locator('.cartline').count(),13);await p.locator('#save').click();assert.match(await p.locator('#saved').innerText(),/13 penempatan/);console.log('PASS exclusive full, three independent sides, camera, unchanged front, indoor multi, 13 available placements saved')
+}finally{await b.close()}})()

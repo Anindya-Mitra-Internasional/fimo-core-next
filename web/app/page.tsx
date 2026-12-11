@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import OperationsCalendar from "@/components/dashboard/OperationsCalendar";
 import Link from "next/link";
 import { AlertTriangle, Bell, Bus, CalendarRange, ClipboardList, FileCheck2, Gauge, Plus, Wallet } from "lucide-react";
 import {requireContext} from "@/lib/platform";
@@ -18,7 +20,7 @@ import {
   RadialGauge,
   formatRpCompact,
 } from "@/components/dashboard/Dash";
-import { ModuleTrendChart, TrendChart, type TrendRange } from "@/components/dashboard/TrendChart";
+import { TrendChart, type TrendRange } from "@/components/dashboard/TrendChart";
 import DashboardTilt from "@/components/dashboard/DashboardTilt";
 import { CompanyDistribution, type BrandingBusInfo } from "@/components/dashboard/BrandingInsights";
 import type { CountFormat } from "@/components/dashboard/CountUp";
@@ -82,7 +84,7 @@ interface KpiDef {
   href: string;
 }
 
-export default async function DashboardPage() {
+async function DashboardPage() {
   const ctx=await requireContext('platform.dashboard.view'),has=(code:string)=>ctx.permissions.includes(code);
   const result=await apiRequest('/dashboard');
   if(!result.ok)throw new Error('Gagal membaca dashboard.');
@@ -98,12 +100,6 @@ export default async function DashboardPage() {
   const wibMonthOf = (iso: string) => wibDay(iso).slice(0, 7);
   const wibHour = (iso: string) => wib(iso).getUTCHours();
   const todayWib = wibDay(new Date().toISOString());
-  const moduleTrendMonths: string[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(`${todayWib.slice(0, 7)}-01T00:00:00Z`);
-    d.setUTCMonth(d.getUTCMonth() - i);
-    moduleTrendMonths.push(d.toISOString().slice(0, 7));
-  }
   const totalClaims=claims.length,brandingLoadError=false;
   const eff = (b: Bk) => effectiveStatus(b.status, b.end_date);
   // "Booking Aktif" kanonik (Irisan 1): status efektif bukan SELESAI dan
@@ -134,8 +130,6 @@ export default async function DashboardPage() {
   const bookingTrend = perMonth(bookings);
   const claimTrend = perMonth(claims);
   const trendLabels = monthKeys.map((k) => MONTH_SHORT[Number(k.slice(5, 7)) - 1]);
-  const moduleTrendLabels = moduleTrendMonths.map((k) => MONTH_SHORT[Number(k.slice(5, 7)) - 1]);
-  const moduleBookingTrend=bookingTrend,moduleClaimTrend=claimTrend,moduleSpmTrend=monthKeys.map(k=>data.spm.find(s=>s.month===k)?.count??0);
   // Tren klaim selesai per bulan pengajuan (klaim dibuat bulan itu yang
   // kini berstatus Disetujui/Selesai) — untuk kartu "Arus Klaim".
   const claimSelesaiTrend = monthKeys.map(
@@ -345,8 +339,8 @@ export default async function DashboardPage() {
     return (letters.slice(0, 2) || "—").toUpperCase();
   };
 
-  const row3Count = (hasBranding ? 1 : 0) + 1 + (hasClaim ? 1 : 0);
-  const row4Count = (hasClaim ? 1 : 0) + (hasBranding ? 1 : 0) + (hasClaim ? 1 : 0);
+  const row3Count = (hasBranding ? 1 : 0) + 1;
+  const row4Count = (hasClaim ? 3 : 0) + (hasBranding ? 1 : 0);
 
   return (
     <StaffShell><div className="dash-v2 velora">
@@ -483,19 +477,18 @@ export default async function DashboardPage() {
             </section>
           </div>
 
-          <div className="velora-grid">
-            <DashCard span={12} title="Tren Aktivitas Modul" sub="Jumlah data dibuat per bulan, 6 bulan terakhir">
-              <ModuleTrendChart
-                labels={moduleTrendLabels}
-                series={[
-                  { name: "Branding", color: "#177245", values: moduleBookingTrend },
-                  { name: "Klaim Subsidi", color: "#d97706", values: moduleClaimTrend },
-                  { name: "Denda SPM", color: "#dc2626", values: moduleSpmTrend },
-                ]}
-              />
-            </DashCard>
-          </div>
+        </>
+      )}
 
+      <OperationsCalendar analytics={process.env.UMAMI_ENDPOINT && process.env.UMAMI_WEBSITE_ID
+        ? {endpoint:process.env.UMAMI_ENDPOINT,website:process.env.UMAMI_WEBSITE_ID} : null} today={today} categories={[
+        ...(has("branding.booking.view")?["Branding"]:[]), ...(hasSpm?["SPM","Denda SPM"]:[]),
+        ...(hasClaim?["Klaim subsidi"]:[]), ...(has("branding.documents.view")?["Nota Dinas"]:[]),
+        ...(has("branding.reports.view")?["Klaim branding"]:[])
+      ]}/>
+
+      {(hasBranding || hasClaim || hasSpm) && (
+        <>
           <div className="velora-grid">
             {hasBranding && (
               <DashCard span={spanFor(row3Count)} title="Pipeline Branding" sub="Booking per tahap beserta nilai kontraknya (snapshot, termasuk PPN)">
@@ -530,8 +523,11 @@ export default async function DashboardPage() {
                 </div>
               )}
             </DashCard>
+          </div>
+
+          <div className="velora-grid">
             {hasClaim && (
-              <DashCard span={spanFor(row3Count)} title="Arus Klaim" sub="Diajukan vs selesai per bulan pengajuan, 6 bulan terakhir">
+              <DashCard span={spanFor(row4Count)} title="Arus Klaim" sub="Diajukan vs selesai per bulan pengajuan, 6 bulan terakhir">
                 <BarChart
                   labels={trendLabels}
                   series={[
@@ -541,9 +537,6 @@ export default async function DashboardPage() {
                 />
               </DashCard>
             )}
-          </div>
-
-          <div className="velora-grid">
             {hasClaim && (
               <DashCard span={spanFor(row4Count)} title="Status Klaim" sub="Seluruh pengajuan tercatat (hitungan exact)">
                 <Donut data={claimDonut} centerValue={String(totalClaims)} centerLabel="klaim" />
@@ -582,3 +575,5 @@ export default async function DashboardPage() {
     </StaffShell>
   );
 }
+
+export default withRequestFeedback(DashboardPage);

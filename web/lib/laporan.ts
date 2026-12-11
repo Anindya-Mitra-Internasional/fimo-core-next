@@ -8,6 +8,8 @@ export function monthLabel(key: string): string {
 }
 
 export interface MonthGroupBreakdown {
+  key:string; reference:string; ordinal:number|null; due:string|null; principal:string;
+  reportId:string|null; outdoorPenalty:string|null; indoorPenalty:string|null; appPenalty:string|null;
   brand: string;
   company: string | null;
   buses: number;

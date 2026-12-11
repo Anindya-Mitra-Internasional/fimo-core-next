@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import type { ClaimRow } from "@/lib/claim-server";
 import Link from "next/link";
 
@@ -6,7 +7,7 @@ import { formatRupiah } from "@/lib/branding";
 import { MONTH_NAMES } from "@/lib/claim";
 import { ClaimStatusBadge } from "@/components/datatable/StatusBadge";
 
-export default async function ClaimVerifyPage() {
+async function ClaimVerifyPage() {
   await requireContext("claim.claim.verify");
   const {claims}=await claimRead<{claims:ClaimRow[]}>('claims?scope=verify');
   return (
@@ -35,3 +36,5 @@ export default async function ClaimVerifyPage() {
     </div>
   );
 }
+
+export default withRequestFeedback(ClaimVerifyPage);

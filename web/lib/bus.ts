@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { redirect, forbidden } from 'next/navigation';
+import {RequestError,failureMessage,responseFailure} from './request-error';
 
 export interface Bus {
   id:string; no_polisi:string; fleet_no:string|null; hull_no:string|null;
@@ -11,7 +11,7 @@ export interface Staff { id:string; username:string; display_name:string; role:s
 
 export async function apiRequest(path='',init:RequestInit={}) {
   const token=(await cookies()).get('fimo_session')?.value;
-  if (!token) redirect('/login');
+  if (!token) throw new RequestError(401,failureMessage(401));
   const response=await fetch((process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001')+'/api'+path,{
     ...init, cache:'no-store', headers:{
       cookie:'fimo_session='+encodeURIComponent(token),
@@ -19,9 +19,10 @@ export async function apiRequest(path='',init:RequestInit={}) {
       ...(init.body instanceof FormData?{}:{'content-type':'application/json'}),
     },
   });
-  if (response.status===401) redirect('/login');
-  if (response.status===428) redirect('/change-password?forced=1');
-  if (response.status===403) forbidden();
+  if (!response.ok) {
+    const error=await responseFailure(response);
+    throw new RequestError(error.status,error.message);
+  }
   return response;
 }
 export function busRequest(path='',init:RequestInit={}) { return apiRequest('/buses'+path,init); }

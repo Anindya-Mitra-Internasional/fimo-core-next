@@ -1790,3 +1790,39 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
    di sini hanya transisi kembalinya. */
 .dash-v2.velora .dash-card { transition: transform 0.18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .dash-v2.velora .dash-card { transition: none; } }
+
+/* Rekap bus: keep each vehicle and its placement columns on the same row. */
+.fleet-heading,.fleet-pagination,.fleet-legend,.fleet-pagination div {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fleet-heading,.fleet-pagination {justify-content:space-between;padding:16px}
+.fleet-heading h2 {margin:0 0 4px;font-size:1.25rem}
+.fleet-legend,.fleet-note {margin:12px 16px}
+.fleet-scroll {overflow-x:auto}
+.fleet-matrix {border-collapse:collapse;width:100%;min-width:1200px}
+.fleet-matrix th,.fleet-matrix td {border:1px solid var(--border);padding:9px;text-align:center;white-space:normal}
+.fleet-matrix thead th {background:var(--surface-2);color:var(--text)}
+.fleet-matrix th[scope=colgroup] {color:var(--primary);font-size:1rem}
+.fleet-stack {display:grid;justify-items:center;gap:5px}
+.fleet-entry {border:0;cursor:pointer;font-family:inherit;white-space:normal;overflow-wrap:anywhere}
+.fleet-entry:hover {text-decoration:underline}
+.fleet-booked {background:#dcecff;color:#164d89}
+[data-theme="dark"] .fleet-booked {background:#143154;color:#acd4ff}
+.fleet-dialog {background:var(--surface-solid);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:24px;width:min(410px,90vw)}
+.fleet-dialog::backdrop {background:rgb(0 0 0/.48)}
+.fleet-dialog dl div {margin:12px 0}
+.fleet-dialog dt,.fleet-dialog small {color:var(--muted)}
+.fleet-dialog dd {margin:3px 0;font-weight:600;overflow-wrap:anywhere}
+.reported-income-chart {display:grid;gap:10px;max-height:22rem;overflow:auto}
+.reported-income-bar {display:grid;grid-template-columns:minmax(6rem,9rem) minmax(2rem,1fr) auto;align-items:center;gap:10px;font-size:.85rem}
+.reported-income-bar div {background:var(--surface-2);border-radius:6px}
+.reported-income-bar i {display:block;background:var(--primary);border-radius:6px;height:12px}
+
+.operations-calendar { padding: 1rem; margin-block: 1rem; --fc-border-color:var(--border); --fc-page-bg-color:var(--card); --fc-today-bg-color:rgba(56,153,106,.10); }
+.operations-calendar-grid { display:grid; grid-template-columns:minmax(0,3fr) minmax(180px,1fr); gap:1rem; margin-top:.75rem; }
+.operations-calendar aside { max-height:480px; overflow:auto; padding-inline:.75rem; border-inline-start:1px solid var(--border); }
+.operations-calendar .fc-toolbar { flex-wrap:wrap; gap:.5rem; }
+.operations-calendar .fc-toolbar-title { font-size:1.1rem; }
+.operations-calendar .fc-button { font-size:.8rem; }
+@media(max-width:700px){.operations-calendar-grid{grid-template-columns:minmax(0,1fr)}.operations-calendar aside{border:0;padding:0}}
+
+.request-feedback { width: min(480px, calc(100vw - 32px)); margin: auto; border: 1px solid var(--border); color: var(--text); background: var(--surface); }
+.request-feedback::backdrop { background: rgb(0 0 0 / 45%); }

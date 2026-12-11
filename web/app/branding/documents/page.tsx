@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import { ClipboardList, ScrollText } from "lucide-react";
 import {apiRequest,staffContext} from "@/lib/bus";
 import ConfirmDelete from "@/components/ConfirmDelete";
@@ -31,7 +33,7 @@ const ERR: Record<string, string> = {
   "gagal-hapus": "Gagal menghapus.",
 };
 
-export default async function DocumentsPage({
+async function DocumentsPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string; msg?: string }>;
@@ -129,7 +131,7 @@ export default async function DocumentsPage({
           <ScrollText size={18} /> Nota Dinas ke Legal
         </h3>
         {canManage && (
-          <form action={createNota} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 14 }}>
+          <ActionForm action={createNota} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 14 }}>
             <div>
               <label htmlFor="n_booking">Booking terkait</label>
               <select id="n_booking" name="booking_id">
@@ -191,7 +193,7 @@ export default async function DocumentsPage({
             <div style={{ alignSelf: "end" }}>
               <button className="btn primary" type="submit">Buat Nota Dinas</button>
             </div>
-          </form>
+          </ActionForm>
         )}
         <div style={{ overflowX: "auto" }}>
           <table className="dt-table">
@@ -223,7 +225,7 @@ export default async function DocumentsPage({
                     <td>
                       {n.status !== "FINAL" ? (
                         <div style={{ display: "flex", gap: 6 }}>
-                          <details><summary>Edit</summary><form action={mutateNota.bind(null,n.id,"edit")}><label>Perihal<input name="perihal" defaultValue={n.body?.perihal??""}/></label><label>Catatan<input name="catatan" defaultValue={n.body?.catatan??""}/></label><button className="btn small">Simpan</button></form></details>
+                          <details><summary>Edit</summary><ActionForm action={mutateNota.bind(null,n.id,"edit")}><label>Perihal<input name="perihal" defaultValue={n.body?.perihal??""}/></label><label>Catatan<input name="catatan" defaultValue={n.body?.catatan??""}/></label><button className="btn small">Simpan</button></ActionForm></details>
                           <NotaSignModal
                             notaId={n.id}
                             number={n.number}
@@ -234,14 +236,14 @@ export default async function DocumentsPage({
                             signedAt={(n as { signed_at?: string | null }).signed_at ?? null}
                             mySignature={mySignature}
                           />
-                          <form action={mutateNota.bind(null,n.id,"final")}>
+                          <ActionForm action={mutateNota.bind(null,n.id,"final")}>
 
                             <button className="btn small" type="submit">Finalkan</button>
-                          </form>
+                          </ActionForm>
                           <ConfirmDelete action={mutateNota.bind(null,n.id,"delete")} message={`Nota Dinas ${n.number} (draf) akan dihapus permanen.`} />
                         </div>
                       ) : (
-                        <div><span className="muted small-text">Terkunci</span><form action={mutateNota.bind(null,n.id,"replace")}><button className="btn ghost small">Buat surat pengganti</button></form></div>
+                        <div><span className="muted small-text">Terkunci</span><ActionForm action={mutateNota.bind(null,n.id,"replace")}><button className="btn ghost small">Buat surat pengganti</button></ActionForm></div>
                       )}
                     </td>
                   )}
@@ -260,11 +262,11 @@ export default async function DocumentsPage({
         mengunggah dokumen administrasi klien (PKS, Invoice, Bukti Transfer, Kwitansi, Faktur Pajak).
       </p>
       {canManage && (
-        <form action={record} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+        <ActionForm action={record} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
           <input name="brand_name" placeholder="Nama brand" required style={{ maxWidth: 220 }} />
           <input name="company_name" placeholder="Nama PT" style={{ maxWidth: 220 }} />
           <button className="btn" type="submit">Buat record</button>
-        </form>
+        </ActionForm>
       )}
       <div style={{ marginBottom: 16 }}>
         <BrandingDocumentsTable groups={docGroups} canManage={canManage} />
@@ -273,7 +275,7 @@ export default async function DocumentsPage({
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Foto Branding Bus</h3>
         {canManage && (
-          <form action={photo} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+          <ActionForm action={photo} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
             <select name="bus_id" required style={{ maxWidth: 220 }}>
               <option value="">— pilih bus —</option>
               {(buses ?? []).map((b) => (
@@ -282,7 +284,7 @@ export default async function DocumentsPage({
             </select>
             <input type="file" name="file" accept="image/jpeg,image/png" required style={{ maxWidth: 260 }} />
             <button className="btn" type="submit">Unggah foto</button>
-          </form>
+          </ActionForm>
         )}
         {(photos ?? []).length === 0 ? (
           <p className="muted">Belum ada foto.</p>
@@ -302,3 +304,5 @@ export default async function DocumentsPage({
     </>
   );
 }
+
+export default withRequestFeedback(DocumentsPage);

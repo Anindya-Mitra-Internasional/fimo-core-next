@@ -104,7 +104,8 @@ export class ClaimsController{
         }else if(action==='import_branding'){
           editable(c.status);
           const count=await tx.execute(sql`INSERT INTO claim_revenues(claim_id,revenue_code,revenue_name,category,nominal,source_key)
-            SELECT ${id},'BR-'||group_id::text,'Pendapatan Branding '||group_id::text,'BRANDING',amount,group_id::text||'::'||to_char(revenue_month,'YYYY-MM')
+            SELECT ${id},'BR-'||coalesce(installment_id,group_id)::text,'Pendapatan Branding '||group_id::text,'BRANDING',amount,
+              group_id::text||'::'||coalesce(installment_id::text,to_char(revenue_month,'YYYY-MM'))
             FROM claim_branding_sources WHERE revenue_month=make_date(${c.period_year},${c.period_month},1)
             ON CONFLICT(source_key) DO NOTHING RETURNING source_key`);
           await auditClaim(tx,id,actor.id,'claim.branding',count.rows);

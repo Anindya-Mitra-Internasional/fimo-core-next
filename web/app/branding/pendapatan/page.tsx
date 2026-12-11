@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import {apiRequest} from "@/lib/bus";
 import { MonthRecapTable } from "@/components/laporan/MonthRecapTable";
@@ -10,10 +11,10 @@ import { todayJakarta, type MonthRecapRow } from "@/lib/laporan";
  * route PDF Alokasi DIHAPUS 28 Nov 2026 (perintah owner).
  * Laporan kedua grup ini adalah Rekap Bus Branding (/branding/rekap-bus).
  */
-export default async function RekapPendapatanPage({
+async function RekapPendapatanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ myear?: string }>;
+  searchParams: Promise<{ myear?: string; month?: string }>;
 }) {
   const sp = await searchParams;
   const response=await apiRequest('/branding/recap/months');
@@ -33,7 +34,7 @@ export default async function RekapPendapatanPage({
         <div>
           <h3 style={{ margin: 0 }}>Rekap Pendapatan per Bulan</h3>
           <p className="muted small-text" style={{ margin: "4px 0 6px" }}>
-            Pendapatan branding per bulan kalender (sebelum PPN, setelah penyesuaian nego).
+            Termin mengikuti bulan jatuh tempo sampai laporan disimpan, lalu masuk ke bulan laporan bersama dendanya. Referensi lama tanpa jadwal memakai alokasi bulanan.
             Klik panah di kiri bulan untuk rincian per branding pada bulan tersebut.
           </p>
         </div>
@@ -46,7 +47,8 @@ export default async function RekapPendapatanPage({
           <a className="btn primary small" href={`/api/branding/recap/months/export?year=${myear}`} download>Export PDF</a>
         </div>
       </div>
-      <MonthRecapTable rows={months} grandTotal={grandTotal} totalLabel={`Total tahun ${myear}`} />
+      <MonthRecapTable key={sp.month ?? myear} initialMonth={sp.month} rows={months} grandTotal={grandTotal} totalLabel={`Total tahun ${myear}`} />
     </div>
   );
 }
+export default withRequestFeedback(RekapPendapatanPage);

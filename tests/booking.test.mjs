@@ -435,3 +435,83 @@ describe('Notifications and live recaps',()=>{
     assert.equal((await rows('SELECT count(*)::int n FROM expiration_letters WHERE group_id=$1',[soon.id]))[0].n,1);
   });
 });
+
+it('reserves individual indoor and outdoor slots, including overlapping end dates',async()=>{
+    const [bus]=await rows("INSERT INTO buses(no_polisi) VALUES('SYN SLOTS') RETURNING id");
+    const first=await newGroup(1100,1130), next=await newGroup(1130,1160);
+    const reserve=(group,code)=>pg.query(`INSERT INTO booking_details(group_id,bus_id,placement,created_by,updated_by)
+      VALUES($1,$2,$3,$4,$4)`,[group.id,bus.id,code,actor]);
+    await reserve(first,'LEFT_BODY');
+    await reserve(next,'RIGHT_BODY');
+    await reserve(first,'HANDGRIP');
+    await reserve(next,'SEAT_COVER');
+    for(const slot of ['FULL_BODY','SIDE_BODY','LEFT_BODY','HANDGRIP'])
+      await assert.rejects(reserve(next,slot),{code:'23P01'});
+    await reserve(next,'BACK_BODY');
+  });
+
+it('stores one PKS schedule per reference and moves only the finalized installment',async()=>{
+  const [bus]=await rows("INSERT INTO buses(no_polisi) VALUES('SYN PKS') RETURNING id");
+  const body={brand_name:'SYN Termin',start_date:'2041-01-01',end_date:'2041-02-28',
+    members:['LEFT_BODY','HANDGRIP'].map(placement=>({bus_id:bus.id,placement})),
+    plan:{values:['20000000','10000000'],installments:[
+      {due:'2041-01-31',principal:'12000000'},{due:'2041-02-28',principal:'18000000'}]}};
+  const invalid=structuredClone(body);
+  invalid.plan.installments[1].principal='17999999';
+  assert.equal((await write('booking_manager','','POST',invalid)).status,400);
+  assert.deepEqual(await rows("SELECT FROM booking_groups WHERE brand_name='SYN Termin'"),[]);
+  const res=await write('booking_manager','','POST',body);
+  const group=await res.json();assert.equal(res.status,201,JSON.stringify(group));
+  const [p]=await rows('SELECT outdoor::text,indoor::text FROM branding_payment_plans WHERE group_id=$1',[group.group_id]);
+  assert.deepEqual(p,{outdoor:'20000000',indoor:'10000000'});
+  const terms=await rows('SELECT key,installment_id,amount::text FROM income_candidates WHERE id=$1 ORDER BY ordinal',[group.group_id]);
+  assert.deepEqual(terms.map(t=>t.amount),['12000000','18000000']);
+  async function penalties(dates){
+    return rows('SELECT * FROM installment_penalties($1::jsonb) ORDER BY settled',[JSON.stringify(dates)]);
+  }
+  const [jan]=await penalties({[terms[0].key]:'2041-02-03'});
+  assert.deepEqual([jan.days,jan.outdoor_penalty,jan.indoor_penalty],[3,'600000','150000']);
+  const [early]=await penalties({[terms[0].key]:'2041-01-20'});
+  assert.equal(early.days,0);
+  const overlap=await penalties({[terms[0].key]:'2041-03-03',[terms[1].key]:'2041-03-05'});
+  assert.deepEqual(overlap.map(t=>t.days),[31,2]);
+  const [report]=await rows(`WITH f AS (INSERT INTO file_objects(object_key,checksum,size,mime,file_name,created_by)
+    VALUES('synthetic-pks',repeat('a',64),1,'application/pdf','synthetic.pdf',$1) RETURNING id)
+    INSERT INTO income_reports(report_month,title,total,object_id,created_by)
+    SELECT '2041-02-01','SYN report',12000000,id,$1 FROM f RETURNING id`,[actor]);
+  await pg.query(`INSERT INTO income_items(report_id,group_id,installment_id,revenue_month,amount,snapshot)
+    VALUES($1,$2,$3,'2041-01-01',19750000,'{"settled":"2041-03-03","principal":"12000000","outdoorPenalty":"6200000","indoorPenalty":"1550000"}')`,[report.id,group.group_id,terms[0].installment_id]);
+  const [remaining]=await penalties({[terms[1].key]:'2041-03-05'});
+  assert.deepEqual([remaining.days,remaining.outdoor_penalty,remaining.indoor_penalty],[2,'400000','100000']);
+  const entries=await rows(`SELECT m.key,g FROM monthly_recap m CROSS JOIN jsonb_array_elements(m.groups) g WHERE g->>'brand'='SYN Termin' ORDER BY g->>'ordinal'`);
+  assert.deepEqual(entries.map(e=>[e.key,e.g.reportId]),[['2041-02',report.id],['2041-02',null]]);
+});
+
+it('books digital areas by period independently of buses and snapshots the App amounts',async()=>{
+  const book=(brand,pkg='HOME_SLIDE',members=[],start='2043-01-01',end='2043-01-31')=>write('booking_manager','','POST',{
+    brand_name:brand,start_date:start,end_date:end,members,
+    apps:[{package:pkg,months:1,gross:pkg==='POPUP'?null:pkg==='HOME_SLIDE'?1300000:2200000,value:'1000000'}],
+    plan:{values:members.map(()=>'3000000'),installments:[{due:'2043-01-31',principal:members.length?'4000000':'1000000'}]}
+  });
+  const races=await Promise.all([book('Digital A'),book('Digital race')]);
+  assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
+  const first=await races.find(r=>r.status===201).json();
+  const mixed=await book('Campuran Pop Up','POPUP',[{bus_id:firstBus,placement:'HANDGRIP'}]);
+  assert.equal(mixed.status,201);
+  const m=await mixed.json();
+  for(const [group,buses,principal,indoor] of [[first,0,1000000,0],[m,1,4000000,3000000]]){
+    const [term]=await rows('SELECT key,buses,amount FROM income_candidates WHERE id=$1',[group.group_id]);
+    assert.equal(term.buses,buses);
+    assert.equal(Number(term.amount),principal);
+    const [fee]=await rows('SELECT * FROM branding_claim_penalties($1::jsonb)',[JSON.stringify({[term.key]:'2043-02-03'})]);
+    assert.equal(Number(fee.app_penalty),30000);
+    assert.equal(Number(fee.indoor_penalty),indoor*.005*3);
+  }
+  assert.equal((await book('Digital C','HOME_POPUP')).status,409);
+  const changed=await write('booking_manager','/'+first.group_id+'/group-status','POST',{status:'SELESAI'});
+  assert.equal(changed.status,201);
+  assert.equal((await book('Digital bebas','HOME_SLIDE')).status,201);
+  assert.equal((await book('Batas beririsan','HOME_SLIDE',[],'2043-01-31','2043-02-27')).status,409);
+  assert.equal((await book('Bulan berikut','HOME_POPUP',[],'2043-02-01','2043-02-28')).status,201);
+  assert.equal((await book('Pop Up bentrok','POPUP',[],'2043-02-01','2043-02-28')).status,409);
+});

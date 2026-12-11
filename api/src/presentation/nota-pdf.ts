@@ -1,6 +1,17 @@
 import {newNotaDoc,toBytes,type Seg} from './stationery';
 import {trayekName,ROUTE_DETAILS} from './nota-trayek';
-const PLACEMENTS={FULL_BODY:"Full Body",SIDE_BODY:"Side Body",BACK_BODY:"Back Body"};
+const PLACEMENTS={
+  "FULL_BODY": "Full Body",
+  "SIDE_BODY": "Side Body",
+  "LEFT_BODY": "Left Body",
+  "RIGHT_BODY": "Right Body",
+  "BACK_BODY": "Back Body",
+  "HANDGRIP": "Handgrip",
+  "SEAT_COVER": "Cover Kursi",
+  "ACRYLIC_CENTER": "Akrilik Tengah",
+  "ACRYLIC_DRIVER": "Akrilik Belakang Pengemudi",
+  "CEILING_PANEL": "Ceiling Panel"
+};
 const formatRupiah=(n:string|undefined)=>n==null?"-":"Rp "+(new Intl.NumberFormat("id-ID",{maximumFractionDigits:0}).format as unknown as (s:string)=>string)(n);
 // Komposisi Nota Dinas versi contoh resmi (PDF owner 9 Nov 2026 — "Nota Dinas -
 // Legal PKS CV Winayasa"): judul + meta, paragraf pembuka berpenekanan

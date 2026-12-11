@@ -1,7 +1,11 @@
 "use client";
+import {canNavigate} from "@/lib/feedback-router";
+import {clientFetch} from '@/lib/client-request';
+import ActionForm from '@/components/ActionForm';
+
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import {useFeedbackRouter as useRouter} from "@/lib/feedback-router";
 
 interface Hit {
   title: string;
@@ -53,7 +57,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
     setLoading(true);
     timer.current = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/${global?'search':'buses'}?q=${encodeURIComponent(needle)}`, { signal: request.signal });
+        const res = await clientFetch(`/api/${global?'search':'buses'}?q=${encodeURIComponent(needle)}`, { signal: request.signal });
         const json = await res.json();
         if (!res.ok) throw new Error("Pencarian gagal");
         if (request.signal.aborted) return;
@@ -70,7 +74,8 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
     }, 250);
   };
 
-  const go = (href: string) => {
+  const go = async (href: string) => {
+    if(!(await canNavigate(href)))return;
     if (timer.current) clearTimeout(timer.current);
     pending.current?.abort();
     setOpen(false);
@@ -82,7 +87,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
 
   return (
     <div className="global-search" ref={boxRef}>
-      <form
+      <ActionForm
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -103,7 +108,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
           aria-label="Pencarian global"
           autoComplete="off"
         />
-      </form>
+      </ActionForm>
       {open && q.trim().length >= 2 && (
         <div className="gs-dropdown">
           {loading && <div className="gs-empty">Mencari…</div>}

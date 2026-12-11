@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import { Bus } from "lucide-react";
 import { busRequest, staffContext, type Bus as BusRecord } from "@/lib/bus";
 import { createBus, deleteBus, editBus } from "./actions";
@@ -28,7 +30,7 @@ const SORTABLE: Record<string, string> = {
 
 type BusRow = BusRecord & { __no: number };
 
-export default async function BusesPage({
+async function BusesPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string; sort?: string; dir?: string; q?: string; page?: string; per?: string }>;
@@ -82,7 +84,7 @@ export default async function BusesPage({
       render: (b) => (
         <details className="aksi">
           <summary className="btn ghost small">Edit / Hapus</summary>
-          <form action={editBus.bind(null, b.id)} style={{ marginTop: 8, minWidth: 260 }}>
+          <ActionForm action={editBus.bind(null, b.id)} style={{ marginTop: 8, minWidth: 260 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <input name="fleet_no" defaultValue={b.fleet_no ?? ""} placeholder="Nomor armada" aria-label="Nomor armada" />
               <input name="hull_no" defaultValue={b.hull_no ?? ""} placeholder="Nomor lambung" aria-label="Nomor lambung" />
@@ -99,7 +101,7 @@ export default async function BusesPage({
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               <button className="btn small" type="submit">Simpan</button>
             </div>
-          </form>
+          </ActionForm>
           <div style={{ marginTop: 6 }}>
             <ConfirmDelete action={deleteBus.bind(null, b.id)} label="Hapus bus" message={`Bus ${b.no_polisi} akan dihapus dari master. Bus yang masih memiliki booking tidak dapat dihapus.`} />
           </div>
@@ -118,7 +120,7 @@ export default async function BusesPage({
           <h3 className="section-title" style={{ marginTop: 0 }}>
             <Bus size={18} /> Tambah bus
           </h3>
-          <form action={createBus}>
+          <ActionForm action={createBus}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
               <div><label htmlFor="no_polisi">No. polisi *</label><input id="no_polisi" name="no_polisi" required placeholder="AB 7001 AA" /></div>
               <div><label htmlFor="bus_type">Tipe bus</label><input id="bus_type" name="bus_type" placeholder="Bus Besar" /></div>
@@ -127,7 +129,7 @@ export default async function BusesPage({
               <div><label htmlFor="body_maker">Karoseri</label><input id="body_maker" name="body_maker" /></div>
             </div>
             <div style={{ marginTop: 12 }}><button className="btn primary" type="submit">Tambah bus</button></div>
-          </form>
+          </ActionForm>
         </div>
       )}
 
@@ -157,3 +159,5 @@ export default async function BusesPage({
     </>
   );
 }
+
+export default withRequestFeedback(BusesPage);

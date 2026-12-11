@@ -1,12 +1,15 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
-import { Plus } from "lucide-react";
+
 import { apiRequest,staffContext } from "@/lib/bus";
-import { createBooking } from "./actions";
+import {appLabels,type AppMedia} from "@/lib/app-branding";
+import { groupStatus,createBooking } from "./actions";
 
 import { BOOKING_STATUSES, effectiveStatus } from "@/lib/branding";
 import { todayJakarta } from "@/lib/branding";
-import BusPicker from "@/components/BusPicker";
-import CollapsibleSection from "@/components/CollapsibleSection";
+import BookingDialog from "./BookingDialog";
+
 import BrandingTransactionTable, { type BrandingBusOption, type BrandingTransactionRow } from "@/components/dashboard/BrandingTransactionTable";
 
 const OK: Record<string, string> = {
@@ -21,7 +24,7 @@ const ERR: Record<string, string> = {
   izin: "Anda tidak memiliki izin untuk aksi ini.",
   wajib: "Field wajib belum lengkap.",
   bus: "Bus tidak ditemukan.",
-  konflik: "Konflik: bus sudah memiliki booking aktif pada rentang tanggal tersebut.",
+  konflik: "Booking tidak dapat disimpan.",
   gagal: "Operasi gagal.",
   "gagal-hapus": "Gagal menghapus (mungkin masih dirujuk data lain).",
   "history-hanya-lihat": "Transaksi selesai di History hanya dapat dilihat dan tidak bisa diubah.",
@@ -29,7 +32,7 @@ const ERR: Record<string, string> = {
   "status-tidak-valid": "Status yang dipilih tidak valid.",
 };
 
-export default async function BookingsPage({
+async function BookingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string; msg?: string; warn?: string; status?: string; q?: string; lambung?: string; ref?: string; baru?: string; start?: string; end?: string; ending?: string }>;
@@ -67,6 +70,14 @@ export default async function BookingsPage({
       .join("&");
     return qs ? `/branding/bookings?${qs}` : "/branding/bookings";
   };
+  const appResponse=await apiRequest('/bookings/app-media');
+  if(!appResponse.ok)throw Error("Gagal membaca booking aplikasi.");
+  const media:AppMedia=await appResponse.json();
+  const apps=media.bookings.filter(b=>(!sp.ref||b.reference_no===sp.ref)&&(!sp.status||b.status===sp.status)&&
+    (!sp.q||[b.reference_no,b.brand_name,b.company_name,appLabels[b.package]].join(" ").toLowerCase().includes(sp.q.toLowerCase()))&&
+    (!hasPeriod||(b.status!=="SELESAI"&&b.start<=periodEnd!&&b.end>=periodStart!))&&
+    (sp.ref||sp.q||sp.status||b.status!=="SELESAI")&&
+    (endingDays===null||(b.status!=="SELESAI"&&(Date.parse(b.end)-Date.parse(todayJakarta()))/86400000<=endingDays))&&!sp.lambung);
   const bookingResponse=await apiRequest('/bookings');
   if(!bookingResponse.ok) throw new Error("Gagal membaca booking.");
   let rows=await bookingResponse.json() as BrandingTransactionRow[];
@@ -163,58 +174,8 @@ export default async function BookingsPage({
       </p>
 
       {canManage && (
-        <CollapsibleSection
-          title={<><Plus size={18} /> Transaksi branding baru</>}
-          defaultOpen={Boolean(sp.error) || sp.baru === "1"}
-          variant="cta"
-        >
-          <form action={createBooking}>
-            <div style={{ marginBottom: 12 }}>
-              <label>Pilih bus dan atur penempatan setiap bus (Nomor Referensi mengikuti company, brand, dan periode)</label>
-              <BusPicker buses={buses ?? []} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
-              <div>
-                <label htmlFor="brand_name">Nama brand</label>
-                <input id="brand_name" name="brand_name" required />
-              </div>
-              <div>
-                <label htmlFor="company_name">Nama PT</label>
-                <input id="company_name" name="company_name" />
-              </div>
-              <div>
-                <label htmlFor="booking_date">Tanggal booking</label>
-                <input id="booking_date" name="booking_date" type="date" />
-              </div>
-              <div>
-                <label htmlFor="start_date">Tanggal mulai</label>
-                <input id="start_date" name="start_date" type="date" required />
-              </div>
-              <div>
-                <label htmlFor="end_date">Tanggal selesai</label>
-                <input id="end_date" name="end_date" type="date" required />
-              </div>
-              <div>
-                <label htmlFor="status">Status</label>
-                <select id="status" name="status">
-                  {BOOKING_STATUSES.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="notes">Keterangan</label>
-                <input id="notes" name="notes" />
-              </div>
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <button className="btn primary" type="submit">Simpan transaksi</button>
-              <span className="muted small-text" style={{ marginLeft: 10 }}>
-                Harga snapshot dihitung otomatis per bus dari pricelist aktif; konflik booking aktif diperiksa server untuk semua bus — satu bus berkonflik membatalkan seluruh pengajuan.
-              </span>
-            </div>
-          </form>
-        </CollapsibleSection>
+        <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} media={media} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
+
       )}
 
       {sp.ref?.trim() && (
@@ -224,7 +185,7 @@ export default async function BookingsPage({
         </div>
       )}
       <div className="card dt-wrap" style={{ marginBottom: 12 }}>
-      <form method="get" action="/branding/bookings" className="dt-toolbar">
+      <ActionForm method="get" action="/branding/bookings" className="dt-toolbar">
         <input name="q" defaultValue={sp.q ?? ""} placeholder="Cari brand, perusahaan, nopol, jalur…" style={{ flex: "1 1 260px" }} />
         <input name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
         {sp.status && <input type="hidden" name="status" value={sp.status} />}
@@ -232,7 +193,7 @@ export default async function BookingsPage({
         {endingDays !== null && <input type="hidden" name="ending" value={String(endingDays)} />}
         <button type="submit" className="btn small">Cari</button>
         {(sp.q || sp.lambung) && <Link className="btn small ghost" href={withParams({ q: undefined, lambung: undefined })}>Reset</Link>}
-      </form>
+      </ActionForm>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px" }}>
         <Link className={`btn small ${!sp.status ? "" : "ghost"}`} href={withParams({ status: undefined })}>Semua</Link>
         <Link className="btn small ghost" href="/branding/history">History</Link>
@@ -258,6 +219,13 @@ export default async function BookingsPage({
         )}
       </div>
       </div>
+      {apps.length>0&&<section className="card"><h3>Penayangan aplikasi</h3><div className="table-wrap"><table className="mtable">
+        <thead><tr><th>Referensi</th><th>Materi</th><th>Paket</th><th>Periode</th><th>Status</th></tr></thead>
+        <tbody>{apps.map(b=><tr key={b.id}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
+          <td>{appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<ActionForm action={groupStatus.bind(null,b.group_id)}>
+            <select aria-label="Status referensi" name="status" defaultValue={b.status}>{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
+            <button className="btn small">Ubah status referensi</button></ActionForm>:b.status}</td></tr>)}</tbody>
+      </table></div></section>}
       <BrandingTransactionTable rows={rows} buses={(buses ?? []) as BrandingBusOption[]} canManage={canManage} adjustments={adjustments} canOverride={ctx?.permissions.includes("branding.total.override") ?? false} canAddBus={ctx?.permissions.includes("branding.booking.add_bus") ?? false} canManageLetters={ctx?.permissions.includes("branding.documents.manage") ?? false} lastEdit={lastEdit} />
       <p className="muted small-text" style={{ marginTop: 10 }}>
         Setiap Nomor Referensi menampilkan seluruh bus anggotanya. Status Selesai dihitung otomatis dari tanggal akhir dalam zona waktu Asia/Jakarta.
@@ -265,3 +233,4 @@ export default async function BookingsPage({
     </>
   );
 }
+export default withRequestFeedback(BookingsPage);
