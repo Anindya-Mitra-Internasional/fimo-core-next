@@ -1,3 +1,4 @@
+import ActionForm from '@/components/ActionForm';
 import { Eye, EyeOff, Lock, LogIn, User } from "lucide-react";
 import LoginMascots from "@/components/LoginMascots";
 import AppFooter from "@/components/AppFooter";
@@ -34,7 +35,7 @@ export default async function LoginPage({
           </div>
           <p className="auth-sub">Masuk dengan akun Anda.</p>
           {error && <div className="alert error">{ERRORS[error] ?? "Gagal masuk."}</div>}
-          <form method="post" action="/api/auth/login">
+          <ActionForm method="post" action="/api/auth/login">
             <div className="field">
               <label htmlFor="username">Username</label>
               <div className="input-icon">
@@ -72,7 +73,7 @@ export default async function LoginPage({
             >
               <LogIn size={16} /> Masuk
             </button>
-          </form>
+          </ActionForm>
           <p className="auth-foot">Lupa password? Hubungi Admin.</p>
         </div>
         <AppFooter />

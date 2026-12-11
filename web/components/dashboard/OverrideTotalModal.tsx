@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -53,7 +54,7 @@ export default function OverrideTotalModal({
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    fetch(`/api/bookings/${encodeURIComponent(groupKey)}/adjustments`)
+    clientFetch(`/api/bookings/${encodeURIComponent(groupKey)}/adjustments`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((j) => setHistory(j.items ?? []))
       .catch(() => setHistory([]));
@@ -64,7 +65,7 @@ export default function OverrideTotalModal({
   useEffect(()=>{
     if(!/^\d{1,18}$/.test(parsed)) return;
     const controller=new AbortController();
-    fetch(`/api/bookings/${groupKey}/adjustments/preview?total=${encodeURIComponent(parsed)}`,{signal:controller.signal})
+    clientFetch(`/api/bookings/${groupKey}/adjustments/preview?total=${encodeURIComponent(parsed)}`,{signal:controller.signal})
       .then(r=>r.ok?r.json():null).then(q=>{if (!controller.signal.aborted) setQuote(q && {...q,input:parsed});})
       .catch(()=>{if(!controller.signal.aborted) setQuote(null);});
     return ()=>controller.abort();
@@ -75,7 +76,7 @@ export default function OverrideTotalModal({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/bookings/${groupKey}/adjustments`, {
+      const res = await clientFetch(`/api/bookings/${groupKey}/adjustments`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(

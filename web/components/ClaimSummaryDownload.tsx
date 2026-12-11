@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useRef } from "react";
 
@@ -23,7 +24,7 @@ export default function ClaimSummaryDownload({
     done.current = true;
     (async () => {
       try {
-        const res = await fetch(`/api/claim/claims/${claimId}/summary`);
+        const res = await clientFetch(`/api/claim/claims/${claimId}/summary`);
         if (res.ok) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);

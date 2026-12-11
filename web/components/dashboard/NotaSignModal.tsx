@@ -1,4 +1,6 @@
 "use client";
+import ActionForm from '@/components/ActionForm';
+
 
 import { mutateNota } from "@/app/branding/documents/actions";
 import { useEffect, useState } from "react";
@@ -127,7 +129,7 @@ export default function NotaSignModal({
             <div className="ov-actions">
               <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Batal</button>
               <span style={{ flex: 1 }} />
-              <form action={mutateNota.bind(null,notaId,"sign")}>
+              <ActionForm action={mutateNota.bind(null,notaId,"sign")}>
 
                 <button
                   type="submit"
@@ -143,7 +145,7 @@ export default function NotaSignModal({
                 >
                   {signedAt ? "Tanda Tangani Ulang" : "Tanda Tangani"}
                 </button>
-              </form>
+              </ActionForm>
             </div>
             <p className="muted small-text" style={{ marginBottom: 0 }}>
               Menandatangani tidak mem-finalkan nota — Finalkan tetap dilakukan terpisah sesudahnya.

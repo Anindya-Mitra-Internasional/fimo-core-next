@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import {useFeedbackRouter as useRouter} from "@/lib/feedback-router";
 import { Columns3, RotateCcw, RefreshCw, Search } from "lucide-react";
 import { tableHref } from "./types";
 

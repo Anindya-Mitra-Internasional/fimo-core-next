@@ -1,4 +1,6 @@
 "use client";
+import ActionForm from '@/components/ActionForm';
+
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
@@ -174,12 +176,12 @@ export default function BrandingTransactionTable({
               {canOverride && !history && <button className="btn ghost small" type="button" onClick={() => setOverrideKey(group.key)}>
                 {adjustments[group.key] ? "Ubah Nego" : "Override Total"}
               </button>}
-              {canManage && !history && group.transactionId && !group.hasCompletedMember && <form action={groupStatus.bind(null,group.transactionId)} className="inline-form">
+              {canManage && !history && group.transactionId && !group.hasCompletedMember && <ActionForm action={groupStatus.bind(null,group.transactionId)} className="inline-form">
                 <select name="status" aria-label={`Status referensi ${group.first.reference_no ?? ""}`} defaultValue={STATUSES.some((value) => value === group.status) ? group.status : "PROSES"}>
                   {STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
                 <button className="btn ghost small" type="submit">Terapkan ke semua bus</button>
-              </form>}
+              </ActionForm>}
             </div></td>
             <td data-label="Terakhir Diubah" className="small-text">{(() => { const e = lastEdit[group.key]; if (!e) return <span className="muted">—</span>; return <><div>{e.by ?? "—"} • {fmtWib(e.at)}</div><div className="muted small-text">{e.kind}</div></>; })()}</td>
           </tr>
@@ -213,7 +215,7 @@ export default function BrandingTransactionTable({
                   {canManage && !history && effectiveStatus(row.status, row.end_date) !== "SELESAI" && <div className="branding-reference-actions">
                     <details>
                       <summary className="small-text" style={{ cursor: "pointer" }}>Edit lengkap</summary>
-                      <form action={editBooking.bind(null,row.id)} style={{ marginTop: 8 }}>
+                      <ActionForm action={editBooking.bind(null,row.id)} style={{ marginTop: 8 }}>
                         <div className="branding-member-edit-grid">
                           <select name="bus_id" defaultValue={row.branding_buses?.id ?? ""} required>{buses.map((bus) => <option key={bus.id} value={bus.id}>{bus.no_polisi}</option>)}</select>
                           <select name="placement" defaultValue={row.placement}>{Object.entries(PLACEMENTS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
@@ -225,7 +227,7 @@ export default function BrandingTransactionTable({
                           <input name="notes" defaultValue={row.notes ?? ""} placeholder="Keterangan" />
                         </div>
                         <button className="btn small" type="submit" style={{ marginTop: 8 }}>Simpan perubahan</button>
-                      </form>
+                      </ActionForm>
                     </details>
                     <ConfirmDelete action={deleteBooking.bind(null,row.id)} fields={{ _action: "delete" }} message={`Booking ${row.brand_name} di bus ${noPolisi ?? ""} akan dihapus permanen dari daftar.`} />
                   </div>}

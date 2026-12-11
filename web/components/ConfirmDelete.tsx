@@ -1,4 +1,6 @@
 "use client";
+import ActionForm from '@/components/ActionForm';
+
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -29,7 +31,7 @@ export default function ConfirmDelete({
   ariaLabel = "Konfirmasi hapus",
   disabled = false,
 }: {
-  action: string | ((form: FormData) => Promise<void>);
+  action: string | ((form: FormData) => Promise<import("@/lib/request-error").ActionResult|void>);
   fields?: Record<string, string>;
   label?: string;
   message: string;
@@ -72,12 +74,12 @@ export default function ConfirmDelete({
             </div>
             <div className="modal-actions">
               <button type="button" className="btn secondary" onClick={() => setOpen(false)}>Batal</button>
-              <form method={typeof action === "string" ? "post" : undefined} action={action}>
+              <ActionForm method={typeof action === "string" ? "post" : undefined} action={action}>
                 {Object.entries(fields).map(([k, v]) => (
                   <input key={k} type="hidden" name={k} value={v} />
                 ))}
                 <button type="submit" className={confirmClassName}>{confirmLabel}</button>
-              </form>
+              </ActionForm>
             </div>
           </div>
         </div>,

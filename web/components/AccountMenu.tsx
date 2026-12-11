@@ -1,4 +1,6 @@
 "use client";
+import ActionForm from '@/components/ActionForm';
+
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -76,11 +78,11 @@ export default function AccountMenu({
           <Link href="/change-password" className="account-dd-item" role="menuitem">
             <KeyRound size={15} /> Ganti Password
           </Link>
-          <form method="post" action="/api/auth/logout">
+          <ActionForm method="post" action="/api/auth/logout">
             <button type="submit" className="account-dd-item danger" role="menuitem">
               <LogOut size={15} /> Keluar
             </button>
-          </form>
+          </ActionForm>
         </div>
       )}
     </div>

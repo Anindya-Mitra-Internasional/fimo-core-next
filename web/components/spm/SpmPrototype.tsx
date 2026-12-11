@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -35,9 +36,9 @@ export default function SpmPrototype() {
   useEffect(() => {
     let alive = true;
     Promise.all([
-      fetch("/api/spm/findings").then((r) => r.json()),
-      fetch("/api/spm/rates").then((r) => r.json()),
-      fetch("/api/spm/penalties").then((r) => r.json()),
+      clientFetch("/api/spm/findings").then((r) => r.json()),
+      clientFetch("/api/spm/rates").then((r) => r.json()),
+      clientFetch("/api/spm/penalties").then((r) => r.json()),
     ]).then(([f, r, p]) => {
       if (!alive) return;
       setFindings(f.findings ?? []);
@@ -57,7 +58,7 @@ export default function SpmPrototype() {
     if(operator!=="Semua operator")qs.set("operator",operator);
     if(category!=="Semua pelanggaran")qs.set("code",category);
     setTotals(null);setError("");
-    fetch("/api/spm/overview?"+qs).then(async r=>{if(!r.ok)throw Error();return r.json();})
+    clientFetch("/api/spm/overview?"+qs).then(async r=>{if(!r.ok)throw Error();return r.json();})
       .then(data=>{if(current)setTotals(data);}).catch(()=>{if(current)setError("Gagal memuat nilai denda.");});
     return ()=>{current=false;};
   },[period,month,operator,category]);

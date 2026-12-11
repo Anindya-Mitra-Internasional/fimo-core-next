@@ -1,4 +1,5 @@
 "use client";
+import {navigateWithFeedback} from "@/lib/feedback-router";
 import { useEffect,useRef } from "react";
 import { init,use } from "echarts/core";
 import { BarChart } from "echarts/charts";
@@ -17,7 +18,7 @@ export default function MonthlyRevenueChart({rows}:{rows:{key:string;revenue:str
       series:[{type:"bar",data:rows.map(r=>Number(r.revenue))}]});
     chart.on("click",params=>{
       const row=rows[params.dataIndex];
-      if(row) window.location.assign("/branding/pendapatan?myear="+row.key.slice(0,4)+"&month="+row.key);
+      if(row) navigateWithFeedback("/branding/pendapatan?myear="+row.key.slice(0,4)+"&month="+row.key);
     });
     const observer=new ResizeObserver(()=>chart.resize());
     observer.observe(container.current);

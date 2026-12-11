@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import {staffContext,apiRequest} from "@/lib/bus";
 import {todayJakarta} from "@/lib/branding";
 import type {IncomeClaimItem} from "@/lib/branding-income-claims";
@@ -8,7 +9,7 @@ import {ReportedIncome,type ReportedMonth} from "@/components/laporan/ReportedIn
 type ClaimHistoryRow = { id: string; title: string; report_month: string; pdf_file_name: string; created_at: string };
 const companyKey = (company: string) => company.trim().toLocaleLowerCase("id-ID") || "(tanpa perusahaan)";
 
-export default async function BrandingIncomeClaimPage() {
+async function BrandingIncomeClaimPage() {
   const ctx=await staffContext();
   const response=await apiRequest('/branding/income');
   if(!response.ok)throw new Error("Gagal membaca data pendapatan.");
@@ -47,3 +48,5 @@ export default async function BrandingIncomeClaimPage() {
     />
   </div>;
 }
+
+export default withRequestFeedback(BrandingIncomeClaimPage);

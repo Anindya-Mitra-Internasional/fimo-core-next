@@ -1,4 +1,5 @@
 "use client";
+import {navigateWithFeedback} from "@/lib/feedback-router";
 
 import { useState } from "react";
 
@@ -18,7 +19,7 @@ export default function BrandingPeriodFilter({ start, end, currentYear }: { star
     params.delete("year");
     params.set("start", next.start);
     params.set("end", next.end);
-    window.location.assign(`/branding?${params.toString()}`);
+    navigateWithFeedback(`/branding?${params.toString()}`);
   };
 
   const chooseYear = (year: number) => applyRange(yearRange(year));

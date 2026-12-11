@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import OperationsCalendar from "@/components/dashboard/OperationsCalendar";
 import Link from "next/link";
 import { AlertTriangle, Bell, Bus, CalendarRange, ClipboardList, FileCheck2, Gauge, Plus, Wallet } from "lucide-react";
@@ -83,7 +84,7 @@ interface KpiDef {
   href: string;
 }
 
-export default async function DashboardPage() {
+async function DashboardPage() {
   const ctx=await requireContext('platform.dashboard.view'),has=(code:string)=>ctx.permissions.includes(code);
   const result=await apiRequest('/dashboard');
   if(!result.ok)throw new Error('Gagal membaca dashboard.');
@@ -574,3 +575,5 @@ export default async function DashboardPage() {
     </StaffShell>
   );
 }
+
+export default withRequestFeedback(DashboardPage);

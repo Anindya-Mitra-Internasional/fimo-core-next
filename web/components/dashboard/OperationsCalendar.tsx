@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import {countDashboardEvent,type DashboardAnalytics} from "@/lib/dashboard-analytics";
 import FullCalendar from "@fullcalendar/react";
@@ -30,7 +31,7 @@ export default function OperationsCalendar({today, categories, analytics}:{today
     const abort = new AbortController();
     setStatus("Memuat agenda…");
     setEntries([]);
-    fetch("/api/dashboard/calendar?"+new URLSearchParams(range),{signal:abort.signal,cache:"no-store"})
+    clientFetch("/api/dashboard/calendar?"+new URLSearchParams(range),{signal:abort.signal,cache:"no-store"})
       .then(async response=>{
         if (!response.ok) throw new Error();
         const rows = await response.json();

@@ -1,4 +1,7 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
+import ActionForm from '@/components/ActionForm';
+
 import {useEffect,useRef,useState} from "react";
 import {Armchair,PanelTop,RectangleHorizontal,Grip,PanelsTopLeft,Plus} from "lucide-react";
 import {BOOKING_STATUSES,PLACEMENTS,formatRupiah,type Placement} from "@/lib/branding";
@@ -13,7 +16,7 @@ const outdoor:Placement[]=["FULL_BODY","LEFT_BODY","RIGHT_BODY","BACK_BODY"];
 type Option = {code:Placement;price:string|null;material:string|null;state:"live"|"ending"|"booked"|null};
 type Model = Window & {paintSelection?:(names:string[],focus:string|null)=>void};
 
-export default function BookingDialog({buses,media,initialOpen,action}:{media:AppMedia;buses:BrandingBusOption[];initialOpen:boolean;action:(data:FormData)=>Promise<void>}) {
+export default function BookingDialog({buses,media,initialOpen,action}:{media:AppMedia;buses:BrandingBusOption[];initialOpen:boolean;action:(data:FormData)=>Promise<import("@/lib/request-error").ActionResult|void>}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const frame=useRef<HTMLIFrameElement>(null);
   const [query,setQuery]=useState("");
@@ -35,7 +38,7 @@ export default function BookingDialog({buses,media,initialOpen,action}:{media:Ap
   useEffect(()=>{
     if(!key)return;
     const controller=new AbortController();
-    fetch("/api/bookings/placement-options?"+key,{signal:controller.signal,cache:"no-store"})
+    clientFetch("/api/bookings/placement-options?"+key,{signal:controller.signal,cache:"no-store"})
       .then(async r=>{if(!r.ok)throw Error();return r.json()})
       .then(options=>{if(!controller.signal.aborted)setResult({key,options})})
       .catch(()=>{if(!controller.signal.aborted)setResult({key,options:[],error:true})});
@@ -75,7 +78,7 @@ export default function BookingDialog({buses,media,initialOpen,action}:{media:Ap
   return <><button className="btn primary" onClick={()=>dialog.current?.showModal()}><Plus size={16}/> Tambah branding</button>
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="booking-title">
       <header><h2 id="booking-title">Tambah branding</h2><button type="button" className="btn ghost" onClick={()=>dialog.current?.close()}>Tutup</button></header>
-      <form action={action}>
+      <ActionForm action={action}>
         <div className={styles.fields}>
           <label>Nama brand<input name="brand_name" required/></label><label>Nama PT<input name="company_name"/></label>
           <label>Tanggal booking<input type="date" name="booking_date"/></label>
@@ -115,6 +118,6 @@ export default function BookingDialog({buses,media,initialOpen,action}:{media:Ap
           key:id+":"+p,label:(buses.find(b=>b.id===id)?.no_polisi??"")+" · "+PLACEMENTS[p]
         }))),...apps.map(a=>({key:"app_"+a.package,label:appLabels[a.package]}))]}/>}
         <footer><span>{ids.length} bus · {count} penempatan bus{apps.length>0&&" · "+apps.length+" paket App"}</span><button className="btn primary" disabled={(!count&&!apps.length)||ids.some(id=>!chosen[id].length)||!periodValid}>Simpan transaksi</button></footer>
-      </form>
+      </ActionForm>
     </dialog></>;
 }

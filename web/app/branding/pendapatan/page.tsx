@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import {apiRequest} from "@/lib/bus";
 import { MonthRecapTable } from "@/components/laporan/MonthRecapTable";
@@ -10,7 +11,7 @@ import { todayJakarta, type MonthRecapRow } from "@/lib/laporan";
  * route PDF Alokasi DIHAPUS 28 Nov 2026 (perintah owner).
  * Laporan kedua grup ini adalah Rekap Bus Branding (/branding/rekap-bus).
  */
-export default async function RekapPendapatanPage({
+async function RekapPendapatanPage({
   searchParams,
 }: {
   searchParams: Promise<{ myear?: string; month?: string }>;
@@ -50,3 +51,4 @@ export default async function RekapPendapatanPage({
     </div>
   );
 }
+export default withRequestFeedback(RekapPendapatanPage);

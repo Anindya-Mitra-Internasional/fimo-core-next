@@ -1,2 +1,6 @@
+import {RequestError,failureMessage} from '@/lib/request-error';
+import {withRequestFeedback} from '@/lib/page-feedback';
 import {staffContext} from "@/lib/bus";
-import {PenaltiesPrototype} from "@/components/spm/WorkflowPrototype";export default async function Page(){const c=await staffContext();if(!c.permissions.includes("spm.view"))return <p>Akses submenu Denda SPM dibatasi untuk akun Anda.</p>;return <PenaltiesPrototype canManage={c.permissions.includes("spm.manage")}/>}
+import {PenaltiesPrototype} from "@/components/spm/WorkflowPrototype";async function Page(){const c=await staffContext();if(!c.permissions.includes("spm.view"))throw new RequestError(403,failureMessage(403,"spm.view"));return <PenaltiesPrototype canManage={c.permissions.includes("spm.manage")}/>}
+
+export default withRequestFeedback(Page);

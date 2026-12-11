@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import { Bus, CalendarRange, CircleAlert, Gauge, Tags, Wallet } from "lucide-react";
 import Link from "next/link";
 import { staffContext, apiRequest } from "@/lib/bus";
@@ -28,7 +29,7 @@ const fmtCompact = (n: number) =>
       ? `Rp ${Math.round(n / 1_000_000)} jt`
       : formatRupiah(String(n));
 
-export default async function BrandingOverview({ searchParams }: { searchParams: Promise<{ start?: string; end?: string }> }) {
+async function BrandingOverview({ searchParams }: { searchParams: Promise<{ start?: string; end?: string }> }) {
   const ctx = await staffContext();
   const canViewDocs = ctx.permissions.includes("branding.documents.view");
   const today = todayJakarta();
@@ -263,3 +264,5 @@ export default async function BrandingOverview({ searchParams }: { searchParams:
     </div>
   );
 }
+
+export default withRequestFeedback(BrandingOverview);

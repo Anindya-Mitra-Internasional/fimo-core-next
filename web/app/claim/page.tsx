@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import { ClipboardList, FileCheck2, FilePlus2, FileWarning, BadgeCheck, Wallet } from "lucide-react";
 
@@ -24,7 +25,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const METRIC_TONES={totalKlaim:'blue',inReview:'amber',disetujuiCount:'green',perluRevisi:'red',subsidiDiajukan:'violet',subsidiDisetujui:'teal'} as const;
-export default async function ClaimOverview(){
+async function ClaimOverview(){
   const ctx=await requireContext('claim.dashboard.view');
   const {claims:rows,totals,audit}=await claimRead<{claims:ClaimRow[];totals:{year:number;requested:string;approved:string};audit:{action:string;created_at:string;entity_type?:string}[]}>('claims?scope=overview');
   const year=totals.year,totalExact=rows.length,exactRows=rows;
@@ -184,3 +185,5 @@ export default async function ClaimOverview(){
     </div>
   );
 }
+
+export default withRequestFeedback(ClaimOverview);

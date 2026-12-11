@@ -1,5 +1,5 @@
 'use server';
-import {redirect} from 'next/navigation';
+import {actionRedirect as redirect,runAction} from '@/lib/action-result';
 import {apiRequest} from '@/lib/bus';
 
 function fields(form:FormData) {
@@ -10,10 +10,10 @@ function fields(form:FormData) {
 async function mutate(path:string,method:string,body?:unknown) {
   const r=await apiRequest('/bookings'+path,{method,body:body===undefined?undefined:JSON.stringify(body)});
   const data=await r.json();
-  if (!r.ok) redirect('/branding/bookings?'+new URLSearchParams({error:r.status===409?'konflik':'gagal',msg:data.message??''}));
   return data;
 }
 export async function createBooking(form:FormData) {
+return runAction(async()=>{
   const members=form.getAll('bus_placements').map(v=>{const [bus_id,placement]=String(v).split(':');return {bus_id,placement};});
   const principal=form.getAll('principal');
   const plan={values:members.map(m=>form.get('value_'+m.bus_id+':'+m.placement)),
@@ -25,16 +25,23 @@ export async function createBooking(form:FormData) {
   const query=new URLSearchParams({ok:warning?'booking-tanpa-harga':'booking-dibuat',msg:'Nomor Referensi '+data.reference_no+' — '+new Set(members.map(m=>m.bus_id)).size+' bus · '+members.length+' penempatan bus'+(apps.length?' · '+apps.length+' paket App':'')});
   if(warning)query.set('warn',warning);
   redirect('/branding/bookings?'+query);
+});
 }
 export async function editBooking(id:string,form:FormData){
+return runAction(async()=>{
   await mutate('/'+id,'PATCH',{...fields(form),bus_id:form.get('bus_id'),placement:form.get('placement')});
   redirect('/branding/bookings?ok=booking-diubah');
+});
 }
 export async function deleteBooking(id:string){
+return runAction(async()=>{
   await mutate('/'+id,'DELETE');
   redirect('/branding/bookings?ok=booking-dihapus');
+});
 }
 export async function groupStatus(id:string,form:FormData){
+return runAction(async()=>{
   await mutate('/'+id+'/group-status','POST',{status:form.get('status')});
   redirect('/branding/bookings?ok=status-referensi-diubah');
+});
 }

@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
 
 import {requireContext,claimRead,type ClaimRow} from "@/lib/claim-server";
@@ -10,7 +12,7 @@ import { ClaimStatusBadge, StatusBadge } from "@/components/datatable/StatusBadg
 
 const EDITABLE = ["DRAFT", "REVISION_REQUIRED"];
 
-export default async function ClaimDetailPage({
+async function ClaimDetailPage({
   params, searchParams,
 }: {
   params: Promise<{ id: string }>;
@@ -127,7 +129,7 @@ export default async function ClaimDetailPage({
       </div>
 
       {editable && can("claim.claim.edit") ? (
-        <form className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
+        <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
           <input type="hidden" name="_action" value="meta" />
           <h3 style={{ marginTop: 0 }}>Data Pengajuan</h3>
           <div className="form-grid">
@@ -138,12 +140,12 @@ export default async function ClaimDetailPage({
             <label style={{ gridColumn: "1 / -1" }}>Catatan <input name="notes" defaultValue={c.notes ?? ""} /></label>
           </div>
           <button className="btn" type="submit">Simpan Data</button>
-        </form>
+        </ActionForm>
       ) : (
         c.notes ? <div className="card" style={{ marginBottom: 18 }}><h3 style={{ marginTop: 0 }}>Catatan</h3><p style={{ whiteSpace: "pre-wrap", margin: 0 }}>{c.notes}</p></div> : null
       )}
 
-      <form className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
+      <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
         <input type="hidden" name="_action" value="items" />
         <h3 style={{ marginTop: 0 }}>Komponen Biaya</h3>
         <table className="dt-table">
@@ -182,7 +184,7 @@ export default async function ClaimDetailPage({
         {editable && can("claim.claim.edit") && items.length > 0 && (
           <button className="btn" type="submit" style={{ marginTop: 12 }}>Simpan Item & Hitung Ulang</button>
         )}
-      </form>
+      </ActionForm>
 
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Dokumen Bukti per Item</h3>
@@ -203,12 +205,12 @@ export default async function ClaimDetailPage({
                       <a href={`/api/claim/claims/${id}/documents/${doc.id}`} target="_blank" rel="noreferrer">{doc.original_filename} ✓</a>
                     ) : <span className="kpi-note">belum diunggah (maks {Math.round(r.max_size_bytes / 1048576)} MB, PDF)</span>}
                     {editable && can("claim.claim.edit") && (
-                      <form method="post" action={`/api/claim/claims/${id}/documents`} encType="multipart/form-data" style={{ display: "flex", gap: 6 }}>
+                      <ActionForm method="post" action={`/api/claim/claims/${id}/documents`} encType="multipart/form-data" style={{ display: "flex", gap: 6 }}>
                         <input type="hidden" name="claim_item_id" value={it.id} />
                         <input type="hidden" name="document_type_id" value={r.document_type_id} />
                         <input type="file" name="file" accept="application/pdf" required />
                         <button className="btn secondary" type="submit">Unggah</button>
-                      </form>
+                      </ActionForm>
                     )}
                   </div>
                 );
@@ -220,7 +222,7 @@ export default async function ClaimDetailPage({
       </div>
 
       {editable && can("claim.claim.edit") ? (
-        <form className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
+        <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
           <input type="hidden" name="_action" value="revenues" />
           <h3 style={{ marginTop: 0 }}>Pendapatan Operasional</h3>
           {Array.from({ length: REVENUE_FORM_ROWS }).map((_, i) => {
@@ -240,7 +242,7 @@ export default async function ClaimDetailPage({
             );
           })}
           <button className="btn" type="submit">Simpan Pendapatan</button>
-        </form>
+        </ActionForm>
       ) : (
         bundle.revenues.length > 0 && (
           <div className="card" style={{ marginBottom: 18 }}>
@@ -255,7 +257,7 @@ export default async function ClaimDetailPage({
       )}
 
       {canVerifyNow ? (
-        <form className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
+        <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
           <input type="hidden" name="_action" value="verified" />
           {items.filter(i=>i.completion_status==="EMPTY").map(i=><input key={i.id} type="hidden" name={`verified_${i.id}`} value="0"/>)}
           <h3 style={{ marginTop: 0 }}>Verifikasi per Item — Nilai yang Dicairkan</h3>
@@ -304,7 +306,7 @@ export default async function ClaimDetailPage({
             </>
           )}
           <button className="btn" type="submit" style={{ marginTop: 12 }}>Simpan Nilai Terverifikasi</button>
-        </form>
+        </ActionForm>
       ) : hasVerified ? (
         <div className="card" style={{ marginBottom: 18 }}>
           <h3 style={{ marginTop: 0 }}>Verifikasi per Item — Nilai yang Dicairkan</h3>
@@ -353,7 +355,7 @@ export default async function ClaimDetailPage({
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Alur Pengajuan</h3>
         {editable && can("claim.claim.submit") && (
-          <form method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 12 }}>
+          <ActionForm method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 12 }}>
             <input type="hidden" name="_action" value="submit" />
             {c.status === "REVISION_REQUIRED" && (
               <label style={{ display: "block", marginBottom: 8 }}>Alasan / keterangan revisi
@@ -370,10 +372,10 @@ export default async function ClaimDetailPage({
                 Pengajuan tetap dapat dikirim — {validation.itemIssues.reduce((s, i) => s + i.missing, 0)} dokumen belum lengkap, tercatat sebagai catatan kelengkapan untuk verifikator.
               </span>
             ) : null}
-          </form>
+          </ActionForm>
         )}
         {c.status === "IN_REVIEW" && (can("claim.claim.verify") || can("claim.claim.approve")) && (
-          <form method="post" action={`/api/claim/claims/${id}`}>
+          <ActionForm method="post" action={`/api/claim/claims/${id}`}>
             <input type="hidden" name="_action" value="review" />
             <label style={{ display: "block", marginBottom: 8 }}>Catatan verifikator
               <input name="review_notes" style={{ width: "100%" }} placeholder="Catatan (opsional, ditempel ke klaim)" />
@@ -383,13 +385,13 @@ export default async function ClaimDetailPage({
               {can("claim.claim.verify") && <button className="btn secondary" type="submit" name="review_action" value="REQUEST_REVISION">Minta Revisi</button>}
               {can("claim.claim.verify") && <button className="btn secondary" type="submit" name="review_action" value="REJECT">Tolak</button>}
             </div>
-          </form>
+          </ActionForm>
         )}
         {c.status === "APPROVED" && can("claim.claim.approve") && (
-          <form method="post" action={`/api/claim/claims/${id}`}>
+          <ActionForm method="post" action={`/api/claim/claims/${id}`}>
             <input type="hidden" name="_action" value="review" />
             <button className="btn" type="submit" name="review_action" value="COMPLETE">Tandai Selesai (COMPLETED)</button>
-          </form>
+          </ActionForm>
         )}
         {(versions ?? []).length > 0 && (
           <p className="kpi-note" style={{ marginTop: 12 }}>
@@ -400,3 +402,5 @@ export default async function ClaimDetailPage({
     </>
   );
 }
+
+export default withRequestFeedback(ClaimDetailPage);

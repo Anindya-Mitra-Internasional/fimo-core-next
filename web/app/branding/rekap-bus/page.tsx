@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from 'next/link';
 import {apiRequest} from '@/lib/bus';
 import {TableToolbar} from '@/components/datatable/TableToolbar';
@@ -8,7 +9,7 @@ import FleetMatrix from './FleetMatrix';
 
 const path='/branding/rekap-bus';
 const sizes=['5','10','50','all'];
-export default async function Recap({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){
+async function Recap({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}){
   const sp=await searchParams;
   const filters=Object.fromEntries(['q','jalur','brand','status','sort','dir'].flatMap(k=>typeof sp[k]==='string'?[[k,sp[k]]]:[]));
   const res=await apiRequest(tableHref('/branding/recap/live',filters,{}));
@@ -36,3 +37,5 @@ export default async function Recap({searchParams}:{searchParams:Promise<Record<
       <div>{page>1&&<Link href={tableHref(path,params,{page:page-1})}>← Sebelumnya</Link>} Halaman {page} dari {last} {page<last&&<Link href={tableHref(path,params,{page:page+1})}>Berikutnya →</Link>}</div></footer>
   </section>;
 }
+
+export default withRequestFeedback(Recap);

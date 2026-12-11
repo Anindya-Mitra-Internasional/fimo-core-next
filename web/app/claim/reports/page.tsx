@@ -1,9 +1,11 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 
 import {requireContext,claimRead,type ClaimRow} from "@/lib/claim-server";
 import { formatRupiah } from "@/lib/branding";
 import { CLAIM_STATUS_LABELS, MONTH_NAMES } from "@/lib/claim";
 
-export default async function ClaimReportsPage({
+async function ClaimReportsPage({
   searchParams,
 }: {
   searchParams: Promise<{ year?: string }>;
@@ -18,13 +20,13 @@ export default async function ClaimReportsPage({
     <>
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Rekap per Periode</h3>
-        <form method="get" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <ActionForm method="get" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <label htmlFor="claim-report-year">Tahun</label>
           <select id="claim-report-year" name="year" defaultValue={selectedYear ?? ""}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
           </select>
           <button className="btn small" type="submit">Tampilkan</button>
-        </form>
+        </ActionForm>
         <table>
           <thead><tr><th>Periode</th><th>Jumlah Klaim</th><th>Total Biaya Operasional</th><th>Total Subsidi Diajukan</th><th>Subsidi Cair (profit 7%)</th><th>Denda SPM</th><th>Netto Monitoring</th></tr></thead>
           <tbody>
@@ -56,3 +58,5 @@ export default async function ClaimReportsPage({
     </>
   );
 }
+
+export default withRequestFeedback(ClaimReportsPage);

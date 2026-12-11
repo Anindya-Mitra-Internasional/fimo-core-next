@@ -1,4 +1,6 @@
 'use client';
+import ActionForm from '@/components/ActionForm';
+
 
 import {useRef,useState} from 'react';
 import type {FleetReport,Placement,Status} from '../../../../shared/fleet-report';
@@ -33,7 +35,7 @@ export default function FleetMatrix({rows,columns,statusLabels,offset}:{rows:Fle
           'Nilai kontrak penempatan (termasuk PPN)':selected.entry.amount===null?'Belum tercatat':rupiah.format(Number(selected.entry.amount)),
           'Nomor referensi':selected.entry.reference,Status:selected.entry.workflow==='PROSES'?'Proses pemasangan':statusLabels[selected.entry.status],
         }).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
-      <form method="dialog"><button className="btn secondary" autoFocus>Tutup</button></form>
+      <ActionForm method="dialog"><button className="btn secondary" autoFocus>Tutup</button></ActionForm>
     </dialog>
   </>;
 }

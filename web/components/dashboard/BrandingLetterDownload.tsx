@@ -1,4 +1,5 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import { useState } from "react";
 import { FileText, ScrollText } from "lucide-react";
@@ -165,12 +166,12 @@ function fillCommonFields(doc: Document, data: LetterData) {
 }
 
 export async function downloadBrandingLetter(transactionId: string, kind: "penawaran" | "konfirmasi") {
-  const response = await fetch(`/api/bookings/${encodeURIComponent(transactionId)}/surat?jenis=${kind}`);
+  const response = await clientFetch(`/api/bookings/${encodeURIComponent(transactionId)}/surat?jenis=${kind}`);
   const data = await response.json() as LetterData | { error: string };
   if (!response.ok) throw new Error("error" in data ? data.error : "Data surat tidak dapat dimuat.");
   const letter = data as LetterData;
   const templateUrl = `/branding-letter-templates/${kind === "konfirmasi" ? "confirmation" : "offer"}.docx`;
-  const templateResponse = await fetch(templateUrl, { cache: "no-store" });
+  const templateResponse = await clientFetch(templateUrl, { cache: "no-store" });
   if (!templateResponse.ok) throw new Error("Template surat tidak ditemukan.");
   const blob=await editDocument(await templateResponse.arrayBuffer(),source=>{
     const xml=new DOMParser().parseFromString(source,"application/xml");

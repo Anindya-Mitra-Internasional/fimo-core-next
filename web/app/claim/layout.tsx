@@ -1,8 +1,9 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import StaffShell from "@/components/StaffShell";
 import type { ReactNode } from "react";
 import { requireContext, claimRead } from "@/lib/claim-server";
 
-export default async function ClaimLayout({ children }: { children: ReactNode }) {
+async function ClaimLayout({ children }: { children: ReactNode }) {
   await requireContext("claim.dashboard.view");
   return (
     <StaffShell>
@@ -18,3 +19,5 @@ export default async function ClaimLayout({ children }: { children: ReactNode })
     </StaffShell>
   );
 }
+
+export default withRequestFeedback(ClaimLayout);

@@ -1,3 +1,4 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import { staffContext,apiRequest } from "@/lib/bus";
 import type { BrandingTransactionRow } from "@/components/dashboard/BrandingTransactionTable";
@@ -22,7 +23,7 @@ import type { KanbanCardItem } from "@/components/dashboard/Kanban";
  * Grup yang semua busnya efektif SELESAI terkunci di kolom SELESAI.
  * Tanpa branding.booking.manage, kartu tidak bisa dipindah.
  */
-export default async function BrandingKanbanPage() {
+async function BrandingKanbanPage() {
   const ctx=await staffContext();
   const r=await apiRequest('/bookings');
   if(!r.ok)throw new Error("Gagal memuat Kanban.");
@@ -107,3 +108,4 @@ export default async function BrandingKanbanPage() {
     </>
   );
 }
+export default withRequestFeedback(BrandingKanbanPage);

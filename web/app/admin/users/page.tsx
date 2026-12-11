@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
 import {roleLabel} from '@/lib/roles';
 import { KeyRound, UserPlus, Users } from "lucide-react";
@@ -26,7 +28,7 @@ interface UserRow {
   roles: string[];
 }
 
-export default async function UsersPage({
+async function UsersPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string }>;
@@ -101,7 +103,7 @@ export default async function UsersPage({
       {canManage && (
         <div className="card">
           <h3 className="section-title" style={{ marginTop: 0 }}><UserPlus size={19} /> Buat akun baru</h3>
-          <form method="post" action="/api/admin/users">
+          <ActionForm method="post" action="/api/admin/users">
             <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))" }}>
               <div className="field">
                 <label htmlFor="username">Username</label>
@@ -116,10 +118,10 @@ export default async function UsersPage({
                 <select id="role_code" name="role_code" defaultValue="admin">
                   <option value="admin">admin — staf</option>
                   <option value="superadmin">superadmin — root</option>
-                  <option value="custom">custom — manual (semua mati)</option>
+                  <option value="custom">custom — akses baca dasar</option>
                 </select>
                 <p className="muted small-text" style={{ margin: "4px 0 0" }}>
-                  Role custom mulai tanpa akses modul apa pun; atur centangnya di Matriks Akses setelah akun dibuat.
+                  Role custom mendapat Home, baca Dokumen, SPM, dan PhotoStamp. Izin tulis dan admin tetap mati; akses juga mengikuti status modul dan pembatasan akun.
                 </p>
               </div>
               <div className="field">
@@ -133,10 +135,12 @@ export default async function UsersPage({
             <p className="muted small-text" style={{ marginBottom: 0 }}>
               Akun baru berstatus wajib ganti password pada masuk pertama.
             </p>
-          </form>
+          </ActionForm>
         </div>
       )}
     </StaffShell>
   );
 }
 
+
+export default withRequestFeedback(UsersPage);

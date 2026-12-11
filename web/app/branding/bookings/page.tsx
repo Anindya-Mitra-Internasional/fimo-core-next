@@ -1,3 +1,5 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
+import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
 
 import { apiRequest,staffContext } from "@/lib/bus";
@@ -30,7 +32,7 @@ const ERR: Record<string, string> = {
   "status-tidak-valid": "Status yang dipilih tidak valid.",
 };
 
-export default async function BookingsPage({
+async function BookingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ ok?: string; error?: string; msg?: string; warn?: string; status?: string; q?: string; lambung?: string; ref?: string; baru?: string; start?: string; end?: string; ending?: string }>;
@@ -183,7 +185,7 @@ export default async function BookingsPage({
         </div>
       )}
       <div className="card dt-wrap" style={{ marginBottom: 12 }}>
-      <form method="get" action="/branding/bookings" className="dt-toolbar">
+      <ActionForm method="get" action="/branding/bookings" className="dt-toolbar">
         <input name="q" defaultValue={sp.q ?? ""} placeholder="Cari brand, perusahaan, nopol, jalur…" style={{ flex: "1 1 260px" }} />
         <input name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
         {sp.status && <input type="hidden" name="status" value={sp.status} />}
@@ -191,7 +193,7 @@ export default async function BookingsPage({
         {endingDays !== null && <input type="hidden" name="ending" value={String(endingDays)} />}
         <button type="submit" className="btn small">Cari</button>
         {(sp.q || sp.lambung) && <Link className="btn small ghost" href={withParams({ q: undefined, lambung: undefined })}>Reset</Link>}
-      </form>
+      </ActionForm>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px" }}>
         <Link className={`btn small ${!sp.status ? "" : "ghost"}`} href={withParams({ status: undefined })}>Semua</Link>
         <Link className="btn small ghost" href="/branding/history">History</Link>
@@ -220,9 +222,9 @@ export default async function BookingsPage({
       {apps.length>0&&<section className="card"><h3>Penayangan aplikasi</h3><div className="table-wrap"><table className="mtable">
         <thead><tr><th>Referensi</th><th>Materi</th><th>Paket</th><th>Periode</th><th>Status</th></tr></thead>
         <tbody>{apps.map(b=><tr key={b.id}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
-          <td>{appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<form action={groupStatus.bind(null,b.group_id)}>
+          <td>{appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<ActionForm action={groupStatus.bind(null,b.group_id)}>
             <select aria-label="Status referensi" name="status" defaultValue={b.status}>{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
-            <button className="btn small">Ubah status referensi</button></form>:b.status}</td></tr>)}</tbody>
+            <button className="btn small">Ubah status referensi</button></ActionForm>:b.status}</td></tr>)}</tbody>
       </table></div></section>}
       <BrandingTransactionTable rows={rows} buses={(buses ?? []) as BrandingBusOption[]} canManage={canManage} adjustments={adjustments} canOverride={ctx?.permissions.includes("branding.total.override") ?? false} canAddBus={ctx?.permissions.includes("branding.booking.add_bus") ?? false} canManageLetters={ctx?.permissions.includes("branding.documents.manage") ?? false} lastEdit={lastEdit} />
       <p className="muted small-text" style={{ marginTop: 10 }}>
@@ -231,3 +233,4 @@ export default async function BookingsPage({
     </>
   );
 }
+export default withRequestFeedback(BookingsPage);

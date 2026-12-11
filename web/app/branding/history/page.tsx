@@ -1,7 +1,8 @@
+import {withRequestFeedback} from '@/lib/page-feedback';
 import { apiRequest } from "@/lib/bus";
 import BrandingTransactionTable,{type BrandingTransactionRow} from "@/components/dashboard/BrandingTransactionTable";
 
-export default async function BrandingHistoryPage() {
+async function BrandingHistoryPage() {
   const response=await apiRequest('/bookings?history=1');
   if(!response.ok)throw new Error("Gagal memuat History.");
   const rows=await response.json() as BrandingTransactionRow[];
@@ -13,3 +14,5 @@ export default async function BrandingHistoryPage() {
     <BrandingTransactionTable rows={rows} buses={[]} canManage={false} history adjustments={adjustments} lastEdit={lastEdit} />
   </>;
 }
+
+export default withRequestFeedback(BrandingHistoryPage);

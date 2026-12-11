@@ -1823,3 +1823,6 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
 .operations-calendar .fc-toolbar-title { font-size:1.1rem; }
 .operations-calendar .fc-button { font-size:.8rem; }
 @media(max-width:700px){.operations-calendar-grid{grid-template-columns:minmax(0,1fr)}.operations-calendar aside{border:0;padding:0}}
+
+.request-feedback { width: min(480px, calc(100vw - 32px)); margin: auto; border: 1px solid var(--border); color: var(--text); background: var(--surface); }
+.request-feedback::backdrop { background: rgb(0 0 0 / 45%); }

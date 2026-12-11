@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import {usePathname} from "next/navigation";
+import {useFeedbackRouter as useRouter} from "@/lib/feedback-router";
 import { useEffect, useRef, useState } from "react";
 import { Bot } from "lucide-react";
 

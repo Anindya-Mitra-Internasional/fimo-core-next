@@ -1,7 +1,8 @@
 "use client";
+import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import {useFeedbackRouter as useRouter} from "@/lib/feedback-router";
 import { ChevronLeft, ChevronRight, Eye, FileDown, LoaderCircle, RefreshCw } from "lucide-react";
 import { formatRupiah } from "@/lib/branding";
 import type { IncomeClaimItem } from "@/lib/branding-income-claims";
@@ -73,7 +74,7 @@ export function BrandingIncomeClaimBuilder({
   useEffect(()=>{
     if(!ready)return;
     const controller=new AbortController();
-    fetch("/api/branding/income/total",{method:"POST",headers:{"content-type":"application/json"},body:selected,signal:controller.signal})
+    clientFetch("/api/branding/income/total",{method:"POST",headers:{"content-type":"application/json"},body:selected,signal:controller.signal})
       .then(async r=>{if(!r.ok)throw new Error("Gagal membaca total pilihan.");return r.json();})
       .then(data=>{if(!controller.signal.aborted)setSummary({selection:selected,total:data.total});})
       .catch(e=>{if(!controller.signal.aborted)setMessage(e.message);});
@@ -94,7 +95,7 @@ export function BrandingIncomeClaimBuilder({
     setBusy(action);
     setMessage("");
     try {
-      const response = await fetch("/api/branding/income/reports", {
+      const response = await clientFetch("/api/branding/income/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, reportMonth, ...JSON.parse(selected), previewFingerprint }),

@@ -343,6 +343,7 @@ export default function LoginMascots({ initialState }: { initialState?: "failure
     try { sessionStorage.setItem("oms-splash", "1"); } catch { /* abaikan */ }
     invalidateTargets();
   }, { signal });
+  window.addEventListener("fimo:request-rejected", () => { state.authState = "failure"; invalidateTargets(); }, { signal });
   if (initialState === "failure") {
     state.authState = "failure";
     invalidateTargets();
