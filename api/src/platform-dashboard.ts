@@ -1,10 +1,16 @@
-import {Controller,Get,Req} from '@nestjs/common';
+import {Controller,Get,Req,Query} from '@nestjs/common';
+import {dashboardCalendar} from './dashboard-calendar';
 import {sql,type SQL} from 'drizzle-orm';
 import {authorize,type RequestContext} from './access';
 import {db} from './db';
 
 @Controller('dashboard')
 export class DashboardController{
+  @Get("calendar")
+  async calendar(@Req() req:RequestContext,@Query("start") start:string,@Query("end") end:string){
+    const actor=await authorize(req,"platform.dashboard.view");
+    return dashboardCalendar(actor.permissions,start,end);
+  }
   @Get()
   async overview(@Req() req:RequestContext){
     const actor=await authorize(req,'platform.dashboard.view');

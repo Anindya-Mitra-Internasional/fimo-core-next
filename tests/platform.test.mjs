@@ -73,3 +73,16 @@ it('completes real login, forced password change, administration and logout on d
   const c=spawn('python',['tests/browser/auth_ui.py'],{env:{...env,PLATFORM_ORIGIN:web},stdio:'inherit'});
   const [code]=await once(c,'exit');assert.equal(code,0);
 });
+
+it('limits calendar dates and keeps branding events within the effective permission set',async()=>{
+  const path=api+'/api/dashboard/calendar?start=2030-01-01&end=2030-02-01';
+  await db.query("INSERT INTO booking_groups(reference_no,brand_name,start_date,end_date) VALUES('REF-CALENDAR','Kalender Uji','2030-01-01','2030-01-31')");
+  assert.equal((await request(path,'anonymous')).status,401);
+  assert.equal((await request(path,'platform_reader')).status,403);
+  await db.query("INSERT INTO role_permissions VALUES('platform_reader','platform.dashboard.view')");
+  assert.deepEqual(await (await request(path,'platform_reader')).json(),[]);
+  const events=await (await request(path,'superadmin')).json();
+  assert.deepEqual(events.map(row=>row.day),['2030-01-01','2030-01-31']);
+  assert.ok(events.every(row=>row.href==='/branding/bookings?ref=REF-CALENDAR'));
+  assert.equal((await request(path.replace('2030-02-01','2031-02-01'),'superadmin')).status,400);
+});

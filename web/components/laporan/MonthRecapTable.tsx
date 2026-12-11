@@ -13,12 +13,12 @@ import type { MonthRecapRow } from "@/lib/laporan";
 type SortKey = "label" | "contracts" | "buses" | "revenue" | "cumulative";
 const PER_OPTIONS = [5, 10, 50] as const;
 
-export function MonthRecapTable({ rows, grandTotal, totalLabel = "Total seluruh periode" }: { rows: MonthRecapRow[]; grandTotal: string; totalLabel?: string }) {
+export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "Total seluruh periode" }: { rows: MonthRecapRow[]; grandTotal: string; initialMonth?: string; totalLabel?: string }) {
   const [sortKey, setSortKey] = useState<SortKey>("label");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [per, setPer] = useState<number>(10);
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(Math.max(1,1+Math.floor(rows.map(r=>r.key).sort().indexOf(initialMonth ?? "")/10)));
+  const [open, setOpen] = useState<Set<string>>(new Set(initialMonth?[initialMonth]:[]));
 
   const sorted = useMemo(() => {
     const arr = [...rows];

@@ -13,7 +13,7 @@ import { todayJakarta, type MonthRecapRow } from "@/lib/laporan";
 export default async function RekapPendapatanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ myear?: string }>;
+  searchParams: Promise<{ myear?: string; month?: string }>;
 }) {
   const sp = await searchParams;
   const response=await apiRequest('/branding/recap/months');
@@ -46,7 +46,7 @@ export default async function RekapPendapatanPage({
           <a className="btn primary small" href={`/api/branding/recap/months/export?year=${myear}`} download>Export PDF</a>
         </div>
       </div>
-      <MonthRecapTable rows={months} grandTotal={grandTotal} totalLabel={`Total tahun ${myear}`} />
+      <MonthRecapTable key={sp.month ?? myear} initialMonth={sp.month} rows={months} grandTotal={grandTotal} totalLabel={`Total tahun ${myear}`} />
     </div>
   );
 }

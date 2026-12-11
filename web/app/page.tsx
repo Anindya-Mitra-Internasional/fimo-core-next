@@ -1,3 +1,5 @@
+import OperationsCalendar from "@/components/dashboard/OperationsCalendar";
+import MonthlyRevenueChart from "@/components/dashboard/MonthlyRevenueChart";
 import Link from "next/link";
 import { AlertTriangle, Bell, Bus, CalendarRange, ClipboardList, FileCheck2, Gauge, Plus, Wallet } from "lucide-react";
 import {requireContext} from "@/lib/platform";
@@ -377,6 +379,13 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      <OperationsCalendar analytics={process.env.UMAMI_ENDPOINT && process.env.UMAMI_WEBSITE_ID
+        ? {endpoint:process.env.UMAMI_ENDPOINT,website:process.env.UMAMI_WEBSITE_ID} : null} today={today} categories={[
+        ...(has("branding.booking.view")?["Branding"]:[]), ...(hasSpm?["SPM","Denda SPM"]:[]),
+        ...(hasClaim?["Klaim subsidi"]:[]), ...(has("branding.documents.view")?["Nota Dinas"]:[]),
+        ...(has("branding.reports.view")?["Klaim branding"]:[])
+      ]}/>
+      {has("branding.reports.view") && <MonthlyRevenueChart rows={data.revenue.filter(r=>r.key.startsWith(String(year)))}/>}
       {(hasBranding || hasClaim || hasSpm) && (
         <>
           <div className="velora-grid">

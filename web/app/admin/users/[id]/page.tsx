@@ -1,3 +1,4 @@
+import DrawSignature from "@/components/dashboard/DrawSignature";
 import Link from "next/link";
 import {roleLabel} from '@/lib/roles';
 import { ArrowLeft, PenLine, ShieldCheck, Signature, UserRound } from "lucide-react";
@@ -131,6 +132,7 @@ export default async function UserAccessPage({
                     Unggah TTD
                   </button>
                 </form>
+                <DrawSignature userId={profile.id}/>
                 {profile.signature_path && (
                   <ConfirmDelete
                     action={`/api/admin/users/${profile.id}`}
