@@ -75,6 +75,8 @@ it('completes real login, forced password change, administration and logout on d
 });
 
 it('limits calendar dates and keeps branding events within the effective permission set',async()=>{
+  tokens.superadmin=randomBytes(32).toString('hex');
+  await db.query("INSERT INTO staff_sessions(digest,staff_id,expires_at) SELECT $1,id,now()+interval '1 hour' FROM staff WHERE username='superadmin'",[createHash('sha256').update(tokens.superadmin).digest('hex')]);
   const path=api+'/api/dashboard/calendar?start=2030-01-01&end=2030-02-01';
   await db.query("INSERT INTO booking_groups(reference_no,brand_name,start_date,end_date) VALUES('REF-CALENDAR','Kalender Uji','2030-01-01','2030-01-31')");
   assert.equal((await request(path,'anonymous')).status,401);
