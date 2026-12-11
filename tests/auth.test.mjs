@@ -62,17 +62,23 @@ it('rejects cross-origin login and revokes a logged-out session',async()=>{
  assert.equal((await post('logout',{},token)).headers.get('location'),'/login');
  assert.equal((await fetch(origin+'/api/session',{headers:{cookie:token}})).status,401);
 });
-it('creates home-only users and prevents unprivileged account administration',async()=>{
+it('creates read-only custom users and prevents unprivileged account administration',async()=>{
  const login=await post('login',{username:'synthetic',password:'Synthetic456'});token=login.headers.get('set-cookie').split(';')[0];
  const create=await fetch(origin+'/api/admin/users',{method:'POST',headers:{origin,cookie:token,'content-type':'application/json'},body:JSON.stringify({username:'restricted',display_name:'Synthetic restricted',password:'Restricted123'})});
  assert.equal(create.status,200);
  const row=(await pg.query("SELECT s.role,s.must_change_password,(SELECT count(*)::int FROM role_permissions p WHERE p.role=s.role) grants FROM staff s WHERE username='restricted'")).rows[0];
- assert.equal(row.must_change_password,true);assert.equal(row.grants,1);
+ assert.equal(row.must_change_password,true);assert.equal(row.grants,4);
  const first=await post('login',{username:'restricted',password:'Restricted123'});
  const change=await post('password',{current_password:'Restricted123',new_password:'Restricted456',confirm_password:'Restricted456'},first.headers.get('set-cookie').split(';')[0]);
  const restricted=change.headers.get('set-cookie').split(';')[0];
  assert.equal((await fetch(origin+'/api/admin/users',{headers:{cookie:restricted}})).status,403);
  assert.equal((await fetch(origin+'/api/buses',{headers:{cookie:restricted}})).status,403);
+ for(const path of ['/branding/documents','/branding/nota','/spm/findings'])assert.equal((await fetch(origin+'/api'+path,{headers:{cookie:restricted}})).status,200);
+ assert.equal((await fetch(origin+'/api/branding/clients',{method:'POST',headers:{origin,cookie:restricted,'content-type':'application/json'},body:JSON.stringify({brand_name:'Synthetic forbidden'})})).status,403);
+ await pg.query("UPDATE module_registry SET enabled=false WHERE code='spm'");
+ assert.equal((await fetch(origin+'/api/spm/findings',{headers:{cookie:restricted}})).status,403);
+ await pg.query("UPDATE module_registry SET enabled=true WHERE code='spm'");
+
 });
 const updateUser=(id,body)=>fetch(origin+'/api/admin/users/'+id,{method:'POST',headers:{origin,cookie:token,'content-type':'application/json'},body:JSON.stringify(body)});
 it('updates permissions immediately, preserves profile status, and records the target in audit',async()=>{
@@ -143,9 +149,9 @@ it('refuses bootstrapping a second active superadmin',async()=>{
  assert.equal((await pg.query("SELECT count(*)::int n FROM staff WHERE role='superadmin' AND active")).rows[0].n,1);
 });
 
-it('seeds home for custom and grants current and future permissions to superadmin',async()=>{
+it('seeds approved read defaults for custom and grants current and future permissions to superadmin',async()=>{
  const rows=await pg.query("SELECT permission FROM role_permissions WHERE role='custom' ORDER BY permission");
- assert.deepEqual(rows.rows.map(r=>r.permission),['platform.home.view']);
+ assert.deepEqual(rows.rows.map(r=>r.permission),['branding.documents.view','photo_stamp.view','platform.home.view','spm.view']);
  const missing=await pg.query("SELECT code FROM permissions EXCEPT SELECT permission FROM role_permissions WHERE role='superadmin'");
  assert.equal(missing.rowCount,0);
  await pg.query("INSERT INTO permissions VALUES('synthetic.future','branding')");

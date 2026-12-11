@@ -8,7 +8,7 @@ branding	branding.bus.manage	1	1	0	0	0	0
 branding	branding.bus.view	1	1	0	0	0	0
 branding	branding.dashboard.view	1	1	0	0	0	0
 branding	branding.documents.manage	1	1	0	0	0	0
-branding	branding.documents.view	1	1	0	0	0	0
+branding	branding.documents.view	1	1	0	0	0	1
 branding	branding.pricing.manage	1	1	0	0	0	0
 branding	branding.pricing.view	1	1	0	0	0	0
 branding	branding.reports.view	1	1	0	0	0	0
@@ -24,7 +24,7 @@ claim	claim.dashboard.view	1	1	0	0	0	0
 claim	claim.master.manage	1	1	0	0	0	0
 claim	claim.master.view	1	1	0	0	0	0
 claim	claim.reports.view	1	1	0	0	0	0
-photo_stamp	photo_stamp.view	1	1	0	0	0	0
+photo_stamp	photo_stamp.view	1	1	0	0	0	1
 platform	platform.dashboard.view	1	1	0	0	0	0
 platform	platform.home.view	1	1	0	0	0	1
 platform	platform.notifications.view	1	1	0	0	0	0
@@ -33,7 +33,7 @@ platform	platform.search.view	1	1	0	0	0	0
 platform	platform.users.manage	1	1	0	0	0	0
 platform	platform.users.view	1	1	0	0	0	0
 spm	spm.manage	1	1	0	0	0	0
-spm	spm.view	1	1	0	0	0	0
+spm	spm.view	1	1	0	0	0	1
 workspace	workspace.app.cctv	1	1	0	0	0	0
 workspace	workspace.app.cekat	1	1	0	0	0	0
 workspace	workspace.app.easygo	1	1	0	0	0	0
@@ -48,3 +48,5 @@ workspace	workspace.drive.berkas-branding	1	1	0	0	0	0
 workspace	workspace.drive.data-bus	1	1	0	0	0	0
 workspace	workspace.drive.peta-transum	1	1	0	0	0	0
 workspace	workspace.drive.template-pengalihan	1	1	0	0	0	0
+# Laporan Muse (11 Des 2026), bukan hasil hitung repo: staging superadmin 53/53; admin 22/53. Rincian per izin staging belum tersedia.
+# Empat izin orphan staging dibiarkan; tidak di-seed atau dihapus. Kolom grant di atas adalah fixture sintetis repo.
