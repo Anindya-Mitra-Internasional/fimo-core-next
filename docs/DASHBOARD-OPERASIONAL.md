@@ -1,7 +1,7 @@
 # Dashboard operasional
 
 Dashboard mengambil agenda untuk rentang yang sedang ditampilkan. Akun memerlukan izin dashboard serta izin modul sumber. Tanggal kejadian dipakai untuk SPM, tanggal pencatatan untuk denda, tanggal pengajuan dan verifikasi untuk klaim subsidi, serta tanggal tanda tangan untuk Nota Dinas. Laporan klaim branding muncul pada tanggal penyimpanan dengan keterangan bulan laporan. Jadwal branding memakai periode REF, termasuk App.
-Grafik pendapatan tahun berjalan membaca rekap bulanan yang sama dengan halaman pendapatan. Klik batang untuk membuka rincian bulan terkait. Admin dapat menggambar TTD di halaman pengguna melalui alur simpan PNG yang sudah ada.
+Kartu Pendapatan tahun berjalan membuka rekap pendapatan bulanan. Admin dapat menggambar TTD di halaman pengguna melalui alur simpan PNG yang sudah ada.
 
 ![Kalender desktop dengan data sintetis](screenshots/kalender-dashboard.png)
 
