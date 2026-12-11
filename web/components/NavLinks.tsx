@@ -100,6 +100,7 @@ interface SettingItem {
  * Besaran Denda SPM tinggal di sini agar menu modul khusus kerja/input.
  */
 const SETTING_ITEMS: SettingItem[] = [
+  { label: "Status Modul", href: "/admin/modules", icon: Settings2, anyPermission: ["platform.roles.manage"] },
   { label: "Manajemen User", href: "/admin/users", icon: Users, anyPermission: ["platform.users.view"] },
   { label: "Pricelist & Tarif", href: "/branding/pricing", icon: Tags, anyPermission: ["branding.pricing.view"] },
   { label: "Data Bus", href: "/branding/buses", icon: Bus, anyPermission: ["branding.bus.manage"], feature: "branding.buses" },
