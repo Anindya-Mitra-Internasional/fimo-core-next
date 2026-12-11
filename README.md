@@ -1,238 +1,164 @@
-# FIMO Core Next v1.0.0
+# FIMO Core Next
 
-FIMO Core Next adalah rebuild aplikasi Fleet Integrated Management & Operations untuk pengelolaan armada, branding bus, temuan SPM, Nota Dinas, dan klaim subsidi. Implementasi mengacu pada FIMO stable v2.9.13, pin `a07373c52568aa878d426fcf0f459cf0860e7a18`, dengan backend yang ditulis ulang.
+**FIMO — Fleet Integrated Management & Operations.** Sistem Informasi Manajemen Terpadu untuk unit transportasi TransJogja (PT AMI). *FMS handles the buses, FIMO handles the business.*
 
-> **Status integrasi, 9 Desember 2026:** repository tetap **PRIVATE**. Tujuh modul sudah di main (PR #1–#7, rantai `977549f` → bus `2341114c` → pricing `12004181` → booking `2e46976f` → spm `f1c79639` → nota `bd869fef` → klaim `0080bfbc` → auth `d3a088b0`), dokumentasi masuk lewat PR #8. v1.0.0 adalah target integrasi; dokumentasi ini tidak menerbitkan Git tag maupun GitHub Release.
+Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + NestJS + Drizzle + Zod + PostgreSQL native + MinIO). Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
 
-## Kode yang menjadi rujukan
+> **Status: v3.0.0 di `main`** (merge PR #11, 11 Desember 2026). Staging berjalan di Instabox; prod sandbox disiapkan di THOR-PC. Repository ini **PRIVATE**.
 
-| Branch | Commit terverifikasi |
-|---|---|
-| `build/bus` | `2341114c59066bbe7d2ad4b4293fe32bc35e7fcb` |
-| `build/pricing` | `12004181f7dcbc32475a5710af6245d09f145636` |
-| `build/booking` | `2e46976f62500b1cb74ad09b0f8f1955be6540be` |
-| `build/spm` | `f1c7963902238df58ccfaf41ffd123e4da25f939` |
-| `build/nota` | `bd869fef7f1339abb67e591e66fbdedfbb251a43` |
-| `build/klaim` | `0080bfbca2f6553c125b156b384fafaa045ddc21` |
-| `build/auth` | `d3a088b0b853fe8760745999fc28fdab80c99f67` |
+## Apa yang dikerjakan aplikasi ini
 
-Semua branch modul membentuk satu rantai. [Tree kumulatif Auth](https://github.com/garulangit/fimo-core-next/tree/d3a088b0b853fe8760745999fc28fdab80c99f67) sudah memuat tujuh modul. Jangan menjalankan perintah build pada branch dokumentasi yang tidak mempunyai `package.json`.
-
-| Modul | Status nyata dalam tree rujukan | Halaman utama |
+| Modul | Isi | Halaman utama |
 |---|---|---|
-| Bus | Master armada, CRUD, pencarian dan pembatasan penghapusan tersedia | `/branding/buses` |
-| Pricing | Versi tarif, publikasi immutable dan perhitungan quote tersedia | `/branding/pricing` |
-| Booking | Transaksi, kanban, riwayat, dokumen dan rekap tersedia | `/branding/bookings` |
-| SPM | Tarif, temuan, rekonsiliasi, pemetaan dan denda tersedia | `/spm` |
-| Nota Dinas | Penomoran, tanda tangan, FINAL dan PDF tersedia | `/branding/documents` |
-| Klaim | Master, pengajuan, verifikasi, laporan dan arsip tersedia | `/claim` |
-| Auth dan platform | Login, administrasi izin, dashboard, pencarian, notifikasi, Photo Stamp/overtime, Workspace dan Agent scope tersedia | `/login`, `/admin/users`, `/home` |
+| **Bus** | Master armada (satu `bus_id` sebagai identitas hidup), CRUD, pencarian, riwayat pemakaian, pembatasan penghapusan | `/branding/buses` |
+| **Pricing** | Versi tarif append-only, publikasi immutable, perhitungan quote, Branding Aplikasi (Home Slide / Pop Up) | `/branding/pricing` |
+| **Booking** | Transaksi branding (outdoor + indoor + aplikasi), kanban, riwayat, dokumen, rekap bus, termin PKS | `/branding/bookings` |
+| **SPM** | Tarif SPM, temuan, rekonsiliasi, pemetaan operator, denda sebagai baris monitoring (bukan pengurang subsidi) | `/spm` |
+| **Nota Dinas** | Penomoran terserialisasi, tanda tangan, status DRAFT → FINAL, PDF FINAL | `/branding/documents` |
+| **Klaim** | Klaim subsidi (Branding + SPM), verifikasi per item, pemisahan pengaju / verifikator / penyetuju | `/claim` |
+| **Auth & Platform** | Login username + password, administrasi izin, dashboard operasional (kalender), pencarian, notifikasi, PhotoStamp / laporan lembur, Workspace, Agent (baca saja) | `/login`, `/home`, `/admin/users` |
 
-Inventaris mencatat **36 file halaman, termasuk satu redirect**; bukan 36 tampilan unik. Lihat [halaman dan route API](docs/INVENTORY.md). Keberadaan fitur dalam tree tidak berarti sudah di-merge, diaudit seluruhnya, atau identik secara piksel dengan stable.
+Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md). Screenshot aplikasi yang berjalan ada di [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) (galeri dari pin v1.0.0 — tampilan inti sama, beberapa panel sudah berubah sejak itu).
 
-## Stack dan arsitektur
+## Stack
 
-Next.js 16 + React 19 untuk web, NestJS 11 untuk API, Drizzle dan Zod untuk akses/validasi data, PostgreSQL 16 native untuk transaksi, serta MinIO untuk objek privat. Docker Compose mendefinisikan empat layanan: `web`, `api`, `postgres`, `minio`. Detail versi terikat pada [package-lock.json](https://github.com/garulangit/fimo-core-next/tree/d3a088b0b853fe8760745999fc28fdab80c99f67/package-lock.json).
+| Lapisan | Teknologi |
+|---|---|
+| Web | Next.js 16 + React 19 (App Router) |
+| API | NestJS 11 + Zod |
+| Data | Drizzle ORM + PostgreSQL 16 native (SQL eksplisit via migrasi) |
+| Objek | MinIO (S3 privat) |
+| Orkestrasi | Docker Compose — 4 layanan: `web`, `api`, `postgres`, `minio` |
 
-Browser → Next.js → NestJS → PostgreSQL / MinIO. Identitas bus hidup berasal dari satu master; dokumen historis memakai snapshot. Uang dihitung dengan PostgreSQL `numeric`; API mengirim nominal desimal sebagai string. [Arsitektur lengkap](docs/ARCHITECTURE.md).
+**Yang sengaja TIDAK dipakai:** Supabase, Cloudflare Workers, Prisma, Better Auth. Dependensi yang sudah disetujui owner: `lucide-react`, `pdf-lib`, FullCalendar, `echarts`, `signature_pad`. Dependensi baru lainnya butuh persetujuan eksplisit owner.
+
+## Arsitektur singkat
+
+```text
+Browser → Next.js (web, :3000) → NestJS (api, :3001) → PostgreSQL 16 / MinIO
+```
+
+- Web meneruskan cookie sesi ke API internal dan menampilkan penolakan sebagai popup (bukan halaman penuh) — lihat [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- API memvalidasi input dengan Zod, mengakses PostgreSQL lewat query berparameter (Drizzle/pg), dan menjalankan migrasi saat startup (18 migrasi, `0001`–`0018`, dicatat di `schema_migrations`).
+- Uang dihitung dengan PostgreSQL `numeric`; API mengirim nominal desimal sebagai string. Tidak ada float JS untuk uang.
+- Satu master Bus (`bus_id` UUID); dokumen historis memakai snapshot identitas yang dibekukan saat ditulis.
+
+Arsitektur lengkap: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Menjalankan
 
-Checkout sumber aplikasi yang dipin, bukan branch dokumen:
+### Prasyarat
+
+Node.js 24, npm, PostgreSQL 16 dengan `pgcrypto`, MinIO, dan Docker Engine/Compose v2 (bila memakai container). Tes browser memerlukan Python Playwright + Chromium.
+
+### Lokal (dev)
 
 ```bash
-git clone --branch build/auth https://github.com/garulangit/fimo-core-next.git
+git clone https://github.com/garulangit/fimo-core-next.git
 cd fimo-core-next
-git checkout --detach d3a088b0b853fe8760745999fc28fdab80c99f67
 npm ci
 npm run typecheck
 npm run build:api
 npm run build:web
 ```
 
-Untuk proses lokal, siapkan PostgreSQL, MinIO dan variabel lingkungan menurut [SETUP](docs/SETUP.md); jalankan `npm run start:api` dan `npm run start:web` pada terminal terpisah. Untuk Docker, siapkan berkas environment privat yang dijelaskan di SETUP lalu jalankan `docker compose --env-file /path/privat/fimo.env up -d --build`.
-
-URL Compose bawaan adalah `http://localhost:3000/login` **pada mesin tempat Compose berjalan**. Akun pertama dibuat operator melalui `scripts/bootstrap-admin.mjs`; signup publik tidak tersedia.
-
-## Screenshot aplikasi asli
-
-Diambil dari Next/Nest yang benar-benar berjalan pada SHA di atas, menggunakan PostgreSQL disposable dan data sintetis. Kondisi kosong pada sejumlah modul memang kondisi fixture, bukan mockup. [Galeri semua halaman dan manifest](docs/SCREENSHOTS.md).
-
-![Login FIMO](docs/screenshots/01-login.png)
-![Master Bus FIMO dengan data sintetis](docs/screenshots/02-buses.png)
-
-<details>
-<summary>Screenshot halaman lainnya (34 tangkapan)</summary>
-
-**/admin/users/[id]**
-
-![/admin/users/[id]](docs/screenshots/03-admin-users-detail.png)
-
-**/admin/users**
-
-![/admin/users](docs/screenshots/04-admin-users.png)
-
-**/agent**
-
-![/agent](docs/screenshots/05-agent.png)
-
-**/branding/alokasi** — redirect ke rekap pendapatan
-
-![/branding/alokasi](docs/screenshots/06-branding-alokasi.png)
-
-**/branding/bookings**
-
-![/branding/bookings](docs/screenshots/07-branding-bookings.png)
-
-**/branding/documents**
-
-![/branding/documents](docs/screenshots/08-branding-documents.png)
-
-**/branding/history**
-
-![/branding/history](docs/screenshots/09-branding-history.png)
-
-**/branding/kanban**
-
-![/branding/kanban](docs/screenshots/10-branding-kanban.png)
-
-**/branding**
-
-![/branding](docs/screenshots/11-branding.png)
-
-**/branding/pendapatan/klaim**
-
-![/branding/pendapatan/klaim](docs/screenshots/12-branding-pendapatan-klaim.png)
-
-**/branding/pendapatan**
-
-![/branding/pendapatan](docs/screenshots/13-branding-pendapatan.png)
-
-**/branding/pricing**
-
-![/branding/pricing](docs/screenshots/14-branding-pricing.png)
-
-**/branding/rekap-bus**
-
-![/branding/rekap-bus](docs/screenshots/15-branding-rekap-bus.png)
-
-**/branding/surat-berakhir**
-
-![/branding/surat-berakhir](docs/screenshots/16-branding-surat-berakhir.png)
-
-**/change-password**
-
-![/change-password](docs/screenshots/17-change-password.png)
-
-**/claim/[id]**
-
-![/claim/[id]](docs/screenshots/18-claim-detail.png)
-
-**/claim/kanban**
-
-![/claim/kanban](docs/screenshots/19-claim-kanban.png)
-
-**/claim/list**
-
-![/claim/list](docs/screenshots/20-claim-list.png)
-
-**/claim/master**
-
-![/claim/master](docs/screenshots/21-claim-master.png)
-
-**/claim/new**
-
-![/claim/new](docs/screenshots/22-claim-new.png)
-
-**/claim**
-
-![/claim](docs/screenshots/23-claim.png)
-
-**/claim/reports**
-
-![/claim/reports](docs/screenshots/24-claim-reports.png)
-
-**/claim/verify**
-
-![/claim/verify](docs/screenshots/25-claim-verify.png)
-
-**/home**
-
-![/home](docs/screenshots/26-home.png)
-
-**/notifications**
-
-![/notifications](docs/screenshots/27-notifications.png)
-
-**/**
-
-![/](docs/screenshots/28-dashboard.png)
-
-**/photo-stamp**
-
-![/photo-stamp](docs/screenshots/29-photo-stamp.png)
-
-**/search**
-
-![/search](docs/screenshots/30-search.png)
-
-**/spm**
-
-![/spm](docs/screenshots/31-spm.png)
-
-**/spm/penalties**
-
-![/spm/penalties](docs/screenshots/32-spm-penalties.png)
-
-**/spm/rates**
-
-![/spm/rates](docs/screenshots/33-spm-rates.png)
-
-**/spm/reconciliation**
-
-![/spm/reconciliation](docs/screenshots/34-spm-reconciliation.png)
-
-**/workspace/applications**
-
-![/workspace/applications](docs/screenshots/35-workspace-applications.png)
-
-**/workspace/drive**
-
-![/workspace/drive](docs/screenshots/36-workspace-drive.png)
-
-</details>
-
-
-## Struktur kode rujukan
-
-```text
-web/                 Next App Router, komponen, aset dan route proxy
-api/src/             Controller Nest, otorisasi, Drizzle dan layanan objek/PDF
-db/migrations/       12 migrasi SQL, dijalankan saat API mulai
-scripts/             Bootstrap admin operator
-tests/               SQL/API dan browser dengan fixture sintetis
-infra/minio/         Image MinIO
-compose.yaml         Empat layanan dan volume persisten
+Siapkan PostgreSQL dan MinIO lokal, lalu ekspor variabel lingkungan (backend **tidak** memuat `.env` otomatis):
+
+| Variabel | Dipakai | Keterangan |
+|---|---|---|
+| `DATABASE_URL` | API / bootstrap | URL PostgreSQL |
+| `WEB_ORIGIN` | API + web | Origin browser persis, termasuk port; harus sama di kedua proses |
+| `API_INTERNAL_URL` | web (build + runtime) | Alamat API yang bisa dijangkau Next; lokal `http://127.0.0.1:3001`, Compose `http://api:3001` |
+| `PORT` | API | Default `3001` |
+| `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | API | Endpoint + kredensial MinIO privat |
+| `POSTGRES_PASSWORD`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Compose | Kredensial layanan Compose |
+
+Jalankan API dan web di terminal terpisah:
+
+```bash
+npm run start:api   # node dist/api/main.js
+npm run start:web   # next start web
 ```
 
-Struktur tersebut berada di tree modul, bukan di branch dokumentasi sebelum merge.
+Untuk pengembangan interaktif: `npx --no-install next dev web --hostname 127.0.0.1 --port 3000` (web) dan `npx --no-install tsc -p api --watch` + `node --watch dist/api/main.js` (API). Buka `http://localhost:3000/login`. Jangan mencampur `localhost` dan `127.0.0.1` saat menguji form — pemeriksaan Origin bersifat exact-match.
 
-## Batas yang belum dipenuhi
+Akun pertama dibuat operator lewat `scripts/bootstrap-admin.mjs`. **Signup publik tidak tersedia.**
 
-- Main belum memuat kode aplikasi; merge dan penerimaan akhir dilakukan Muse.
-- Bridge percakapan eksternal Agent **belum ada**. Agent yang tersedia membaca sembilan scope data sesuai izin.
-- HTTPS publik dan konfigurasi Tailscale **tidak tersedia dalam tree**. Rencana akses privat dijelaskan di [DEPLOYMENT](docs/DEPLOYMENT.md).
-- Perbandingan UI yang tercatat bukan audit seluruh halaman secara piksel. Screenshot tidak membuktikan semua alur bisnis.
-- Audit eksternal menyeluruh, uji beban, disaster recovery produksi dan deployment produksi belum dinyatakan selesai.
+### Docker Compose (staging)
+
+```bash
+docker compose --env-file /path/privat/fimo.env up -d --build
+```
+
+File environment dibuat di luar repository (jangan commit kredensial). Detail lengkap: [docs/SETUP.md](docs/SETUP.md) dan [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Model izin (ringkas)
+
+Izin adalah **data**, bukan kode:
+
+- Tabel `permissions` (registry), `role_permissions`, `staff_permission_limits`, `module_registry`.
+- `authorize()` di `api/src/access.ts` menghitung ulang izin efektif pada **setiap request**: grant role → dikurangi pembatasan akun → difilter modul yang aktif (`module_registry.enabled`). **Tidak ada bypass superadmin** — superadmin mendapat semua izin lewat backfill dinamis + trigger auto-grant (migrasi `0017`), bukan lewat pengecualian kode.
+- Izin baru default **OFF**, kecuali superadmin. Role `custom` mendapat 4 izin baca: `platform.home.view`, `branding.documents.view`, `spm.view`, `photo_stamp.view` (migrasi `0018`).
+- Perubahan status modul tercatat di `module_state_history` (immutable, trigger audit) dan dikelola lewat halaman `/admin/modules`.
+- Gerbang keamanan yang tidak boleh diubah sepihak: `must_change_password` (HTTP 428), sesi maks 9 per akun / umur 20 jam, rate limit login (10/username, 50/IP per 15 menit), pemeriksaan Origin pada mutasi.
+- Penolakan 403/428/401 tampil sebagai **popup/modal** di atas halaman yang sedang dibuka; isian form dan file upload tetap utuh. Detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Aturan uang (tidak boleh dilanggar)
+
+- Uang memakai PostgreSQL `numeric`; nominal desimal dikirim API sebagai string.
+- **PPN 11%**, profit 7%. `monthlyRevenue = Math.round(basePrice / duration)`.
+- Snapshot harga **immutable** — harga booking lama tidak berubah saat tarif baru terbit. Penyesuaian hanya lewat **Override Total** resmi (kunci rasio).
+- Pricing adalah data: `pricing_versions` append-only + baris item per placement/durasi. Versi yang sudah terbit tidak diedit.
+- Denda SPM adalah **baris monitoring terpisah**, bukan pengurang subsidi. Ringkasan SPM hanya menghitung penalti yang sudah ditetapkan (keputusan owner, opsi a); `determine()` hanya untuk 5 kode terkunci: OP-001, OP-006, OP-009, OP-028 @ Rp500.000 dan OP-021 @ Rp1.000.000.
+- Operator ketiga memakai label generik **"Vendor Outsourcing SDM"**. String "PT ERA" dilarang di kode, dokumen, label, seed, dan tes.
+
+## Versi dan rilis
+
+- **Semver, patch adalah bilangan bulat tak terbatas** — revisi kecil hanya menaikkan patch (2.9.99 → 2.9.100 sah); minor/major hanya untuk rilis yang memang lebih besar.
+- **Versi adalah satu sumber kebenaran** (satu konstanta; footer membaca dari konstanta itu; `package.json` disamakan). **Muse yang menulis CHANGELOG** — Codex tidak menulis CHANGELOG, README, atau log.
+- **Production hanya bergerak atas gas eksplisit yang menyebut target dan versi.** "Oke"/"lanjut" bukan izin deploy.
+- Alur rilis: Codex branch → push + SHA → Muse audit diff → build/typecheck → migration ke staging → deploy staging → E2E + tes browser → lapor angka/screenshot → user tes → stable → snapshot `main` + backup + deploy prod (gas terpisah).
+- CI hanya cek, **tanpa auto-deploy**. Tidak ada push langsung ke `main`, tidak ada force-push; semua perubahan lewat branch + PR; **Muse yang merge**, Codex tidak merge.
+
+> Catatan: per 11 Desember 2026, penyatuan konstanta versi + footer masih dikerjakan di branch terpisah — footer di tree saat ini masih menampilkan label lama (`v.2.9.13`). Jangan menganggap label footer sebagai versi berjalan; versi berjalan adalah yang tercatat di CHANGELOG dan merge commit.
+
+## Skema branch agen
+
+| Branch | Pemilik |
+|---|---|
+| `muse/fhebry14` | Muse (lead/integrator) |
+| `codex/andhikafbry` | Codex A |
+| `codex/it.transjogja` | Codex B |
+| `codex/it.tji` | Codex (akun ketiga) |
+
+Satu branch per tugas, dari basis yang relevan (main atau HEAD staging live — bukan dari branch lama yang basi). Panduan lengkap untuk agen: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Aturan mengikat
+
+- **Tanpa layanan berbayar.** Workers Paid dan semua yang berbayar ditolak permanen.
+- **Codex hanya menerima data sintetis.** Jangan kirim data asli, backup prod, hash/password asli, token, atau dump DB ke Codex, repo, atau chat. Codex tidak memegang staging live, prod, atau DB.
+- Jangan commit kredensial, cookie, token sesi, file environment, atau `node_modules`.
+- "Jangan percaya laporan, percaya bukti" — klaim "berhasil" harus didukung pengujian nyata.
 
 ## Dokumentasi
 
-- [Aturan agen](AGENT.md)
-- [Changelog dan SHA modul](CHANGELOG.md)
-- [Inventaris tree](docs/INVENTORY.md) dan [daftar file per commit](docs/MODULE-FILES.json)
-- [Arsitektur](docs/ARCHITECTURE.md)
-- [Setup lokal dan Compose](docs/SETUP.md)
-- [Deployment dan rencana produksi](docs/DEPLOYMENT.md)
-- [Pengujian dan bukti](docs/TESTING.md)
-- [Galeri screenshot](docs/SCREENSHOTS.md)
-- [Urutan integrasi untuk Muse](docs/RELEASE.md)
+- [AGENT.md](AGENT.md) — aturan kerja agen di repo ini
+- [CONTRIBUTING.md](CONTRIBUTING.md) — cara kontribusi
+- [CHANGELOG.md](CHANGELOG.md) — riwayat rilis (ditulis Muse)
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur, modul, izin, invarian
+- [docs/SETUP.md](docs/SETUP.md) — setup lokal dan Compose
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — staging dan rencana produksi
+- [docs/TESTING.md](docs/TESTING.md) — pengujian dan bukti
+- [docs/INVENTORY.md](docs/INVENTORY.md) — inventaris tree (halaman, route API, migrasi)
+- [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) — galeri screenshot aplikasi berjalan
+- [docs/audit-permission-role.tsv](docs/audit-permission-role.tsv) — matriks audit izin × role
+
+> Catatan: beberapa dokumen di `docs/` (SETUP, DEPLOYMENT, TESTING, INVENTORY, RELEASE, SCREENSHOTS) masih merujuk pin v1.0.0 (`build/auth`) dan angka pengujian 9 Desember 2026. Isi teknisnya masih berlaku sebagai rujukan, tetapi angka/statusnya akan diperbarui menyusul. Dokumen yang menjadi sumber kebenaran saat ini adalah README ini, AGENT.md, dan docs/ARCHITECTURE.md.
+
+## Batas yang diketahui
+
+- Tarif denda branding (outdoor 1% / indoor 0,5% / aplikasi 1% per hari) dan `POST /pricing/app` (mutable tanpa audit/versi) **ikut ke main v3.0.0 apa adanya dan belum disahkan owner** — keduanya masih menunggu keputusan owner (lihat merge commit v3.0.0).
+- 4 izin `platform.audit.view`, `platform.modules.manage`, `platform.settings.manage`, `workspace.view` ada di staging sebagai orphan (upsert dari prod stable saat migrasi rehearsal) dan belum diputuskan mau di-seed di repo atau dihapus dari staging.
+- HTTPS publik, Tailscale, dan reverse proxy belum dikonfigurasi dalam tree; Compose adalah deployment satu host.
+- `MonthlyRevenueChart.tsx` + `ModuleTrendChart` adalah dead code sejak panel grafik dihapus dari dashboard; `echarts` kemungkinan menjadi dependensi tak terpakai — dibersihkan di tugas terpisah.
+- FIMO Agent (tanya-jawab) belum terintegrasi di Core Next; yang ada adalah Agent read-only berbasis scope SQL.
