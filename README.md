@@ -120,7 +120,7 @@ Izin adalah **data**, bukan kode:
 - Alur rilis: Codex branch → push + SHA → Muse audit diff → build/typecheck → migration ke staging → deploy staging → E2E + tes browser → lapor angka/screenshot → user tes → stable → snapshot `main` + backup + deploy prod (gas terpisah).
 - CI hanya cek, **tanpa auto-deploy**. Tidak ada push langsung ke `main`, tidak ada force-push; semua perubahan lewat branch + PR; **Muse yang merge**, Codex tidak merge.
 
-> Catatan: per 11 Desember 2026, penyatuan konstanta versi + footer masih dikerjakan di branch terpisah — footer di tree saat ini masih menampilkan label lama (`v.2.9.13`). Jangan menganggap label footer sebagai versi berjalan; versi berjalan adalah yang tercatat di CHANGELOG dan merge commit.
+> Catatan: sejak PR #13 (11 Desember 2026), versi sudah satu sumber kebenaran — konstanta `APP_VERSION` di `web/lib/version.ts`, footer membaca dari konstanta itu, dan `package.json` disamakan. Label footer kini menampilkan versi berjalan (`v.3.0.0`).
 
 ## Skema branch agen
 
