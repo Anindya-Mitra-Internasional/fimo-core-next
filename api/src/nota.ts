@@ -12,7 +12,7 @@ import {buildNotaDinasPdf,type NotaData,type NotaBookingRow} from './presentatio
 const optionalText=z.string().trim().max(4000).optional();
 const optionalDate=z.union([z.iso.date(),z.literal('')]).optional();
 const fields=z.object({booking_id:z.uuid().nullable().optional(),replaces:z.uuid().optional(),skema:z.enum(['SEKALI','TIGA_TAHAP']).optional(),
-  perihal:optionalText,catatan:optionalText,ref_no:optionalText,ref_date:optionalDate,ref_perihal:optionalText,doc_date:optionalDate,
+  perihal:optionalText,catatan:optionalText,ref_no:optionalText,ref_date:optionalDate,ref_perihal:optionalText,doc_date:optionalDate.refine(d=>!d?.startsWith('0000-')),
   pay_deadline:optionalDate,termin_1:optionalText,termin_2:optionalText,termin_3:optionalText}).strict();
 function parse(data:unknown){const r=fields.safeParse(data);if(!r.success)throw new BadRequestException('Data Nota Dinas tidak valid.');return r.data;}
 type Values=NotaData['totals'] & {members:NotaBookingRow[]};
@@ -89,10 +89,14 @@ export class NotaController{
       if(p.replaces){original=await memo(tx,p.replaces,true);if(original.status!=='FINAL')throw new ConflictException('Hanya nota FINAL dapat digantikan.');}
       const booking=p.booking_id===undefined?original?.booking_id??null:p.booking_id;
       const b=await verifyBooking(tx,booking),{body,terms}=content(p,original);
+      if(!p.doc_date)delete body.doc_date; // A replacement gets its own issue date.
       if(!body.perihal && b)body.perihal='Pengajuan administrasi branding '+b.brand_name+(b.company_name?' ('+b.company_name+')':'')+' periode '+b.start_date+' s.d. '+b.end_date+' — '+b.reference_no;
       const [n]=(await tx.execute(sql`INSERT INTO notas(booking_id,replaces,body,payment_terms,created_by,updated_by)
         VALUES(${booking},${p.replaces??null},${JSON.stringify(body)}::jsonb,${JSON.stringify(terms)}::jsonb,${actor.id},${actor.id}) RETURNING id,number,status,replaces`)).rows;
       await fileAudit(tx,actor.id,String(n.id),p.replaces?'nota.replace':'nota.create');return n;
+    }).catch(error=>{
+      if(error.cause?.code==='P0019')throw new ConflictException('Semua 999 nomor pada tanggal Nota ini sudah terpakai.');
+      throw error;
     });
   }
   @Get(':id/pdf')
@@ -109,6 +113,8 @@ export class NotaController{
     if(p.replaces!==undefined)throw new BadRequestException();
     return db.transaction(async tx=>{
       const m=await memo(tx,id,true);ensureDraft(m);await verifyBooking(tx,p.booking_id);
+      if(p.doc_date!==undefined && p.doc_date!==m.body?.doc_date)
+        throw new ConflictException('Tanggal Nota terkunci setelah nomor diterbitkan.');
       const {body,terms}=content(p,m);
       await tx.execute(sql`UPDATE notas SET body=${JSON.stringify(body)}::jsonb,payment_terms=${JSON.stringify(terms)}::jsonb,
         booking_id=${p.booking_id===undefined?m.booking_id:p.booking_id},updated_by=${actor.id},status='EDITED' WHERE id=${id}`);

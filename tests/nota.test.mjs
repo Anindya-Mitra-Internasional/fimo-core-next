@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {before,after,describe,it} from 'node:test';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
-import {spawn} from 'node:child_process';
+import {buildNotaDinasPdf} from '../dist/api/presentation/nota-pdf.js';
+import {readFile} from 'node:fs/promises';
+import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {Pool} from 'pg';
 import {PDFDocument} from 'pdf-lib';
 
+const pdfText=bytes=>execFileSync('pdftotext',['-','-'],{input:Buffer.from(bytes),encoding:'utf8'}).replace(/\s+/g,' ');
 const url=new URL(process.env.TEST_DATABASE_URL);
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname));
 const name='nota_'+randomUUID().replaceAll('-',''),dbUrl=new URL('/'+name,url).href;
@@ -54,7 +57,7 @@ after(async()=>{await stop();await pg.end();await admin.query('DROP DATABASE IF 
 const upload=(bytes)=>{const f=new FormData();f.set('file',new Blob([bytes],{type:'image/png'}),'synthetic.png');return f;};
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/d2kAAAAASUVORK5CYII=','base64');
 describe('Nota Dinas SQL',()=>{
-  it('allocates distinct consecutive Jakarta-month numbers before finalization, including concurrent creators',async()=>{
+  it('allocates distinct consecutive Jakarta-day numbers before finalization, including concurrent creators',async()=>{
     const created=await Promise.all(Array.from({length:15},()=>sql('INSERT INTO notas(created_by,updated_by) VALUES($1,$1) RETURNING number',[actor])));
     const [date]=await sql("SELECT to_char(booking_today(),'MM.DD.') prefix,to_char(booking_today(),'YYYY') AS year");
     const expected=Array.from({length:15},(_,i)=>date.prefix+String(i+1).padStart(3,'0')+'/AMI/U.6.10/NDN/'+date.year);
@@ -68,6 +71,30 @@ describe('Nota Dinas SQL',()=>{
   });
 });
 describe('Nota Dinas API and storage',()=>{
+  it('numbers by document day, resets on Jan 1 and protects dates and exhausted serials',async()=>{
+    const create=doc_date=>success('','POST',{doc_date});
+    const first=await create('2030-12-30');
+    assert.equal(first.number,'12.30.001/AMI/U.6.10/NDN/2030');
+    assert.equal((await create('2030-12-31')).number,'12.31.001/AMI/U.6.10/NDN/2030');
+    assert.equal((await create('2031-01-01')).number,'01.01.001/AMI/U.6.10/NDN/2031');
+    assert.equal((await create('2030-12-30')).number,'12.30.002/AMI/U.6.10/NDN/2030');
+    assert.equal((await call('/'+first.id,'PATCH',{doc_date:'2030-12-31'})).status,409);
+    assert.equal((await call('','POST',{doc_date:'2031-02-29'})).status,400);
+    await pg.query("INSERT INTO nota_daily_counters VALUES('2031-02-01',999)");
+    assert.equal((await call('','POST',{doc_date:'2031-02-01'})).status,409);
+  });
+  it('seeds the daily sequence from existing numbers and reserves deleted legacy serials',async()=>{
+    const c=await pg.connect();
+    try{
+      await c.query('BEGIN');
+      await c.query('DROP TRIGGER nota_day_fixed ON notas; DROP FUNCTION lock_nota_day(); DROP TABLE nota_daily_counters');
+      await c.query("INSERT INTO nota_counters VALUES('2030-12-01',8)");
+      await c.query("INSERT INTO file_audit(actor_id,entity_id,action,occurred_at) VALUES($1,gen_random_uuid(),'nota.create','2030-12-27 18:00:00+00')",[actor]);
+      await c.query(await readFile('db/migrations/0019_nota_daily.sql','utf8'));
+      const result=await c.query("SELECT last_no FROM nota_daily_counters WHERE document_day BETWEEN '2030-12-28' AND '2030-12-31' ORDER BY document_day");
+      assert.deepEqual(result.rows.map(r=>r.last_no),[8,2,1]);
+    }finally{await c.query('ROLLBACK');c.release();}
+  });
   it('denies missing sessions and unauthorized creation, and validates booking references',async()=>{
     assert.equal((await call('','GET',undefined,'anon')).status,401);assert.equal((await call('','GET',undefined,'none')).status,403);
     assert.equal((await call('','POST',{},'reader')).status,403);assert.equal((await call('','POST',{booking_id:randomUUID()})).status,400);
@@ -79,7 +106,21 @@ describe('Nota Dinas API and storage',()=>{
     const m=await success('/'+id);assert.deepEqual(m.payment_terms.termin_deadlines,['SYN termin 1','','SYN termin 3']);
     assert.equal(m.status,'EDITED');assert.equal(m.values.total,'111000.00');
     const draft=await call('/'+id+'/pdf');assert.equal(draft.status,200);
-    assert.ok((await PDFDocument.load(await draft.arrayBuffer())).getPageCount()>=2);
+    const bytes=await draft.arrayBuffer();
+    assert.ok((await PDFDocument.load(bytes)).getPageCount()>=2);
+    assert.match(pdfText(bytes),/Rute Yang Dilewati Jalur 5B.*Terminal Jombor/);
+  });
+  it('sorts unique frozen routes, paginates long detail and never substitutes a live route for a frozen blank',async()=>{
+    const m=await success('/'+id);
+    const row=bus_route_snapshot=>({...m.values.members[0],bus_route_snapshot,branding_buses:{route:'STALE'}});
+    const render=rows=>buildNotaDinasPdf({...m,totals:m.values},rows);
+    const bytes=await render([row('10'),row(' 2a '),row('2A'),row(null),row('1B'),
+      {...row('6'),bus_route_detail_snapshot:'SYN halte '.repeat(700)+'AKHIR'}]);
+    const text=pdfText(bytes);
+    assert.deepEqual([...text.matchAll(/Rute Yang Dilewati Jalur (\w+)/g)].map(m=>m[1]),['1B','2A','6','10']);
+    assert.match(text,/AKHIR/);
+    assert.ok((await PDFDocument.load(bytes)).getPageCount()>2);
+    assert.match(pdfText(await render([row(null)])),/Jalur bus belum tercatat/);
   });
   it('checks uploader, PNG content, size, presence and account signing privilege',async()=>{
     assert.equal((await call('/'+id+'/sign','POST',{})).status,400);

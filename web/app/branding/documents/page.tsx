@@ -169,6 +169,7 @@ async function DocumentsPage({
             <div>
               <label htmlFor="n_docdate">Tanggal nota dinas</label>
               <input id="n_docdate" name="doc_date" type="date" />
+              <small className="muted">Menentukan nomor dan terkunci setelah dibuat. Kosongkan untuk hari ini (WIB).</small>
             </div>
             <div>
               <label htmlFor="n_deadline">Batas pembayaran (skema 1x)</label>
