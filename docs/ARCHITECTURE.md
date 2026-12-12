@@ -120,4 +120,4 @@ Dashboard operasional (`/` — kalender operasional FullCalendar, KPI pendapatan
 
 ## Batas desain yang belum diverifikasi
 
-Belum ada bukti high availability, uji beban produksi, backup/restore operasional menyeluruh, konfigurasi Tailscale, atau reverse proxy HTTPS publik dalam tree. Docker Compose merupakan deployment satu host dengan volume lokal persisten. Footer masih menampilkan label versi lama (`v.2.9.13`, hardcode di `web/components/AppFooter.tsx`) — penyatuan konstanta versi dikerjakan di branch terpisah. `MonthlyRevenueChart.tsx` + `ModuleTrendChart` adalah dead code; `echarts` kemungkinan menjadi dependensi tak terpakai.
+Belum ada bukti high availability, uji beban produksi, backup/restore operasional menyeluruh, konfigurasi Tailscale, atau reverse proxy HTTPS publik dalam tree. Docker Compose merupakan deployment satu host dengan volume lokal persisten. Versi sudah satu sumber kebenaran (`APP_VERSION` di `web/lib/version.ts`; footer membaca konstanta itu, PR #13). `MonthlyRevenueChart.tsx` + `ModuleTrendChart` adalah dead code; `echarts` kemungkinan menjadi dependensi tak terpakai.
