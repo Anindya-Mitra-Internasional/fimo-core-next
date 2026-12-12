@@ -20,7 +20,7 @@ export function pagePermissions(path:string):string[]{
   if(path==='/claim'||path.startsWith('/claim/')){
     const permission=path==='/claim/reports'?'claim.reports.view':path==='/claim/master'?'claim.master.view':
       path==='/claim/verify'?'claim.claim.verify':path==='/claim'?'claim.dashboard.view':'claim.claim.view';
-    return [...new Set(['claim.dashboard.view',permission,...(path==='/claim/new'?['claim.claim.create']:[])])];
+    return [...new Set([permission,...(path==='/claim/new'?['claim.claim.create']:[])])];
   }
   return [];
 }

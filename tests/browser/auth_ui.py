@@ -27,7 +27,7 @@ with sync_playwright() as pw:
             page.locator('button[type=submit]').click()
         expect(page).to_have_url(base+'/home')
         page.goto(base+'/admin/users')
-        expect(page.get_by_role('heading',name='Manajemen User')).to_be_visible()
+        expect(page.get_by_role('heading',name='Manajemen Akses')).to_be_visible()
         page.locator('#username').fill('synthetic_'+mode)
         page.locator('#display_name').fill('Synthetic '+mode)
         page.locator('#role_code').select_option('custom')

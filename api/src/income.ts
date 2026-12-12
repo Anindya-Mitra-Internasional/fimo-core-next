@@ -136,7 +136,7 @@ export class IncomeController {
   }
   @Post('total')
   async total(@Req() req:RequestContext,@Body() raw:unknown){
-    const actor=await authorize(req,'branding.reports.view');if(!actor.permissions.includes('branding.booking.view'))throw new ForbiddenException();
+    const actor=await authorize(req,'branding.reports.view');if(!actor.permissions.includes('branding.booking.view'))throw new ForbiddenException('Laporan memerlukan izin melihat Booking.');
     const parsed=z.union([keys,z.object({itemKeys:keys,paymentDates})]).safeParse(raw);
     if(!parsed.success)throw new BadRequestException();
     const data=Array.isArray(parsed.data)?{itemKeys:parsed.data,paymentDates:{}}:parsed.data;
@@ -147,7 +147,8 @@ export class IncomeController {
   @Post('reports')
   async generate(@Req() req:RequestContext,@Body() raw:unknown,@Res({passthrough:true}) response:{setHeader:(k:string,v:string)=>void}) {
     const actor=await authorize(req,'branding.reports.view',true);
-    if(!['branding.booking.view','branding.documents.view'].every(p=>actor.permissions.includes(p)))throw new ForbiddenException();
+    if(!actor.permissions.includes('branding.booking.view'))throw new ForbiddenException('Laporan memerlukan izin melihat Booking.');
+    if(!actor.permissions.includes('branding.documents.view'))throw new ForbiddenException('Lampiran laporan memerlukan izin melihat Dokumen.');
     const parsed=z.object({action:z.enum(['preview','finalize']),reportMonth:month,itemKeys:keys,paymentDates:paymentDates.default({}),previewFingerprint:z.string().optional()}).strict().safeParse(raw);
     if(!parsed.success)throw new BadRequestException('Pilihan laporan tidak valid.');
     const input=parsed.data,items=await db.transaction(tx=>selection(tx,input.itemKeys,input.paymentDates));
@@ -182,7 +183,7 @@ export class IncomeController {
   @Get('reports/:id')
   async read(@Req() req:RequestContext,@Param('id',ParseUUIDPipe) id:string) {
     const actor=await authorize(req,'branding.reports.view');
-    if(!actor.permissions.includes('branding.documents.view'))throw new ForbiddenException();
+    if(!actor.permissions.includes('branding.documents.view'))throw new ForbiddenException('Lampiran laporan memerlukan izin melihat Dokumen.');
     const [file]=(await db.execute(sql`SELECT f.* FROM income_reports r JOIN file_objects f ON f.id=r.object_id WHERE r.id=${id}`)).rows;
     if(!file)throw new NotFoundException();
     const bytes=await getObject(String(file.object_key),String(file.version_id),String(file.checksum));

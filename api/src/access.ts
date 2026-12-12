@@ -34,7 +34,15 @@ export async function authorize(request: RequestContext, permission: string|null
   const actor = result.rows[0];
   if (!actor) throw new UnauthorizedException();
   if(actor.must_change_password && !allowPasswordChange)throw new HttpException('Password wajib diganti.',428);
-  if (permission && !actor.permissions.includes(permission)) throw new ForbiddenException();
+  if (permission && !actor.permissions.includes(permission)) {
+    // Explain the denial without changing the effective grants.
+    const [state]=(await pool.query(`
+      SELECT m.enabled, EXISTS(SELECT FROM staff_permission_limits WHERE staff_id=$1 AND permission=$2) limited
+      FROM permissions p JOIN module_registry m ON m.code=p.module WHERE p.code=$2`,[actor.id,permission])).rows;
+    if(state?.enabled===false) throw new ForbiddenException('Modul sedang dinonaktifkan. Minta admin memeriksa Status Modul.');
+    if(state?.limited) throw new ForbiddenException('Izin '+permission+' dibatasi khusus untuk akun Anda. Minta admin memeriksa pembatasan akun.');
+    throw new ForbiddenException('Izin '+permission+' belum diberikan. Minta admin memeriksa Manajemen Akses.');
+  }
   if (write && (!request.headers.origin || request.headers.origin !== process.env.WEB_ORIGIN))
     throw new ForbiddenException('Origin tidak sesuai.');
   return actor;

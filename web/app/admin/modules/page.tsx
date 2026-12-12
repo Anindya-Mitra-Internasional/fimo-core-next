@@ -1,3 +1,4 @@
+import AccessTabs from '@/components/AccessTabs';
 import {withRequestFeedback} from '@/lib/page-feedback';
 import ActionForm from '@/components/ActionForm';
 import StaffShell from '@/components/StaffShell';
@@ -5,14 +6,14 @@ import {apiRequest} from '@/lib/bus';
 import {requireContext} from '@/lib/platform';
 
 async function ModulesPage(){
-  await requireContext('platform.roles.manage');
+  const ctx=await requireContext('platform.roles.manage');
   const response=await apiRequest('/admin/modules');
   if(!response.ok)throw Error('Gagal membaca pengaturan modul.');
   const {modules,history}=await response.json() as {
     modules:{code:string;enabled:boolean}[];
     history:{module:string;enabled:boolean;changed_at:string;actor:string}[];
   };
-  return <StaffShell><h1>Status modul</h1><section className="card">
+  return <StaffShell><AccessTabs staff={ctx} active="modules" /><p className="subtitle">Perubahan berlaku untuk semua akun, termasuk superadmin.</p><section className="card">
     <table className="mtable"><thead><tr><th>Modul</th><th>Status</th><th>Aksi</th></tr></thead>
     <tbody>{modules.map(m=><tr key={m.code}><td>{m.code}</td><td>{m.enabled?'Aktif':'Nonaktif'}</td>
       <td>{m.code==='platform'?'Diperlukan untuk pengaturan akses':<ActionForm method="post" action={'/api/admin/modules/'+m.code}>

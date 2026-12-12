@@ -40,18 +40,18 @@ async function HomePage() {
       show: has("platform.dashboard.view"),
     },
     {
-      href: "/branding",
+      href: has("branding.dashboard.view") ? "/branding" : has("branding.reports.view") ? "/branding/pendapatan" : "/branding/documents",
       icon: Bus,
       name: "Branding TransJogja",
       desc: "Booking branding, data bus, pricelist, dan laporan pendapatan.",
-      show: has("branding.dashboard.view"),
+      show: has("branding.dashboard.view") || has("branding.reports.view") || has("branding.documents.view"),
     },
     {
-      href: "/claim",
+      href: has("claim.dashboard.view") ? "/claim" : "/claim/reports",
       icon: ClipboardList,
       name: "Klaim Subsidi",
       desc: "Pengajuan, verifikasi, dan laporan klaim subsidi operasional.",
-      show: has("claim.dashboard.view"),
+      show: has("claim.dashboard.view") || has("claim.reports.view"),
     },
     {
       href: "/spm",

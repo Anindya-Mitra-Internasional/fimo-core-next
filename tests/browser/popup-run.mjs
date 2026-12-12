@@ -30,7 +30,9 @@ try{
  }
  const {rows:[bus]}=await db.query("INSERT INTO buses(no_polisi) VALUES('AB SYNTHETIC POPUP') RETURNING id");
  env.POPUP_FIXTURES=JSON.stringify({...people,bus:bus.id});
+ env.WEB_ORIGIN='http://localhost:3000'; // Simulate a stale web setting. Nest still requires the exact browser Origin.
  await start(['node_modules/next/dist/bin/next','start','web','-H','127.0.0.1','-p','14631'],origin+'/login');
+ env.WEB_ORIGIN=origin;
  const test=spawn('python3',['tests/browser/popup.py'],{env,stdio:'inherit'});children.push(test);
  assert.equal((await once(test,'exit'))[0],0);
 }finally{
