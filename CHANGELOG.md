@@ -1,5 +1,56 @@
 # Changelog
 
+## v3.0.0 — rilis main, 11 Desember 2026
+
+Rilis pertama dari garis staging yang di-merge ke `main` via PR #11
+(commit merge `1b8ddca4528b33e389b8de884e6d3238c71bec31`, "Merge staging
+line ke main — v3.0.0"). Label v1.0.0 di `main` sebelumnya DISUPERSEDE;
+penomoran lanjut dari stable v2.9.14 (lini 2.10.xx dilewati, langsung
+v3.0.0 atas keputusan owner). Staging live saat merge:
+`cbbd392f6d0d4ce601a4b67fb7aa2df66d34d495`.
+
+### Isi rilis
+
+- **Branding indoor + bus 3D + pricelist v4** (branch
+  `codex-it.transjogja-mapping-branding-indoor-v1`): pemetaan tarif
+  interior, rekap bus live per slot, dialog booking branding dengan bus 3D
+  (CSS 3D + canvas 2D), dan pricelist v4 (16 outdoor v3 verbatim + 20
+  indoor, dipublish ke staging 10 Des 2026). Commit `e1609db`,
+  `e84c2c9`.
+- **Branding Aplikasi** (branch `codex-it.transjogja-branding-app-v1`):
+  simulasi iklan aplikasi (Home Slide + Pop Up), termin PKS, dan tabel
+  `branding_app_prices`. Commit `53f8ec8b`.
+- **Dashboard operasional** (branch
+  `codex-it.transjogja-dashboard-operasional-v1`): kalender operasional
+  FullCalendar, grafik pendapatan (echarts), dan gambar TTD
+  (signature_pad); kartu "Tren Aktivitas Modul" dan grafik pendapatan
+  kemudian dihapus atas keputusan owner, kalender menggantikan posisi
+  Tren. Commit `d794423`, `44c07b48`, `a945ca57`.
+- **Permission/role + popup penolakan** (branch
+  `codex/it.transjogja/permission-role-popup` lalu
+  `codex/andhikafbry/permission-role-popup`): backfill superadmin dinamis
+  + trigger auto-grant izin baru (migration 0017), pengaman drift
+  `module_registry` (`module_state_history` + halaman `/admin/modules`),
+  grant default custom 4 izin baca (migration 0018), dan semua penolakan
+  403/428/401 menjadi popup/modal dengan isian form tetap utuh.
+  Commit `8f42e392`, `7dc9aa47`, `cbbd392`.
+- **Versi footer v3.0.0**: satu sumber kebenaran versi
+  (`web/lib/version.ts` → `APP_VERSION`), field `version` di
+  `package.json` root disamakan ke `3.0.0`, footer membaca konstanta
+  (sebelumnya hardcode `v.2.9.13`).
+
+### Catatan — ikut apa adanya, belum disahkan owner
+
+- Tarif denda branding buatan Codex — outdoor 1%, indoor 0,5%, aplikasi
+  1% per hari, mengalir ke pendapatan + klaim — **belum disahkan owner**.
+  Putuskan sebelum dipakai sebagai dasar penagihan.
+- `POST /pricing/app` dapat mengubah harga tanpa versi/audit (melanggar
+  aturan pricing append-only) — **nasibnya belum diputuskan**.
+- Empat izin orphan di staging (`platform.audit.view`,
+  `platform.modules.manage`, `platform.settings.manage`,
+  `workspace.view`) dibiarkan apa adanya; keputusan seed vs hapus masih
+  menunggu owner.
+
 ## v1.0.0 — kandidat integrasi, 9 Desember 2026
 
 Riwayat berikut adalah commit nyata yang sudah dipush pada branch modul. Tidak menyatakan merge ke main, tag rilis, atau audit menyeluruh selesai. Tanggal memakai UTC; waktu Jakarta adalah UTC+7.

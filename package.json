@@ -1,5 +1,6 @@
 {
   "name": "fimo-core-next",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit -p api && tsc --noEmit -p web",
