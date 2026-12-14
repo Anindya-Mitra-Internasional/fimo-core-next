@@ -30,8 +30,9 @@ async function StaffShell({children}:{children:React.ReactNode}) {
     moduleAccess:{workspace:{read:has('workspace.applications')||has('workspace.drive'),write:false},agent:{read:has('agent.use'),write:false},photo_stamp:{read:has('photo_stamp.view'),write:false},claim:{read:Object.values(claimAccess).some(Boolean),write:has('claim.claim.edit')},branding:{read:brandingVisible,write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess:{...featureAccess,...claimAccess,'platform.home':has('platform.home.view'),'platform.dashboard':has('platform.dashboard.view'),'workspace.applications':has('workspace.applications'),'workspace.drive':has('workspace.drive')}};
   return <>
     <Splash/><Suspense fallback={null}><NavProgress/></Suspense>
+    <a className="skip-main" href="#main-content">Lewati navigasi</a>
     <div className="orbs"/><div className="shell">
-      <aside className="sidebar"><div className="brand brand-logo"><div style={{width:148}}><LogoFull/></div>
+      <aside className="sidebar" id="staff-sidebar" aria-label="Menu staf"><div className="brand brand-logo"><div style={{width:148}}><LogoFull/></div>
         <div className="oms" style={{fontSize:15,marginTop:2}}>FIMO<span className="grad-text">.</span></div></div>
         <NavLinks {...navigation} permissions={staff.permissions}/>
       </aside>
@@ -40,7 +41,7 @@ async function StaffShell({children}:{children:React.ReactNode}) {
         <div className="app-header-actions">{(has('platform.search.view')||has('branding.bus.view')) && <GlobalSearch global={has('platform.search.view')}/>}<ThemeToggle/>{has("platform.notifications.view")&&<NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>}
           <AccountMenu displayName={staff.display_name} username={staff.username} roles={[roleLabel(staff.role)]}/>
         </div></header>
-        <main className="main page-enter">
+        <main id="main-content" tabIndex={-1} className="main page-enter">
           {children}<AppFooter/>
         </main>
       </div>

@@ -1,3 +1,4 @@
+import PaymentDeadlines from "./PaymentDeadlines";
 import {withRequestFeedback} from '@/lib/page-feedback';
 import ActionForm from '@/components/ActionForm';
 import { ClipboardList, ScrollText } from "lucide-react";
@@ -131,72 +132,36 @@ async function DocumentsPage({
           <ScrollText size={18} /> Nota Dinas ke Legal
         </h3>
         {canManage && (
-          <ActionForm action={createNota} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 14 }}>
-            <div>
-              <label htmlFor="n_booking">Booking terkait</label>
-              <select id="n_booking" name="booking_id">
-                <option value="">— tanpa booking —</option>
-                {[...bookingGroups.values()].map(({ booking: b, busCount }) => (
-                  <option key={b.id} value={b.id}>
-                    {b.reference_no ?? "REF-—"} - {b.company_name ?? b.brand_name} - {b.start_date} s.d. {b.end_date} ({busCount} bus)
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="n_skema">Skema pembayaran</label>
-              <select id="n_skema" name="skema">
-                <option value="SEKALI">1 kali</option>
-                <option value="TIGA_TAHAP">3 tahap</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="n_perihal">Perihal</label>
-              <input id="n_perihal" name="perihal" />
-            </div>
-            <div>
-              <label htmlFor="n_ref">No. surat referensi klien</label>
-              <input id="n_ref" name="ref_no" placeholder="17/WM/PM/2026" />
-            </div>
-            <div>
-              <label htmlFor="n_refdate">Tanggal surat referensi</label>
-              <input id="n_refdate" name="ref_date" type="date" />
-            </div>
-            <div>
-              <label htmlFor="n_refperihal">Perihal surat referensi</label>
-              <input id="n_refperihal" name="ref_perihal" placeholder="Persetujuan Syarat dan Kondisi" />
-            </div>
-            <div>
-              <label htmlFor="n_docdate">Tanggal nota dinas</label>
-              <input id="n_docdate" name="doc_date" type="date" />
-              <small className="muted">Menentukan nomor dan terkunci setelah dibuat. Kosongkan untuk hari ini (WIB).</small>
-            </div>
-            <div>
-              <label htmlFor="n_deadline">Batas pembayaran (skema 1x)</label>
-              <input id="n_deadline" name="pay_deadline" type="date" />
-            </div>
-            <div>
-              <label htmlFor="n_t1">Batas termin 1 (skema 3 tahap)</label>
-              <input id="n_t1" name="termin_1" placeholder="cth. 7 Mei 2026" />
-            </div>
-            <div>
-              <label htmlFor="n_t2">Batas termin 2</label>
-              <input id="n_t2" name="termin_2" />
-            </div>
-            <div>
-              <label htmlFor="n_t3">Batas termin 3</label>
-              <input id="n_t3" name="termin_3" />
-            </div>
-            <div>
-              <label htmlFor="n_catatan">Catatan</label>
-              <input id="n_catatan" name="catatan" />
-            </div>
-            <div style={{ alignSelf: "end" }}>
-              <button className="btn primary" type="submit">Buat Nota Dinas</button>
-            </div>
+          <ActionForm action={createNota} style={{marginBottom: 16}}>
+            <fieldset className="staff-fields">
+              <legend>Informasi nota</legend>
+              <label htmlFor="n_booking">Booking terkait
+                <select id="n_booking" name="booking_id">
+                  <option value="">— tanpa booking —</option>
+                  {[...bookingGroups.values()].map(({ booking: b, busCount }) => (
+                    <option key={b.id} value={b.id}>
+                      {b.reference_no ?? "REF-—"} - {b.company_name ?? b.brand_name} - {b.start_date} s.d. {b.end_date} ({busCount} bus)
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label htmlFor="n_perihal">Perihal
+                <input id="n_perihal" name="perihal" placeholder="Otomatis jika ada booking" />
+              </label>
+              <label htmlFor="n_docdate">Tanggal nota dinas<input id="n_docdate" name="doc_date" type="date" /><small className="muted">Menentukan nomor dan terkunci setelah dibuat. Kosongkan untuk hari ini (WIB).</small></label>
+              <label htmlFor="n_catatan">Catatan<input id="n_catatan" name="catatan" /></label>
+            </fieldset>
+            <fieldset className="staff-fields">
+              <legend>Surat referensi klien</legend>
+              <label htmlFor="n_ref">No. surat referensi klien<input id="n_ref" name="ref_no" placeholder="17/WM/PM/2026" /></label>
+              <label htmlFor="n_refdate">Tanggal surat referensi<input id="n_refdate" name="ref_date" type="date" /></label>
+              <label htmlFor="n_refperihal">Perihal surat referensi<input id="n_refperihal" name="ref_perihal" placeholder="Persetujuan Syarat dan Kondisi" /></label>
+            </fieldset>
+            <PaymentDeadlines />
+            <button className="btn primary" type="submit">Buat Nota Dinas</button>
           </ActionForm>
         )}
-        <div style={{ overflowX: "auto" }}>
+        <div style={{ overflowX: "auto" }} role="region" aria-label="Daftar Nota Dinas" tabIndex={0}>
           <table className="dt-table">
             <thead><tr><th>Nomor</th><th>Booking</th><th>Skema</th><th>Status</th><th>Dokumen</th>{canManage && <th>Aksi</th>}</tr></thead>
             <tbody>
@@ -264,8 +229,8 @@ async function DocumentsPage({
       </p>
       {canManage && (
         <ActionForm action={record} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-          <input name="brand_name" placeholder="Nama brand" required style={{ maxWidth: 220 }} />
-          <input name="company_name" placeholder="Nama PT" style={{ maxWidth: 220 }} />
+          <input name="brand_name" aria-label="Nama brand" placeholder="Nama brand" required style={{ maxWidth: 220 }} />
+          <input name="company_name" aria-label="Nama PT" placeholder="Nama PT" style={{ maxWidth: 220 }} />
           <button className="btn" type="submit">Buat record</button>
         </ActionForm>
       )}
@@ -277,13 +242,13 @@ async function DocumentsPage({
         <h3 style={{ marginTop: 0 }}>Foto Branding Bus</h3>
         {canManage && (
           <ActionForm action={photo} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-            <select name="bus_id" required style={{ maxWidth: 220 }}>
+            <select name="bus_id" aria-label="Bus untuk foto" required style={{ maxWidth: 220 }}>
               <option value="">— pilih bus —</option>
               {(buses ?? []).map((b) => (
                 <option key={b.id} value={b.id}>{b.no_polisi}</option>
               ))}
             </select>
-            <input type="file" name="file" accept="image/jpeg,image/png" required style={{ maxWidth: 260 }} />
+            <input type="file" aria-label="Foto bus" name="file" accept="image/jpeg,image/png" required style={{ maxWidth: 260 }} />
             <button className="btn" type="submit">Unggah foto</button>
           </ActionForm>
         )}

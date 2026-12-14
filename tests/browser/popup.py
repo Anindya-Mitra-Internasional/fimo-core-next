@@ -161,10 +161,20 @@ with sync_playwright() as pw:
     assert len(sql('SELECT id FROM notas'))==2
     passed('delete server action denied without deleting draft or closing original confirmation')
     reset();context.close()
-    # Fresh direct requests have no previous page to preserve, but still show a modal.
-    context=browser.new_context();page=context.new_page();page.goto(base+'/branding/documents')
-    popup(page,401,base+'/branding/documents');passed('direct anonymous page opens login modal')
-    context.close()
+    # Direct loads should reach the login form in the same tab.
+    for route, stale in [('/', False), ('/branding/documents', False), ('/', True)]:
+        context=browser.new_context()
+        if stale:
+            context.add_cookies([{'name':'fimo_session','value':'unissued-session','url':base}])
+        page=context.new_page()
+        page.goto(base+route)
+        expect(page).to_have_url(base+'/login')
+        expect(page.locator('#username')).to_be_visible()
+        expect(page.locator('dialog.request-feedback[open]')).to_have_count(0)
+        expect(page.get_by_text('Halaman belum dapat dibuka.',exact=True)).to_have_count(0)
+        assert len(context.pages)==1
+        passed('direct login '+route+(' with invalid session' if stale else ' without session'))
+        context.close()
     context=browser.new_context();context.add_cookies([{'name':'fimo_session','value':fixtures['custom']['token'],'url':base}]);page=context.new_page()
     for route,selector in [('/home','main'),('/branding/documents','text=Nota Dinas ke Legal'),('/spm','text=Denda SPM'),('/photo-stamp','iframe[title="PhotoStamp — Laporan Lembur"]')]:
         page.goto(base+route);expect(page.locator(selector).first).to_be_visible()

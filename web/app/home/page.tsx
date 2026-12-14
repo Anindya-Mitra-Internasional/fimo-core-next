@@ -6,6 +6,7 @@ import {
   Bus,
   Camera,
   ClipboardList,
+  Files,
   FolderOpen,
   Gauge,
   LayoutDashboard,
@@ -47,6 +48,13 @@ async function HomePage() {
       show: has("branding.dashboard.view") || has("branding.reports.view") || has("branding.documents.view"),
     },
     {
+      href: "/branding/documents",
+      icon: Files,
+      name: "Dokumen Branding",
+      desc: "Buka Nota Dinas, dokumen transaksi dan foto bus.",
+      show: has("branding.documents.view") && !has("branding.dashboard.view"),
+    },
+    {
       href: has("claim.dashboard.view") ? "/claim" : "/claim/reports",
       icon: ClipboardList,
       name: "Klaim Subsidi",
@@ -64,7 +72,7 @@ async function HomePage() {
       href: "/agent",
       icon: Bot,
       name: "Agent",
-      desc: "Asisten data internal: tanya-jawab dan rekap atas data operasional.",
+      desc: "Lihat data operasional dari sumber yang diizinkan untuk akun Anda.",
       show: has("agent.use"),
     },
     {

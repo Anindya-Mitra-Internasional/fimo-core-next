@@ -21,6 +21,13 @@ export default function OperationsCalendar({today, categories, analytics}:{today
   const [entries,setEntries] = useState<Entry[]>([]);
   const [status,setStatus] = useState("");
   const [retry,setRetry] = useState(0);
+  const detailPane = useRef<HTMLElement>(null);
+  function selectDay(day: string) {
+    setSelected(day);
+    detailPane.current?.scrollTo(0, 0);
+    detailPane.current?.focus({preventScroll:true});
+    detailPane.current?.scrollIntoView({block:"nearest"});
+  }
   const calendar = useRef<FullCalendar>(null);
 
   useEffect(()=>{
@@ -48,26 +55,33 @@ export default function OperationsCalendar({today, categories, analytics}:{today
     groups.set(key,group);
   }
   const details = visible.filter(row=>row.day===selected);
-  return <section className="card operations-calendar">
-    <h2>Kalender operasional</h2>
+  return <section id="kalender" tabIndex={-1} className="card operations-calendar">
+    <div className="agenda-head"><h2>Kalender operasional</h2>
     <label>Jenis agenda <select value={filter} onChange={e=>{setFilter(e.target.value);countDashboardEvent(analytics,"agenda-filter");}}>
       <option value="">Semua</option>{categories.map(c=><option key={c}>{c}</option>)}
-    </select></label>
+    </select></label></div>
     <div className="operations-calendar-grid"><div>
       <FullCalendar ref={calendar} plugins={[dayGrid,list]} locale={indonesian} initialDate={today}
         initialView="dayGridMonth" firstDay={1} height="auto" dayMaxEvents={3}
         headerToolbar={{left:"prev,next today",center:"title",right:"dayGridMonth,listWeek"}}
         buttonText={{today:"Hari ini",month:"Bulan",list:"Agenda"}} noEventsText="Tidak ada agenda"
-        datesSet={({startStr,endStr})=>{
+        datesSet={({startStr,endStr,view})=>{
           const start=startStr.slice(0,10),end=endStr.slice(0,10);
           setRange(prev=>prev.start===start && prev.end===end ? prev : {start,end});
-          setSelected(prev=>prev>=start && prev<end?prev:start);
+          const first = view.currentStart.toLocaleDateString("sv-SE");
+          const until = view.currentEnd.toLocaleDateString("sv-SE");
+          setSelected(prev => {
+            if (today >= first && today < until) return today;
+            return prev >= first && prev < until ? prev : first;
+          });
         }}
         events={Array.from(groups.values(),g=>({start:g.day,title:g.count+" "+g.category,
           color:colors[g.category],allDay:true,extendedProps:{day:g.day}}))}
-        eventClick={({event})=>setSelected(event.extendedProps.day)}
-        navLinks navLinkDayClick={date=>setSelected([date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-"))}
-      /></div><aside aria-live="polite"><h3>{new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeZone:"UTC"}).format(new Date(selected+"T00:00:00Z"))}</h3>
+        eventInteractive
+        dayCellClassNames={({date}) => date.toLocaleDateString("sv-SE") === selected ? "agenda-selected" : ""}
+        eventClick={({event})=>selectDay(event.extendedProps.day)}
+        navLinks navLinkDayClick={date => selectDay(date.toLocaleDateString("sv-SE"))}
+      /></div><aside tabIndex={-1} ref={detailPane} aria-label="Rincian agenda" aria-live="polite"><h3>{new Intl.DateTimeFormat("id-ID",{dateStyle:"long",timeZone:"UTC"}).format(new Date(selected+"T00:00:00Z"))}</h3>
       {status && <p>{status} {status.startsWith("Gagal") && <button onClick={()=>setRetry(n=>n+1)}>Coba lagi</button>}</p>}
       {!status && !details.length && <p className="muted">Tidak ada agenda pada tanggal ini.</p>}
       {details.map((row,i)=><p key={i}><small>{row.category}</small><br/><a href={row.href} onClick={()=>countDashboardEvent(analytics,"agenda-open")}>{row.title}</a></p>)}

@@ -129,7 +129,7 @@ async function UserAccessPage({
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "flex-start" }}>
                 <ActionForm method="post" action={`/api/admin/users/${profile.id}`} encType="multipart/form-data">
                   <input type="hidden" name="action" value="signature" />
-                  <input type="file" name="file" accept="image/png" required style={{ maxWidth: 180 }} />
+                  <input type="file" aria-label="Berkas tanda tangan PNG" name="file" accept="image/png" required style={{ maxWidth: 180 }} />
                   <button className="btn ghost small" type="submit" style={{ marginTop: 4 }}>
                     Unggah TTD
                   </button>

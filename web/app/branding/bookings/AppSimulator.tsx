@@ -8,7 +8,7 @@ const areas=["POPUP","HOME_SLIDE"] as const;
 type Area=typeof areas[number];
 function includesArea(pkg:AppPackage,area:Area){return pkg==="HOME_POPUP"||pkg===area}
 export function AppSimulator({media,start,end,added,onAdd,showStatus}:{media:AppMedia;start:string;end:string;
-  added:AppSelection[];onAdd:(choice:AppSelection|null,end:string)=>void;showStatus:boolean}){
+  added:AppSelection[];onAdd:(choice:AppSelection|null,end:string)=>boolean;showStatus:boolean}){
   const selection=added[0];
   const [months,setMonths]=useState(selection?.months??([1,3,6,12].find(n=>start&&packageEnd(start,n)===end)??1));
   const until=packageEnd(start,months);
@@ -19,13 +19,12 @@ export function AppSimulator({media,start,end,added,onAdd,showStatus}:{media:App
   function apply(selected:Area[],duration:number){
     const pkg=selected.length===2?"HOME_POPUP":selected[0];
     const price=media.prices.find(p=>p.package===pkg&&p.months===duration);
-    onAdd(price??null,packageEnd(start,duration));
+    return onAdd(price??null,packageEnd(start,duration));
   }
   const selected=areas.filter(a=>selection&&includesArea(selection.package,a));
   function changeDuration(duration:number){
-    setMonths(duration);
     const through=packageEnd(start,duration);
-    apply(selected.filter(a=>!occupied(a,through).length),duration);
+    if (apply(selected.filter(a=>!occupied(a,through).length),duration)) setMonths(duration);
   }
   function areaButton(area:Area,card=false){
     const price=media.prices.find(p=>p.package===area&&p.months===months);

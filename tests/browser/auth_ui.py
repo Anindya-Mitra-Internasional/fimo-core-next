@@ -11,11 +11,10 @@ with sync_playwright() as pw:
         context=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
         page=context.new_page()
         page.goto(base+'/branding/buses')
-        expect(page.locator('dialog.request-feedback[open]')).to_be_visible()
-        with context.expect_page() as opened:
-            page.get_by_role('link',name='Login ulang',exact=True).click()
-        original=page;page=opened.value
-        expect(original).to_have_url(base+'/branding/buses')
+        expect(page).to_have_url(base+'/login')
+        expect(page.locator('#username')).to_be_visible()
+        expect(page.locator('dialog.request-feedback[open]')).to_have_count(0)
+        assert len(context.pages)==1
         page.locator('#username').fill('superadmin')
         page.locator('#password').fill('SyntheticBrowser123' if mode=='desktop' else 'SyntheticBrowser456')
         page.get_by_role('button',name='Masuk',exact=True).click()
@@ -46,7 +45,9 @@ with sync_playwright() as pw:
         page.get_by_role('menuitem',name='Keluar').click()
         expect(page).to_have_url(base+'/login')
         page.goto(base+'/admin/users')
-        expect(page).to_have_url(base+'/admin/users')
-        expect(page.locator('dialog.request-feedback[open]')).to_be_visible()
+        expect(page).to_have_url(base+'/login')
+        expect(page.locator('#username')).to_be_visible()
+        expect(page.locator('dialog.request-feedback[open]')).to_have_count(0)
+        assert len(context.pages)==1
         context.close()
     browser.close()

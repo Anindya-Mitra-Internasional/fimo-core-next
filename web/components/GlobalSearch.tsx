@@ -48,6 +48,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
     pending.current?.abort();
     const needle = value.trim();
     if (needle.length < 2) {
+      setLoading(false);
       setGroups([]);
       setOpen(false);
       return;
@@ -55,6 +56,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
     const request = new AbortController();
     pending.current = request;
     setLoading(true);
+    setOpen(true);
     timer.current = setTimeout(async () => {
       try {
         const res = await clientFetch(`/api/${global?'search':'buses'}?q=${encodeURIComponent(needle)}`, { signal: request.signal });
@@ -63,11 +65,10 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
         if (request.signal.aborted) return;
         setGroups(global ? json.groups : [{ key: "bus", label: "Bus", hits: json.slice(0, 8).map((bus: { no_polisi: string; route: string | null }) =>
           ({ title: bus.no_polisi, subtitle: bus.route ?? "", href: "/branding/buses?q=" + encodeURIComponent(bus.no_polisi) })) }]);
-        setOpen(true);
       } catch {
         if (request.signal.aborted) return;
         setGroups([]);
-        setOpen(true);
+        setOpen(false);
       } finally {
         if (!request.signal.aborted) setLoading(false);
       }
@@ -86,7 +87,16 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
   const total = groups.reduce((n, g) => n + g.hits.length, 0);
 
   return (
-    <div className="global-search" ref={boxRef}>
+    <div className="global-search" ref={boxRef}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          boxRef.current?.querySelector("input")?.focus();
+          setOpen(false);
+        }
+      }}
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}>
       <ActionForm
         role="search"
         onSubmit={(e) => {
@@ -101,17 +111,19 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
           onFocus={() => {
             if (groups.length) setOpen(true);
           }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-          }}
-          placeholder="Cari nopol, brand, klaim…"
+          placeholder="Cari…"
+          enterKeyHint="search"
+          aria-describedby="search-help"
           aria-label="Pencarian global"
           autoComplete="off"
         />
       </ActionForm>
+      <span id="search-help" className="sr-only">
+        {global ? "Cari nopol, brand, klaim atau menu. " : "Cari bus. "}Ketik minimal dua karakter.
+      </span>
       {open && q.trim().length >= 2 && (
         <div className="gs-dropdown">
-          {loading && <div className="gs-empty">Mencari…</div>}
+          {loading && <div role="status" className="gs-empty">Mencari…</div>}
           {!loading && total === 0 && (
             <div className="gs-empty">Tidak ada saran untuk “{q.trim()}”. Tekan Enter untuk pencarian penuh.</div>
           )}

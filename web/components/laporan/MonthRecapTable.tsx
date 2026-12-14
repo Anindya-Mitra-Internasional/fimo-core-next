@@ -62,7 +62,7 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
 
   return (
     <>
-      <div className="table-scroll laporan-anim">
+      <div className="table-scroll laporan-anim income-months">
         <table className="mtable dt-table">
           <thead>
             <tr>
@@ -81,7 +81,7 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
               const claimed=r.groups.filter(g=>g.reportId).length;
               return [
                 <tr key={r.key} className="dt-row" style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}>
-                  <td>
+                  <td className="month-toggle">
                     <button
                       type="button"
                       className="btn ghost small"
@@ -93,15 +93,15 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
                       <ChevronDown size={14} className={`chev ${isOpen ? "open" : ""}`} />
                     </button>
                   </td>
-                  <td className="muted">{(curPage - 1) * effPer + i + 1}</td>
-                  <td><strong>{r.label}</strong></td>
-                  <td className="dt-num">{r.contracts}</td>
-                  <td className="dt-num">{r.buses}</td>
-                  <td className="dt-num">{formatRupiah(r.revenue)}</td>
-                  <td className="dt-num">{formatRupiah(r.cumulative)}</td><td>{claimed===0?"Belum diklaim":claimed===r.groups.length?"Sudah diklaim":`Sebagian · ${claimed}/${r.groups.length}`}</td>
+                  <td className="month-number muted">{(curPage - 1) * effPer + i + 1}</td>
+                  <td className="m-main"><strong>{r.label}</strong></td>
+                  <td data-label="Kontrak aktif" className="dt-num">{r.contracts}</td>
+                  <td data-label="Bus terpasang" className="dt-num">{r.buses}</td>
+                  <td data-label="Pendapatan" className="dt-num">{formatRupiah(r.revenue)}</td>
+                  <td data-label="Kumulatif" className="dt-num">{formatRupiah(r.cumulative)}</td><td data-label="Klaim">{!r.groups.length ? "—" : claimed===0?"Belum diklaim":claimed===r.groups.length?"Sudah diklaim":`Sebagian · ${claimed}/${r.groups.length}`}</td>
                 </tr>,
                 isOpen ? (
-                  <tr key={r.key + "-detail"} className="dt-expanded-row">
+                  <tr key={r.key + "-detail"} className="dt-expanded-row m-detail">
                     <td colSpan={8} className="lap-expand" style={{ background: "var(--surface-2)", padding: "10px 14px" }}>
                       <div className="small-text" style={{ fontWeight: 600, marginBottom: 6 }}>
                         Rincian per branding — {r.label}
@@ -118,15 +118,15 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
                         <tbody>
                           {r.groups.map((g) => (
                             <tr key={g.key}>
-                              <td><strong>{g.brand}</strong><div>{g.reference}{g.ordinal && ` · Termin ${g.ordinal} · Jatuh tempo ${g.due}`}</div></td>
-                              <td>{g.company ?? "-"}</td>
-                              <td className="dt-num">{g.buses}</td>
-                              <td className="dt-num">{formatRupiah(g.revenue)}{g.ordinal&&g.reportId&&<div>Pokok {formatRupiah(g.principal)} · Denda outdoor {formatRupiah(g.outdoorPenalty)} · indoor {formatRupiah(g.indoorPenalty)}{g.appPenalty && Number(g.appPenalty)>0 && " · App "+formatRupiah(g.appPenalty)}</div>}</td>
-                              <td>{g.reportId?<a href={'/api/branding/income/reports/'+g.reportId}>Sudah diklaim · Lihat laporan</a>:'Belum diklaim'}</td>
+                              <td className="m-main"><strong>{g.brand}</strong><div>{g.reference}{g.ordinal && ` · Termin ${g.ordinal} · Jatuh tempo ${g.due}`}</div></td>
+                              <td data-label="Perusahaan">{g.company ?? "-"}</td>
+                              <td data-label="Bus" className="dt-num">{g.buses}</td>
+                              <td data-label="Pendapatan" className="dt-num"><div>{formatRupiah(g.revenue)}{g.ordinal&&g.reportId&&<div>Pokok {formatRupiah(g.principal)} · Denda outdoor {formatRupiah(g.outdoorPenalty)} · indoor {formatRupiah(g.indoorPenalty)}{g.appPenalty && Number(g.appPenalty)>0 && " · App "+formatRupiah(g.appPenalty)}</div>}</div></td>
+                              <td data-label="Klaim">{g.reportId?<a href={'/api/branding/income/reports/'+g.reportId}>Sudah diklaim · Lihat laporan</a>:'Belum diklaim'}</td>
                             </tr>
                           ))}
                           {r.groups.length === 0 && (
-                            <tr><td colSpan={4} className="muted">Tidak ada rincian.</td></tr>
+                            <tr><td colSpan={5} className="muted">Tidak ada rincian.</td></tr>
                           )}
                         </tbody>
                       </table>
@@ -139,16 +139,17 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
               <tr><td colSpan={8} className="muted" style={{ textAlign: "center", padding: 18 }}>Belum ada data pendapatan.</td></tr>
             )}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={5}><strong>{totalLabel}</strong></td>
-              <td className="dt-num"><strong>{formatRupiah(grandTotal)}</strong></td>
-              <td className="dt-num"><strong>{formatRupiah(grandTotal)}</strong></td>
-            </tr>
-          </tfoot>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={5}><strong>{totalLabel}</strong></td>
+                <td className="dt-num" colSpan={3}><strong>{formatRupiah(grandTotal)}</strong></td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px 14px", flexWrap: "wrap" }}>
+      {rows.length > 0 && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "10px 14px 14px", flexWrap: "wrap" }}>
         <div className="small-text muted" style={{ display: "flex", gap: 6, alignItems: "center" }}>
           Tampil:
           {PER_OPTIONS.map((o) => (
@@ -165,7 +166,7 @@ export function MonthRecapTable({ rows, grandTotal, initialMonth, totalLabel = "
           <span>Halaman {curPage} dari {maxPage} • {sorted.length} bulan</span>
           {curPage < maxPage && <button type="button" className="btn ghost small" onClick={() => setPage(curPage + 1)}>Berikutnya →</button>}
         </div>
-      </div>
+      </div>}
     </>
   );
 }

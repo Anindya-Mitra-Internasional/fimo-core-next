@@ -68,6 +68,14 @@ it('renders light and dark Aurora, mobile navigation and authorized data in Chro
   const c=spawn('python',['tests/browser/platform_ui.py'],{env:{...env,PLATFORM_ORIGIN:web,PLATFORM_SESSION:tokens.superadmin},stdio:'inherit'});
   const [code]=await once(c,'exit');assert.equal(code,0);
 });
+it('keeps staff workflows usable on compact screens and preserves payment inputs', async () => {
+  const child = spawn('python3', ['tests/browser/staff_ux.py'], {
+    env: {...env, PLATFORM_ORIGIN: web, PLATFORM_SESSION: tokens.superadmin},
+    stdio: 'inherit',
+  });
+  const [code] = await once(child, 'exit');
+  assert.equal(code, 0);
+});
 it('completes real login, forced password change, administration and logout on desktop and mobile',async()=>{
   await db.query("UPDATE staff SET password_hash=crypt('SyntheticBrowser123',gen_salt('bf',10)),must_change_password=true WHERE username='superadmin'");
   const c=spawn('python',['tests/browser/auth_ui.py'],{env:{...env,PLATFORM_ORIGIN:web},stdio:'inherit'});

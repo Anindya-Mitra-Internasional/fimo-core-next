@@ -169,14 +169,12 @@ async function BookingsPage({
         </div>
       )}
 
-      <p style={{ display: "flex", gap: 8 }}>
+      <div className="booking-actions">
         <Link className="btn ghost" href="/branding/kanban">Kanban</Link>
-      </p>
-
-      {canManage && (
-        <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} media={media} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
-
-      )}
+        {canManage && (
+          <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} media={media} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
+        )}
+      </div>
 
       {sp.ref?.trim() && (
         <div className="alert ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -186,8 +184,8 @@ async function BookingsPage({
       )}
       <div className="card dt-wrap" style={{ marginBottom: 12 }}>
       <ActionForm method="get" action="/branding/bookings" className="dt-toolbar">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Cari brand, perusahaan, nopol, jalur…" style={{ flex: "1 1 260px" }} />
-        <input name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
+        <input key={"q:" + (sp.q ?? "")} type="search" aria-label="Cari brand, perusahaan, nopol atau jalur" name="q" defaultValue={sp.q ?? ""} placeholder="Cari brand, perusahaan, nopol, jalur…" style={{ flex: "1 1 260px" }} />
+        <input key={"lambung:" + (sp.lambung ?? "")} name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
         {sp.status && <input type="hidden" name="status" value={sp.status} />}
         {hasPeriod && <><input type="hidden" name="start" value={periodStart!} /><input type="hidden" name="end" value={periodEnd!} /></>}
         {endingDays !== null && <input type="hidden" name="ending" value={String(endingDays)} />}
@@ -207,7 +205,7 @@ async function BookingsPage({
           bisa ditelusuri — baris ini menunjukkan persis berapa grup &
           booking yang tampil, dan filter apa yang diterapkan. */}
       <div className="small-text muted" style={{ padding: "0 12px 10px" }}>
-        Menampilkan {shownGroups.size} grup · {rows.length} booking
+        Menampilkan {shownGroups.size} grup · {rows.length} booking bus{apps.length > 0 && ` · ${apps.length} iklan aplikasi`}
         {(hasPeriod || endingDays !== null || sp.status) && (
           <>
             {" · "}Filter aktif:{" "}
@@ -221,8 +219,8 @@ async function BookingsPage({
       </div>
       {apps.length>0&&<section className="card"><h3>Penayangan aplikasi</h3><div className="table-wrap"><table className="mtable">
         <thead><tr><th>Referensi</th><th>Materi</th><th>Paket</th><th>Periode</th><th>Status</th></tr></thead>
-        <tbody>{apps.map(b=><tr key={b.id}><td>{b.reference_no}</td><td>{b.brand_name}<small> · {b.company_name}</small></td>
-          <td>{appLabels[b.package]}</td><td>{b.start} – {b.end}</td><td>{canManage&&b.status!=="SELESAI"?<ActionForm action={groupStatus.bind(null,b.group_id)}>
+        <tbody>{apps.map(b=><tr key={b.id}><td className="m-main">{b.reference_no}</td><td data-label="Materi"><span>{b.brand_name}{b.company_name && <small> · {b.company_name}</small>}</span></td>
+          <td data-label="Paket">{appLabels[b.package]}</td><td data-label="Periode">{b.start} – {b.end}</td><td data-label="Status">{canManage&&b.status!=="SELESAI"?<ActionForm action={groupStatus.bind(null,b.group_id)}>
             <select aria-label="Status referensi" name="status" defaultValue={b.status}>{BOOKING_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
             <button className="btn small">Ubah status referensi</button></ActionForm>:b.status}</td></tr>)}</tbody>
       </table></div></section>}

@@ -32,7 +32,7 @@ async function ClaimMasterPage({
     <>
       {sp.ok && <div className="notice ok">{sp.ok}</div>}
       {sp.err && <div className="notice err">{sp.err}</div>}
-      <p className="kpi-note" style={{ marginTop: 0 }}>Pohon kategori biaya & requirement dokumen di sini adalah master yang dipakai wizard klaim. Data legacy lengkap masuk lewat fase ETL dari dev.db subsiditrack; halaman ini untuk kelola & koreksi manual.</p>
+      <p className="kpi-note" style={{ marginTop: 0 }}>Atur jenis kendaraan, regulasi, kategori biaya dan dokumen bukti yang dipakai saat membuat klaim.</p>
 
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Jenis Kendaraan ({(vehicles ?? []).length})</h3>
@@ -66,22 +66,24 @@ async function ClaimMasterPage({
 
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Pohon Kategori Biaya ({cats.length})</h3>
-        <table>
-          <thead><tr><th>Kode</th><th>Nama</th><th>Tipe</th><th>Level</th><th>Input</th><th></th></tr></thead>
-          <tbody>
-            {cats.map((c) => (
-              <tr key={c.id}>
-                <td style={{ paddingLeft: 10 + (c.level - 1) * 16 }}>{c.code}</td>
-                <td>{c.name}</td>
-                <td><span className="tag">{c.category_type}</span></td>
-                <td>{c.level}</td>
-                <td>{c.is_input ? "Ya" : "-"}</td>
-                <td>{canManage && <Del entity="category" id={c.id} />}</td>
-              </tr>
-            ))}
-            {cats.length === 0 && <tr><td colSpan={6} className="kpi-note">Pohon kategori masih kosong — tambahkan manual atau tunggu ETL.</td></tr>}
-          </tbody>
-        </table>
+        <div className="table-scroll" role="region" tabIndex={0} aria-label="Kategori biaya">
+          <table>
+            <thead><tr><th>Kode</th><th>Nama</th><th>Tipe</th><th>Level</th><th>Input</th><th></th></tr></thead>
+            <tbody>
+              {cats.map((c) => (
+                <tr key={c.id}>
+                  <td style={{ paddingLeft: 10 + (c.level - 1) * 16 }}>{c.code}</td>
+                  <td>{c.name}</td>
+                  <td><span className="tag">{c.category_type}</span></td>
+                  <td>{c.level}</td>
+                  <td>{c.is_input ? "Ya" : "-"}</td>
+                  <td>{canManage && <Del entity="category" id={c.id} />}</td>
+                </tr>
+              ))}
+              {cats.length === 0 && <tr><td colSpan={6} className="kpi-note">Pohon kategori masih kosong — tambahkan manual atau tunggu ETL.</td></tr>}
+            </tbody>
+          </table>
+        </div>
         {canManage && F("category", <>
           <label>Regulasi
             <select name="regulation_version_id" required>{(regulations ?? []).map((r) => <option key={r.id} value={r.id}>{r.code}</option>)}</select>
@@ -108,7 +110,7 @@ async function ClaimMasterPage({
       </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ marginTop: 0 }}>Requirement Dokumen per Kategori ({(requirements ?? []).length})</h3>
+        <h3 style={{ marginTop: 0 }}>Persyaratan Dokumen per Kategori ({(requirements ?? []).length})</h3>
         {(requirements ?? []).map((r) => (
           <p key={r.id} style={{ margin: "4px 0" }}>
             {catLabel.get(r.cost_category_id) ?? "?"} → {docLabel.get(r.document_type_id) ?? "?"} {r.is_mandatory ? "(wajib)" : "(opsional)"}, maks {Math.round(r.max_size_bytes / 1048576)} MB {canManage && <Del entity="requirement" id={r.id} />}

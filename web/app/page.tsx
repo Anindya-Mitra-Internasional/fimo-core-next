@@ -1,7 +1,7 @@
 import {withRequestFeedback} from '@/lib/page-feedback';
 import OperationsCalendar from "@/components/dashboard/OperationsCalendar";
 import Link from "next/link";
-import { AlertTriangle, Bell, Bus, CalendarRange, ClipboardList, FileCheck2, Gauge, Plus, Wallet } from "lucide-react";
+import { AlertTriangle, Bell, Bus, CalendarDays, CalendarRange, ClipboardList, FileCheck2, Gauge, Plus, Wallet } from "lucide-react";
 import {requireContext} from "@/lib/platform";
 import {apiRequest} from "@/lib/bus";
 import StaffShell from "@/components/StaffShell";
@@ -92,7 +92,7 @@ async function DashboardPage() {
     spm:{month:string;count:number}[];revenue:{key:string;revenue:string;year_total:string}[];pipeline:{status:string;value:string}[];
     subsidy?:{requested:string;approved:string;pct:number}};
   const {today,buses,bookings,claims}=data,year=Number(today.slice(0,4));
-  const hasBranding=has('branding.booking.view')||has('branding.bus.view'),hasClaim=has('claim.claim.view'),hasSpm=has('spm.view'),canAddBranding=has('branding.booking.manage');
+  const hasBranding=has('branding.booking.view')||has('branding.bus.view'),hasClaim=has('claim.claim.view'),hasSpm=has('spm.view'),canAddBranding=has('branding.booking.view') && has('branding.booking.manage');
   // Bucket tren memakai WIB (Asia/Jakarta): created_at tersimpan UTC,
   // sedangkan pengguna membaca "hari ini" dalam WIB.
   const wib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600 * 1000);
@@ -353,13 +353,16 @@ async function DashboardPage() {
           </span>
           <h1>Dashboard</h1>
           <p className="subtitle">
-            Halo, {ctx.display_name || ctx.username} — ringkasan operasional Trans Jogja: Branding dan Klaim Subsidi dari data aktual.
+            Halo, {ctx.display_name || ctx.username}. Berikut ringkasan operasional Trans Jogja.
           </p>
         </div>
         <div className="velora-actions">
-          <Link href="/notifications" className="velora-btn ghost">
-            <Bell size={16} /> Lihat Notifikasi
-          </Link>
+          <a className="velora-btn ghost" href="#kalender"><CalendarDays size={16} /> Kalender</a>
+          {has("platform.notifications.view") && (
+            <Link href="/notifications" className="velora-btn ghost">
+              <Bell size={16} /> Notifikasi
+            </Link>
+          )}
           {canAddBranding && (
             <Link href="/branding/bookings?baru=1" className="velora-btn primary">
               Tambah Branding

@@ -14,7 +14,11 @@ with sync_playwright() as pw:
             page.goto(base+route,wait_until='domcontentloaded')
             expect(page.locator(selector).first).to_be_visible()
             expect(page.locator('html')).to_have_attribute('data-theme',theme)
-            if route=='/photo-stamp':expect(page.frame_locator('iframe').locator('body')).to_contain_text('Stempel banyak foto lewat satu CSV')
+            if route=='/photo-stamp':
+                stamp=page.frame_locator('iframe')
+                expect(stamp.locator('h1')).to_have_text('Stempel foto dan laporan lembur')
+                expect(stamp.locator('#dropzone')).to_be_visible()
+                expect(stamp.locator('.mode-btn[aria-pressed=true]')).to_have_count(1)
             page.screenshot(path=str(out/f'{mode}-{route.split("?")[0].strip("/") or "dashboard"}.png'),animations='disabled',timeout=15000)
         ctx.close()
     for motion in ['no-preference','reduce']:

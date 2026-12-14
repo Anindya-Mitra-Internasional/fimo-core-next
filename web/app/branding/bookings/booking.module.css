@@ -25,3 +25,37 @@
 .areaCard{display:grid;gap:3px;width:100%;text-align:left;padding:11px 14px;background:var(--surface,#fff);color:inherit;border:1px solid var(--line,#cbd8cf);border-radius:10px;cursor:pointer}
 .areaCard[aria-checked=true]{border-color:#087647;box-shadow:inset 0 0 0 1px #087647;background:#eff8f3;color:#174b33}
 .areaCard:disabled{cursor:not-allowed;color:var(--muted,#53645d)}.areaCard[data-state=booked]:disabled{background:#e7effa;color:#254f74}
+
+.dialog fieldset {
+  min-width: 0;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.dialog legend { padding-inline: 6px; font-weight: 700; color: var(--primary); }
+.dialog label { min-width: 0; }
+.dialog .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fields label { display: grid; gap: 5px; }
+.fields input, .fields select { width: 100%; min-width: 0; }
+.notes { grid-column: span 2; }
+.list { margin-top: 8px; }
+.list label { cursor: pointer; min-height: 34px; }
+.list input, .tabs input { accent-color: var(--primary); width: 17px; height: 17px; }
+.layout section, .appGrid section { border-color: var(--border); min-width: 0; }
+.summary { border-color: var(--border); }
+.dialog footer { border-top: 1px solid var(--border); padding-top: 12px; }
+.dialog footer [role=status] { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dialog footer small { color: var(--muted); }
+.cards button, .areaCard { overflow-wrap: anywhere; }
+@media(max-width: 760px) {
+  .dialog .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; }
+  .dialog footer { align-items: stretch; flex-direction: column; }
+  .dialog footer button { justify-content: center; }
+  .dialog .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dialog input:not([type=checkbox]), .dialog select { max-width: 100%; }
+}
+@media(max-width: 365px) {
+  .dialog .fields { grid-template-columns: minmax(0, 1fr); }
+  .notes { grid-column: auto; }
+}

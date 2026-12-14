@@ -53,6 +53,7 @@ export default function AccountMenu({
       <button
         type="button"
         className="account-btn"
+        aria-label={`Menu akun ${displayName || username}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}

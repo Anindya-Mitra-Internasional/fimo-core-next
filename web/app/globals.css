@@ -641,7 +641,7 @@ details.aksi > summary::-webkit-details-marker { display: none; }
 }
 
 /* ---------- Branding insights: corridor monitoring + calendar ---------- */
-.branding-overview { width: 100%; min-width: 0; display: grid; gap: 14px; container-type: inline-size; }
+.branding-overview { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; container-type: inline-size; }
 .main:has(.branding-overview) { width: 100%; max-width: none; box-sizing: border-box; }
 .branding-overview .page-head { margin-bottom: 0; }
 .branding-insights { display: block; min-width: 0; height: 100%; margin: 0; }
@@ -706,13 +706,13 @@ details.aksi > summary::-webkit-details-marker { display: none; }
 .branding-reference-global-actions .inline-form { flex-wrap: wrap; }
 .branding-reference-global-actions select { width: 118px; padding: 5px 8px; font-size: 12px; }
 .branding-member-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-.company-distribution { display: flex; align-items: center; gap: 20px; min-height: 150px; }
+.company-distribution { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 20px; min-height: 150px; }
 .company-donut { flex: 0 0 142px; width: 142px; height: 142px; border-radius: 50%; display: grid; place-items: center; position: relative; }
 .company-donut::before { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: var(--surface); }
 .company-donut > div { z-index: 1; display: grid; text-align: center; }
 .company-donut strong { font-size: 26px; line-height: 1.1; }
 .company-donut span { color: var(--muted); font-size: 11px; }
-.company-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; min-width: 0; flex: 1; }
+.company-legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 9px; min-width: min(160px, 100%); flex: 1; }
 .company-legend li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 11px; }
 .company-legend i { width: 8px; height: 8px; border-radius: 50%; }
 .company-legend li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -741,15 +741,15 @@ details.aksi > summary::-webkit-details-marker { display: none; }
 .bus-info-card p { margin: 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
 .bus-info-card > b { font-size: 11px; overflow-wrap: anywhere; }
 .branding-calendar { grid-column: 1 / -1; }
-.calendar-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.calendar-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
 .calendar-heading h3 { margin: 0; font-size: 14.5px; }
 .calendar-heading p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-.calendar-navigation { display: flex; align-items: center; gap: 9px; }
-.calendar-navigation > strong { min-width: 130px; text-align: center; font-size: 12px; }
+.calendar-navigation { display: flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 9px; }
+.calendar-navigation > strong { min-width: 0; flex: 1 1 110px; text-align: center; font-size: 12px; }
 .calendar-year { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 10px; }
 .calendar-year select { width: 78px; padding: 5px 7px; font-size: 11px; }
 .calendar-scroll { overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 9px; }
-.calendar-grid { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(86px, 18%) minmax(0, 1fr); }
+.calendar-grid { width: 100%; min-width: 640px; display: grid; grid-template-columns: minmax(86px, 18%) minmax(0, 1fr); }
 .calendar-corner, .calendar-days { position: sticky; top: 0; z-index: 2; background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 9px 7px; font-size: 10px; font-weight: 700; }
 .calendar-corner { left: 0; z-index: 3; }
 .calendar-days { display: grid; grid-template-columns: repeat(var(--days-in-month, 31), minmax(0, 1fr)); padding: 0; }
@@ -772,7 +772,7 @@ details.aksi > summary::-webkit-details-marker { display: none; }
   .overview-kpis { grid-template-columns: minmax(0, 1fr); }
   .period-filter { align-items: stretch; flex-direction: column; }
   .period-filter label { min-width: 0; }
-  .calendar-days span:nth-child(even) { visibility: hidden; }
+  .calendar-year { flex: 1 0 100%; }
 }
 @media (max-width: 560px) {
   .route-accordion-grid { grid-template-columns: minmax(0, 1fr); }
@@ -806,7 +806,7 @@ details.aksi > summary::-webkit-details-marker { display: none; }
 }
 .dkpi-main { flex: 1; min-width: 0; }
 .dkpi .kpi-label { font-size: 10.5px; }
-.dkpi .kpi-value { font-size: 25px; margin-top: 2px; white-space: nowrap; }
+.dkpi .kpi-value { font-size: 25px; margin-top: 2px; white-space: normal; overflow-wrap: anywhere; }
 .dkpi .kpi-note { margin-top: 2px; }
 .dkpi-spark { margin-left: auto; align-self: flex-end; flex: none; }
 .donut-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -1595,8 +1595,9 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
    mini bar di kanan bawah (seperti referensi). */
 .dash-v2.velora .dkpi {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "ic main delta" "ic main spark";
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "ic main" "delta spark";
+  align-items: start;
   column-gap: 12px; row-gap: 2px;
   padding: 16px 18px 14px;
 }
@@ -1604,7 +1605,7 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
 .dash-v2.velora .dkpi-main { grid-area: main; min-width: 0; }
 .dash-v2.velora .dkpi .kpi-label { font-size: 10px; letter-spacing: 0.03em; }
 .dash-v2.velora .dkpi .kpi-value { font-size: 29px; }
-.dash-v2.velora .kpi-delta { grid-area: delta; justify-self: end; align-self: start; }
+.dash-v2.velora .kpi-delta { grid-area: delta; justify-self: start; align-self: end; margin-top: 8px; }
 .dash-v2.velora .dkpi-spark { grid-area: spark; justify-self: end; align-self: end; width: min(100%, 112px); margin-left: 0; }
 .dash-v2.velora .dkpi-spark .sparkline { display: block; width: 100%; height: auto; overflow: visible; }
 .dash-v2.velora a.kpi-link:hover .kpi { transform: translateY(-2px); }
@@ -1826,3 +1827,160 @@ tr.row-clickable:hover { background: color-mix(in srgb, var(--surface-2) 55%, tr
 
 .request-feedback { width: min(480px, calc(100vw - 32px)); margin: auto; border: 1px solid var(--border); color: var(--text); background: var(--surface); }
 .request-feedback::backdrop { background: rgb(0 0 0 / 45%); }
+
+/* Navigasi staf dan agenda */
+.skip-main {
+  position: fixed; top: 8px; left: 8px; z-index: 500;
+  padding: 12px; border-radius: 8px; background: var(--surface-solid);
+  transform: translateY(-150%);
+}
+.skip-main:focus { transform: none; }
+#main-content, #kalender, .operations-calendar aside { scroll-margin-block: 86px; }
+.agenda-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.agenda-head h2 { margin: 0; }
+.agenda-head label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.agenda-head select { width: auto; max-width: 100%; }
+.operations-calendar .agenda-selected { box-shadow: inset 0 0 0 2px var(--primary); }
+.operations-calendar .fc-event { cursor: pointer; }
+.operations-calendar aside p { padding-block: 8px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.operations-calendar aside h3 { margin-top: 4px; }
+.dash-v2.velora .dkpi .kpi-value { font-size: clamp(21px, 1.85vw, 29px); overflow-wrap: anywhere; }
+.tab-tile[aria-current] { border-color: var(--primary); color: var(--primary); }
+@media (max-width: 860px) {
+  body:not(.nav-open):not(.nav-dragging) .sidebar { visibility: hidden; }
+  .tab-sheet { max-height: calc(100dvh - 100px); overflow-y: auto; }
+  .tab-sheet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tab-tile-label { overflow-wrap: anywhere; }
+  .tab-sheet-head button { width: 40px; height: 40px; }
+}
+@media (max-width: 720px) {
+  .velora-actions { gap: 6px; }
+  .velora-actions .velora-btn { flex: 1 1 auto; padding: 9px 12px; min-height: 42px; }
+  .dash-v2.velora .dkpi { padding: 12px; gap: 6px 12px; }
+  .dash-v2.velora .dkpi .kpi-label { font-size: 11px; }
+  .operations-calendar .fc-toolbar { justify-content: flex-start; }
+  .operations-calendar .fc-toolbar-title { font-size: 1rem; }
+}
+
+/* Branding dan laporan */
+.branding-heading, .booking-actions {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.branding-heading { justify-content: space-between; }
+.booking-actions { justify-content: flex-end; }
+.fleet-matrix thead tr:first-child th:nth-child(4),
+.fleet-matrix tbody th[scope=row] {
+  position: sticky; left: 0; z-index: 1; background: var(--surface-solid);
+  box-shadow: 1px 0 var(--border); min-width: 90px; max-width: 125px; overflow-wrap: anywhere;
+}
+.fleet-scroll { scroll-padding-inline-start: 128px; }
+.income-months .month-toggle button { min-width: 34px; min-height: 34px; }
+@media(max-width: 860px) {
+  .income-months .month-number { display: none; }
+  .income-months .dt-row { display: flow-root; }
+  .income-months .month-toggle { float: right; width: auto; padding: 0; }
+  .income-months .dt-row .m-main { font-size: 16px; width: auto; padding-block: 8px 14px; }
+  .income-months td { overflow-wrap: anywhere; }
+  .income-months td[data-label] { clear: both; flex-wrap: wrap; gap: 4px 12px; }
+  .income-months tfoot { display: block; }
+  .income-months .lap-expand .mtable tr { padding-inline: 8px; }
+}
+
+.staff-fields {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  min-width: 0; margin: 12px 0 18px; padding: 14px;
+  border: 1px solid var(--border); border-radius: 12px;
+}
+.staff-fields legend { color: var(--primary); font-weight: 700; padding-inline: 6px; }
+.staff-fields label:not([hidden]) { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.staff-fields label[hidden] { display: none; }
+.staff-fields input, .staff-fields select { min-width: 0; width: 100%; }
+.staff-fields:disabled { opacity: .75; }
+.staff-fields input[readonly] { background: var(--surface-2); }
+
+.spm-filters { align-items: end; }
+.spm-filters label { min-width: 0; }
+.stamp-frame { color-scheme: light; }
+[data-theme="dark"] .stamp-frame { color-scheme: dark; }
+@media(max-width: 600px) {
+  .spm-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spm-filters .btn { grid-column: 1 / -1; }
+}
+
+/* Kontrol tetap terjangkau saat kolom konten menyempit. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.kanban-move { position: relative; }
+.kanban-card, .kanban-title, .gs-hit, .gs-all, .gs-empty { overflow-wrap: anywhere; }
+.dash-card-head { flex-wrap: wrap; }
+.bento-list { grid-template-columns: minmax(0, 1fr); }
+.main .table-wrap { overflow-x: auto; }
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.form-grid label { min-width: 0; overflow-wrap: anywhere; }
+.form-grid :is(input, select) { min-width: 0; max-width: 100%; }
+.form-grid :is(input:not([type="checkbox"]), select) { display: block; width: 100%; }
+.form-grid input[type="checkbox"] { width: 18px; height: 18px; vertical-align: middle; }
+.table-scroll[tabindex]:focus-visible { outline: 2px solid var(--primary); }
+.branding-overview > * { min-width: 0; }
+.dash-v2:not(.velora) .dkpi { flex-wrap: wrap; }
+.dash-v2:not(.velora) .dkpi-main { min-width: min(100%, 100px); overflow-wrap: anywhere; }
+.operations-calendar-grid > div { min-width: 0; overflow-x: auto; }
+.mtable td { overflow-wrap: anywhere; }
+.main :where(input, select, textarea, button, a, summary) { scroll-margin-block: 86px; }
+.main :where(button, a, summary):focus-visible, .tab-sheet :focus-visible {
+  outline: 3px solid var(--primary); outline-offset: 2px;
+}
+.global-search input:focus-visible { outline: 2px solid var(--primary); }
+@media (min-width: 861px) and (max-width: 1199px) {
+  .dash-v2:not(.velora) .dash-grid > .kpi-link.span-4 { grid-column: span 6; }
+  .dash-v2:not(.velora) .dash-grid > .dash-card,
+  .branding-overview .dash-grid > :is(.span-4, .span-6, .span-8) { grid-column: span 12; }
+  .velora-grid > .span-3, .velora-grid > .span-4 { grid-column: span 6; }
+  .velora-grid > .span-5, .velora-grid > .span-8 { grid-column: span 12; }
+  .spm-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .spm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .app-header { padding-inline: 12px; gap: 8px; }
+  .app-header-title { display: none; }
+  .app-header-actions { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
+  .global-search { flex: 1; min-width: 0; max-width: 320px; }
+  .global-search input { width: 100%; max-width: none; font-size: 16px; }
+  .gs-dropdown { position: fixed; left: 12px; right: 12px; top: 60px; width: auto; max-height: 50dvh; overflow-wrap: anywhere; }
+  .gs-hit, .gs-all { min-height: 44px; }
+  .account-btn .chev { display: none; }
+  .bottom-nav { max-width: 100%; }
+  .mtable td[data-label] { gap: 5px 12px; flex-wrap: wrap; }
+  .mtable td[data-label]::before { max-width: 100%; }
+  .mtable td > :where(span, form, select, b, a) { max-width: 100%; white-space: normal; }
+  .rate-table .mtable td[data-label] { display: block; text-align: left; }
+  .rate-table .mtable td[data-label]::before { display: block; margin-bottom: 3px; }
+  .spm-filters select, .spm-filters input { width: 100%; }
+  .main .btn.small, .dt-page-link, .dt-per-link { min-height: 36px; }
+  .main .dt-toolbar :where(input,select) { min-width: 0; }
+  body:has(.main :is(input,textarea,select,iframe):focus) .agent-fab { visibility: hidden; }
+}
+@media (max-width: 480px) {
+  .overview-kpis { grid-template-columns: minmax(0, 1fr); }
+  .app-header-actions { gap: 6px; }
+  .app-header .account-btn { padding: 4px; }
+  .velora-trend .trend-toggle button { min-height: 36px; }
+  .spm-operator-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .spm-operator-row > div { grid-column: 1 / -1; grid-row: 2; }
+  .spm-bars { gap: 2px; }
+  .spm-bar-col small { font-size: 9px; }
+  .spm-banner { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .dt-toolbar .dt-filter { min-width: 0; max-width: 100%; }
+  .dt-toolbar .dt-filter select { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .laporan-anim, .laporan-anim *, .tab-sheet, .nav-backdrop, .sidebar, .page-enter { animation: none !important; transition: none !important; }
+}

@@ -21,7 +21,7 @@ export default function FleetMatrix({rows,columns,statusLabels,offset}:{rows:Fle
           <tr>{columns.map(c=><th scope="col" key={c.key}>{c.label}</th>)}</tr></thead>
         <tbody>{rows.map((b,i)=><tr key={b.id}><td>{offset+i+1}</td><td>{b.route??'—'}</td><td>{b.hull??'—'}</td><th scope="row">{b.plate}</th><td>{b.type??'—'}</td>
           {b.cells.map((cell,j)=><td key={columns[j].key}>{cell.entries.length?<div className="fleet-stack">{cell.entries.map(e=><button type="button" key={e.id}
-            className={'pill fleet-entry '+tones[e.status]} aria-label={e.material+' · '+statusLabels[e.status]+' · '+columns[j].label}
+            className={'pill fleet-entry '+tones[e.status]} aria-label={b.plate+" · "+e.material+' · '+statusLabels[e.status]+' · '+columns[j].label}
             onClick={()=>open(e,b.plate+' · '+columns[j].label)}>{e.material}</button>)}</div>:
             cell.status==='unavailable'?<span aria-label="Tidak tersedia">—</span>:<span className="pill pill-danger">Kosong</span>}</td>)}</tr>)}
           {!rows.length&&<tr><td colSpan={5+columns.length}>Tidak ada bus yang cocok.</td></tr>}</tbody>
