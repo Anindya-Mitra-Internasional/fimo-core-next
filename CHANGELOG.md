@@ -1,5 +1,60 @@
 # Changelog
 
+## v3.0.0 final — penyelesaian rilis, 14 Desember 2026
+
+Penyelesaian v3.0.0 di `main` (HEAD `be7c3237668533926536b88584cf586e9478a3ac`).
+Tiga branch terakhir diaudit Muse, di-deploy ke staging, dites owner,
+lalu di-merge; branch yang sudah merge dihapus. Sisa branch repo:
+`main` dan draft `codex-it.transjogja-sync-erp-v1` (panel + kontrak
+Sync ERP, menunggu jawaban vendor/IT ERP). Staging menjalankan pohon
+yang sama dengan `main` (footer `v.3.0.0`, data utuh 130 bus / 231
+booking / 846 temuan SPM / 18 klaim / 15 staf). Versi tetap `3.0.0`
+(satu sumber kebenaran `APP_VERSION`); entri ini menutup rilis, bukan
+menaikkannya.
+
+### Isi penyelesaian
+
+- **Akses laporan + simpan Nota** (PR #15, branch
+  `codex/andhikafbry/report-access-tabs` `bc30c5a1`): `apiRequest`
+  meneruskan Origin browser asli (perbaikan simpan Nota di staging yang
+  sebelumnya 403), pesan penolakan akses spesifik per sebab, halaman
+  Manajemen Akses + Status Modul digabung bertab (`AccessTabs`), Status
+  Modul superadmin-only, gerbang halaman klaim per izin halaman itu
+  sendiri. Audit: 18 file, tanpa migration/dependensi baru, suite
+  119/119, popup browser 39/39.
+- **Penomoran Nota per tanggal + Daftar Trayek** (PR #16, branch
+  `codex/andhikafbry/nota-daily-trayek` `81548291`): migration
+  `0019_nota_daily` — nomor Nota Dinas berurutan per `doc_date`
+  (reset harian, format `MM.DD.NNN/AMI/U.6.10/NDN/YYYY`) dan `doc_date`
+  terkunci sesudah nomor terbit; PDF Bagian B "Daftar Trayek" membaca
+  snapshot rute booking (dedup + terurut) menggantikan daftar kosong.
+  Audit: 6 file, suite 122/122. Rincian jalan-per-jalan trayek masih
+  menunggu follow-up master trayek (migration 0020, belum deploy).
+- **Perbaikan UX staf v1–v5** (PR #17, branch
+  `codex/it.transjogja/ux-audit-improvement-v1` `776d4341`, delta
+  50 file hasil resolusi overlap PR #15/#16): KPI/kalender dashboard,
+  navigasi HP/tablet + akses keyboard, penyederhanaan booking +
+  konfirmasi periode, prasyarat klaim + perbaikan bug pilihan bulan,
+  status/filter SPM, tenggat pembayaran Nota per skema, tema
+  PhotoStamp mengikuti aplikasi, kartu Dokumen Branding di home, skill
+  audit UX + `docs/UX-AUDIT.md`. Pembukaan halaman langsung tanpa sesi
+  kini diarahkan ke `/login` di tab yang sama; penolakan di tengah
+  pengisian form tetap popup dengan isian utuh. Tanpa file `api/`,
+  migration, atau dependensi baru. Pohon hasil merge terverifikasi:
+  typecheck/build exit 0, suite 123/123, popup browser 41/41.
+  Pengetatan tampilan yang ikut: tombol Tambah Branding menuntut izin
+  `view+manage`, tautan Notifikasi digerbang `notifications.view`
+  (gerbang API tidak berubah).
+- **Dokumentasi + screenshot**: README diperbarui ke status v3.0 final
+  dengan galeri screenshot staging live di `docs/screenshots/v3/`
+  (login, dashboard, branding booking, nota dinas, klaim, SPM,
+  PhotoStamp; viewport 1440×1000). Galeri lama pin v1.0.0 tetap ada
+  sebagai arsip.
+
+Catatan terbuka dari entri v3.0.0 di bawah (tarif denda branding,
+`POST /pricing/app`, empat izin orphan) **masih berlaku** dan menunggu
+keputusan owner.
+
 ## v3.0.0 — rilis main, 11 Desember 2026
 
 Rilis pertama dari garis staging yang di-merge ke `main` via PR #11
