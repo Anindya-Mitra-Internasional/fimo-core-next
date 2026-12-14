@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 
@@ -12,6 +12,8 @@ import { usePathname } from "next/navigation";
  */
 export default function MobileNav() {
   const pathname = usePathname();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -19,13 +21,34 @@ export default function MobileNav() {
   }, []);
 
   useEffect(() => {
-    document.body.classList.remove("nav-open");
+    setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    document.body.classList.toggle("nav-open", open);
+    if (!open) return;
+    const menu = document.querySelector<HTMLElement>("#staff-sidebar");
+    menu?.querySelector<HTMLElement>("a, button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    const desktop = matchMedia("(min-width: 861px)");
+    const close = () => setOpen(false);
+    desktop.addEventListener("change", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("nav-open");
+      document.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", close);
+    };
+  }, [open]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest(".sidebar a")) {
-        document.body.classList.remove("nav-open");
+        setOpen(false);
       }
     };
     document.addEventListener("click", onClick);
@@ -106,7 +129,7 @@ export default function MobileNav() {
       if (!mode) return;
       if (decided) {
         const shouldOpen = mode === "open" ? progress > 0.35 : progress > 0.65;
-        document.body.classList.toggle("nav-open", shouldOpen);
+        setOpen(shouldOpen);
       }
       reset();
     };
@@ -128,8 +151,11 @@ export default function MobileNav() {
       <button
         type="button"
         className="nav-toggle"
+        ref={toggle}
+        aria-expanded={open}
+        aria-controls="staff-sidebar"
         aria-label="Buka menu navigasi"
-        onClick={() => document.body.classList.toggle("nav-open")}
+        onClick={() => setOpen(!open)}
       >
         <span />
         <span />
@@ -138,15 +164,15 @@ export default function MobileNav() {
       <div
         className="nav-backdrop"
         aria-hidden="true"
-        onClick={() => document.body.classList.remove("nav-open")}
+        onClick={() => { setOpen(false); toggle.current?.focus(); }}
       />
-      {mounted &&
+      {mounted && open &&
         createPortal(
           <button
             type="button"
             className="nav-close"
             aria-label="Tutup menu navigasi"
-            onClick={() => document.body.classList.remove("nav-open")}
+            onClick={() => { setOpen(false); toggle.current?.focus(); }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M14.5 5.5 8 12l6.5 6.5" />

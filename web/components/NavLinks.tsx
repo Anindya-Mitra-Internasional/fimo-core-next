@@ -131,7 +131,7 @@ export default function NavLinks({
   );
   const path = usePathname();
   const isActive = (href: string) =>
-    href === "/branding" || href === "/claim"
+    ["/branding", "/claim", "/spm", "/branding/pendapatan"].includes(href)
       ? path === href
       : path === href || path.startsWith(href + "/");
 
@@ -208,7 +208,7 @@ export default function NavLinks({
                     <div className="nav-submenu-inner">
                       {visSubs("spm").map((item) => {
                         const SubIcon = item.icon;
-                        return <Link key={item.href} className={`nav-item sub ${isActive(item.href) ? "active" : ""}`} href={item.href}><SubIcon size={16} /> {item.label}</Link>;
+                        return <Link key={item.href} className={`nav-item sub ${isActive(item.href) ? "active" : ""}`} href={item.href} aria-current={isActive(item.href) ? "page" : undefined}><SubIcon size={16} /> {item.label}</Link>;
                       })}
                     </div>
                   </div>
@@ -302,7 +302,7 @@ export default function NavLinks({
                                   <Link
                                     key={x.label}
                                     className={`nav-item sub ${isActive(x.href) ? "active" : ""}`}
-                                    href={x.href}
+                                    href={x.href} aria-current={isActive(x.href) ? "page" : undefined}
                                   >
                                     <XIcon size={16} /> {x.label}
                                   </Link>
@@ -317,7 +317,7 @@ export default function NavLinks({
                       <Link
                         key={s.label}
                         className={`nav-item sub ${isActive(s.href) ? "active" : ""}`}
-                        href={s.href}
+                        href={s.href} aria-current={isActive(s.href) ? "page" : undefined}
                       >
                         <SIcon size={16} /> {s.label}
                       </Link>
@@ -337,14 +337,14 @@ export default function NavLinks({
       {/* 4. SETTING — hanya fungsi nyata, disesuaikan permission */}
       {settingItems.length > 0 && (
         <>
-          <div className="nav-label">Setting</div>
+          <div className="nav-label">Pengaturan</div>
           {settingItems.map((s) => {
             const SIcon = s.icon;
             return (
               <Link
                 key={s.href + s.label}
                 className={`nav-item ${path === s.href ? "active" : ""}`}
-                href={s.href}
+                href={s.href} aria-current={isActive(s.href) ? "page" : undefined}
               >
                 <SIcon size={18} /> {s.label}
               </Link>

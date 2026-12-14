@@ -142,7 +142,7 @@ export default function Kanban({ columns, items: initialItems, targetsFor, onMov
           {error}
         </div>
       )}
-      <div className="kanban" aria-label="Kanban">
+      <div className="kanban" tabIndex={0} role="region" aria-label="Kanban">
         {allColumns.map((col) => {
           const colItems = itemsIn(col.key);
           return (

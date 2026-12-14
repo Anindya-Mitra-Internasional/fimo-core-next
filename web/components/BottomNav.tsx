@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppWindow, Bus, ClipboardList, Gauge, Home, X } from "lucide-react";
 import { LAPORAN_SUBS, MODULE_NAMES, MODULE_SUBMENUS, type ModuleItem } from "./NavLinks";
 
@@ -32,6 +32,23 @@ export default function BottomNav({
   const path = usePathname();
   const [openModule, setOpenModule] = useState<string | null>(null);
 
+  const sheet = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function dismiss() {
+    setOpenModule(null);
+    trigger.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!openModule) return;
+    sheet.current?.querySelector("button")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) dismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [openModule]);
+
   // Sheet selalu tertutup setelah berpindah halaman.
   useEffect(() => {
     setOpenModule(null);
@@ -47,7 +64,9 @@ export default function BottomNav({
   ].filter((t) => t.show && MODULE_SUBMENUS[t.code]);
 
   const openItems = openModule
-    ? (MODULE_SUBMENUS[openModule] ?? []).filter((item) => featureAccess[item.feature] !== false)
+    ? (MODULE_SUBMENUS[openModule] ?? [])
+        .filter((item) => featureAccess[item.feature] !== false)
+        .flatMap((item) => item.feature === "branding.reports" ? LAPORAN_SUBS : [item])
     : null;
   const openTab = moduleTabs.find((t) => t.code === openModule);
 
@@ -55,19 +74,19 @@ export default function BottomNav({
     <>
       {openItems && openTab && (
         <div className="tab-sheet-wrap">
-          <div className="tab-sheet-backdrop" aria-hidden="true" onClick={() => setOpenModule(null)} />
-          <div className="tab-sheet" role="dialog" aria-label={`Menu ${MODULE_NAMES[openTab.code] ?? openTab.label}`}>
+          <div className="tab-sheet-backdrop" aria-hidden="true" onClick={dismiss} />
+          <div ref={sheet} className="tab-sheet" role="dialog" aria-label={`Menu ${MODULE_NAMES[openTab.code] ?? openTab.label}`}>
             <div className="tab-sheet-head">
               <span>{MODULE_NAMES[openTab.code] ?? openTab.label}</span>
-              <button type="button" aria-label="Tutup menu" onClick={() => setOpenModule(null)}>
+              <button type="button" aria-label="Tutup menu" onClick={dismiss}>
                 <X size={17} />
               </button>
             </div>
             <div className="tab-sheet-grid">
-              {openItems.flatMap(item => item.feature === "branding.reports" ? LAPORAN_SUBS : [item]).map((item) => {
+              {openItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.label} href={item.href} className="tab-tile">
+                  <Link key={item.label} href={item.href} aria-current={path === item.href ? "page" : undefined} onClick={dismiss} className="tab-tile">
                     <span className="tab-tile-icon">
                       <Icon size={20} />
                     </span>
@@ -95,7 +114,7 @@ export default function BottomNav({
               type="button"
               className={isActive || isOpen ? "active" : ""}
               aria-expanded={isOpen}
-              onClick={() => setOpenModule(isOpen ? null : t.code)}
+              onClick={(event) => { trigger.current = event.currentTarget; setOpenModule(isOpen ? null : t.code); }}
             >
               <Icon size={21} strokeWidth={isActive || isOpen ? 2.4 : 2} />
               <span>{t.label}</span>
