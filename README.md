@@ -4,7 +4,7 @@
 
 Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + NestJS + Drizzle + Zod + PostgreSQL native + MinIO). Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
 
-> **Status: v3.0.0 di `main`** (merge PR #11, 11 Desember 2026). Staging berjalan di Instabox; prod sandbox disiapkan di THOR-PC. Repository ini **PRIVATE**.
+> **Status: v3.0.0 final di `main`** (PR #11 rilis awal 11 Desember 2026; PR #15 akses laporan, PR #16 penomoran Nota harian, dan PR #17 perbaikan UX staf menyelesaikan rilis 14 Desember 2026). Staging berjalan di Instabox dengan pohon yang sama seperti `main` (footer `v.3.0.0`); prod sandbox disiapkan di THOR-PC. Sisa branch: `main` dan draft Sync ERP. Repository ini **PRIVATE**.
 
 ## Apa yang dikerjakan aplikasi ini
 
@@ -14,11 +14,29 @@ Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + N
 | **Pricing** | Versi tarif append-only, publikasi immutable, perhitungan quote, Branding Aplikasi (Home Slide / Pop Up) | `/branding/pricing` |
 | **Booking** | Transaksi branding (outdoor + indoor + aplikasi), kanban, riwayat, dokumen, rekap bus, termin PKS | `/branding/bookings` |
 | **SPM** | Tarif SPM, temuan, rekonsiliasi, pemetaan operator, denda sebagai baris monitoring (bukan pengurang subsidi) | `/spm` |
-| **Nota Dinas** | Penomoran terserialisasi, tanda tangan, status DRAFT → FINAL, PDF FINAL | `/branding/documents` |
+| **Nota Dinas** | Penomoran per tanggal terbit (reset harian, tanggal terkunci sesudah nomor terbit), tanda tangan, status DRAFT → FINAL, PDF FINAL dengan Daftar Trayek dari snapshot booking | `/branding/documents` |
 | **Klaim** | Klaim subsidi (Branding + SPM), verifikasi per item, pemisahan pengaju / verifikator / penyetuju | `/claim` |
 | **Auth & Platform** | Login username + password, administrasi izin, dashboard operasional (kalender), pencarian, notifikasi, PhotoStamp / laporan lembur, Workspace, Agent (baca saja) | `/login`, `/home`, `/admin/users` |
 
-Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md). Screenshot aplikasi yang berjalan ada di [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) (galeri dari pin v1.0.0 — tampilan inti sama, beberapa panel sudah berubah sejak itu).
+Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md).
+
+## Tampilan aplikasi
+
+Screenshot staging live v3.0.0 (14 Desember 2026, viewport 1440×1000). Galeri lengkap + arsip pin v1.0.0 ada di [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+
+![Login](docs/screenshots/v3/01-login.png)
+
+![Dashboard operasional](docs/screenshots/v3/02-dashboard.png)
+
+![Booking branding](docs/screenshots/v3/03-branding-booking.png)
+
+![Nota Dinas](docs/screenshots/v3/04-nota-dinas.png)
+
+![Klaim subsidi](docs/screenshots/v3/05-klaim.png)
+
+![SPM](docs/screenshots/v3/06-spm.png)
+
+![PhotoStamp](docs/screenshots/v3/07-photostamp.png)
 
 ## Stack
 
@@ -39,7 +57,7 @@ Browser → Next.js (web, :3000) → NestJS (api, :3001) → PostgreSQL 16 / Min
 ```
 
 - Web meneruskan cookie sesi ke API internal dan menampilkan penolakan sebagai popup (bukan halaman penuh) — lihat [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- API memvalidasi input dengan Zod, mengakses PostgreSQL lewat query berparameter (Drizzle/pg), dan menjalankan migrasi saat startup (18 migrasi, `0001`–`0018`, dicatat di `schema_migrations`).
+- API memvalidasi input dengan Zod, mengakses PostgreSQL lewat query berparameter (Drizzle/pg), dan menjalankan migrasi saat startup (19 migrasi, `0001`–`0019`, dicatat di `schema_migrations`).
 - Uang dihitung dengan PostgreSQL `numeric`; API mengirim nominal desimal sebagai string. Tidak ada float JS untuk uang.
 - Satu master Bus (`bus_id` UUID); dokumen historis memakai snapshot identitas yang dibekukan saat ditulis.
 
@@ -101,7 +119,7 @@ Izin adalah **data**, bukan kode:
 - Izin baru default **OFF**, kecuali superadmin. Role `custom` mendapat 4 izin baca: `platform.home.view`, `branding.documents.view`, `spm.view`, `photo_stamp.view` (migrasi `0018`).
 - Perubahan status modul tercatat di `module_state_history` (immutable, trigger audit) dan dikelola lewat halaman `/admin/modules`.
 - Gerbang keamanan yang tidak boleh diubah sepihak: `must_change_password` (HTTP 428), sesi maks 9 per akun / umur 20 jam, rate limit login (10/username, 50/IP per 15 menit), pemeriksaan Origin pada mutasi.
-- Penolakan 403/428/401 tampil sebagai **popup/modal** di atas halaman yang sedang dibuka; isian form dan file upload tetap utuh. Detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Penolakan 403/428/401 tampil sebagai **popup/modal** di atas halaman yang sedang dibuka; isian form dan file upload tetap utuh. Pengecualian: pembukaan halaman langsung tanpa sesi (401 tanpa konteks form) diarahkan ke `/login` di tab yang sama. Detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Aturan uang (tidak boleh dilanggar)
 
@@ -153,7 +171,7 @@ Satu branch per tugas, dari basis yang relevan (main atau HEAD staging live — 
 - [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) — galeri screenshot aplikasi berjalan
 - [docs/audit-permission-role.tsv](docs/audit-permission-role.tsv) — matriks audit izin × role
 
-> Catatan: beberapa dokumen di `docs/` (SETUP, DEPLOYMENT, TESTING, INVENTORY, RELEASE, SCREENSHOTS) masih merujuk pin v1.0.0 (`build/auth`) dan angka pengujian 9 Desember 2026. Isi teknisnya masih berlaku sebagai rujukan, tetapi angka/statusnya akan diperbarui menyusul. Dokumen yang menjadi sumber kebenaran saat ini adalah README ini, AGENT.md, dan docs/ARCHITECTURE.md.
+> Catatan: beberapa dokumen di `docs/` (SETUP, DEPLOYMENT, TESTING, INVENTORY, RELEASE) masih merujuk pin v1.0.0 (`build/auth`) dan angka pengujian 9 Desember 2026. Isi teknisnya masih berlaku sebagai rujukan, tetapi angka/statusnya akan diperbarui menyusul. Galeri screenshot sudah diperbarui ke staging live v3.0.0 (`docs/screenshots/v3/`). Dokumen yang menjadi sumber kebenaran saat ini adalah README ini, AGENT.md, CHANGELOG.md, dan docs/ARCHITECTURE.md.
 
 ## Batas yang diketahui
 

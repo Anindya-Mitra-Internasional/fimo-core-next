@@ -1,4 +1,66 @@
-# Screenshot aplikasi berjalan
+# Screenshot aplikasi FIMO Core Next
+
+## Galeri v3.0.0 — staging live, 14 Desember 2026
+
+Screenshot berikut diambil dari staging live FIMO Core Next (main +
+ux-audit-improvement, footer v3.0.0) pada 14 Desember 2026, viewport
+1440 × 1000. Data yang tampil adalah data staging, yaitu salinan data
+operasional; repo ini private. Manifest set v3 (route + SHA-256 PNG)
+ada di [manifest.json](screenshots/manifest.json), file gambar di
+`screenshots/v3/`.
+
+### Login
+
+![Login](screenshots/v3/01-login.png)
+
+Route `/login`.
+
+### Dashboard operasional
+
+![Dashboard operasional](screenshots/v3/02-dashboard.png)
+
+Route `/` — KPI armada/booking/pendapatan dan kalender operasional.
+
+### Booking branding
+
+![Booking branding](screenshots/v3/03-branding-booking.png)
+
+Route `/branding/bookings`.
+
+### Nota Dinas
+
+![Nota Dinas](screenshots/v3/04-nota-dinas.png)
+
+Route `/branding/documents`.
+
+### Klaim subsidi
+
+![Klaim subsidi](screenshots/v3/05-klaim.png)
+
+Route `/claim`.
+
+### SPM
+
+![SPM](screenshots/v3/06-spm.png)
+
+Route `/spm`.
+
+### PhotoStamp
+
+![PhotoStamp](screenshots/v3/07-photostamp.png)
+
+Route `/photo-stamp`.
+
+---
+
+## Arsip pin v1.0.0 (9 Desember 2026)
+
+Bagian di bawah ini adalah dokumentasi screenshot pin v1.0.0 apa
+adanya: sumber branch `build/auth`, data sintetis, 36 screenshot di
+`screenshots/`. Dipertahankan sebagai arsip; untuk tampilan terkini
+lihat galeri v3.0.0 di atas.
+
+## Screenshot aplikasi berjalan
 
 Sumber: `build/auth d3a088b0b853fe8760745999fc28fdab80c99f67`. Waktu pengambilan UTC: 2026-12-09T12:04:30.180704+00:00. Chromium memakai viewport 1440 × 1000 dan reduced motion. Aplikasi Next/Nest berjalan lokal dengan PostgreSQL disposable. Akun, bus, master dan klaim yang digunakan seluruhnya sintetis. Screenshot diambil langsung dengan Playwright; tidak memakai mockup, generator gambar atau penyuntingan isi layar.
 
@@ -45,147 +107,147 @@ Manifest memuat route, path yang benar-benar dirender, status HTTP, viewport dan
 | [35-workspace-applications.png](screenshots/35-workspace-applications.png) | `/workspace/applications` | HTTP 200; data sintetis |
 | [36-workspace-drive.png](screenshots/36-workspace-drive.png) | `/workspace/drive` | HTTP 200; data sintetis |
 
-## /login
+### /login
 
 ![/login — aplikasi berjalan dengan fixture sintetis](screenshots/01-login.png)
 
-## /branding/buses
+### /branding/buses
 
 ![/branding/buses — aplikasi berjalan dengan fixture sintetis](screenshots/02-buses.png)
 
-## /admin/users/[id]
+### /admin/users/[id]
 
 ![/admin/users/[id] — aplikasi berjalan dengan fixture sintetis](screenshots/03-admin-users-detail.png)
 
-## /admin/users
+### /admin/users
 
 ![/admin/users — aplikasi berjalan dengan fixture sintetis](screenshots/04-admin-users.png)
 
-## /agent
+### /agent
 
 ![/agent — aplikasi berjalan dengan fixture sintetis](screenshots/05-agent.png)
 
-## /branding/alokasi
+### /branding/alokasi
 
 ![/branding/alokasi — aplikasi berjalan dengan fixture sintetis](screenshots/06-branding-alokasi.png)
 
-## /branding/bookings
+### /branding/bookings
 
 ![/branding/bookings — aplikasi berjalan dengan fixture sintetis](screenshots/07-branding-bookings.png)
 
-## /branding/documents
+### /branding/documents
 
 ![/branding/documents — aplikasi berjalan dengan fixture sintetis](screenshots/08-branding-documents.png)
 
-## /branding/history
+### /branding/history
 
 ![/branding/history — aplikasi berjalan dengan fixture sintetis](screenshots/09-branding-history.png)
 
-## /branding/kanban
+### /branding/kanban
 
 ![/branding/kanban — aplikasi berjalan dengan fixture sintetis](screenshots/10-branding-kanban.png)
 
-## /branding
+### /branding
 
 ![/branding — aplikasi berjalan dengan fixture sintetis](screenshots/11-branding.png)
 
-## /branding/pendapatan/klaim
+### /branding/pendapatan/klaim
 
 ![/branding/pendapatan/klaim — aplikasi berjalan dengan fixture sintetis](screenshots/12-branding-pendapatan-klaim.png)
 
-## /branding/pendapatan
+### /branding/pendapatan
 
 ![/branding/pendapatan — aplikasi berjalan dengan fixture sintetis](screenshots/13-branding-pendapatan.png)
 
-## /branding/pricing
+### /branding/pricing
 
 ![/branding/pricing — aplikasi berjalan dengan fixture sintetis](screenshots/14-branding-pricing.png)
 
-## /branding/rekap-bus
+### /branding/rekap-bus
 
 ![/branding/rekap-bus — aplikasi berjalan dengan fixture sintetis](screenshots/15-branding-rekap-bus.png)
 
-## /branding/surat-berakhir
+### /branding/surat-berakhir
 
 ![/branding/surat-berakhir — aplikasi berjalan dengan fixture sintetis](screenshots/16-branding-surat-berakhir.png)
 
-## /change-password
+### /change-password
 
 ![/change-password — aplikasi berjalan dengan fixture sintetis](screenshots/17-change-password.png)
 
-## /claim/[id]
+### /claim/[id]
 
 ![/claim/[id] — aplikasi berjalan dengan fixture sintetis](screenshots/18-claim-detail.png)
 
-## /claim/kanban
+### /claim/kanban
 
 ![/claim/kanban — aplikasi berjalan dengan fixture sintetis](screenshots/19-claim-kanban.png)
 
-## /claim/list
+### /claim/list
 
 ![/claim/list — aplikasi berjalan dengan fixture sintetis](screenshots/20-claim-list.png)
 
-## /claim/master
+### /claim/master
 
 ![/claim/master — aplikasi berjalan dengan fixture sintetis](screenshots/21-claim-master.png)
 
-## /claim/new
+### /claim/new
 
 ![/claim/new — aplikasi berjalan dengan fixture sintetis](screenshots/22-claim-new.png)
 
-## /claim
+### /claim
 
 ![/claim — aplikasi berjalan dengan fixture sintetis](screenshots/23-claim.png)
 
-## /claim/reports
+### /claim/reports
 
 ![/claim/reports — aplikasi berjalan dengan fixture sintetis](screenshots/24-claim-reports.png)
 
-## /claim/verify
+### /claim/verify
 
 ![/claim/verify — aplikasi berjalan dengan fixture sintetis](screenshots/25-claim-verify.png)
 
-## /home
+### /home
 
 ![/home — aplikasi berjalan dengan fixture sintetis](screenshots/26-home.png)
 
-## /notifications
+### /notifications
 
 ![/notifications — aplikasi berjalan dengan fixture sintetis](screenshots/27-notifications.png)
 
-## /
+### /
 
 ![/ — aplikasi berjalan dengan fixture sintetis](screenshots/28-dashboard.png)
 
-## /photo-stamp
+### /photo-stamp
 
 ![/photo-stamp — aplikasi berjalan dengan fixture sintetis](screenshots/29-photo-stamp.png)
 
-## /search
+### /search
 
 ![/search — aplikasi berjalan dengan fixture sintetis](screenshots/30-search.png)
 
-## /spm
+### /spm
 
 ![/spm — aplikasi berjalan dengan fixture sintetis](screenshots/31-spm.png)
 
-## /spm/penalties
+### /spm/penalties
 
 ![/spm/penalties — aplikasi berjalan dengan fixture sintetis](screenshots/32-spm-penalties.png)
 
-## /spm/rates
+### /spm/rates
 
 ![/spm/rates — aplikasi berjalan dengan fixture sintetis](screenshots/33-spm-rates.png)
 
-## /spm/reconciliation
+### /spm/reconciliation
 
 ![/spm/reconciliation — aplikasi berjalan dengan fixture sintetis](screenshots/34-spm-reconciliation.png)
 
-## /workspace/applications
+### /workspace/applications
 
 ![/workspace/applications — aplikasi berjalan dengan fixture sintetis](screenshots/35-workspace-applications.png)
 
-## /workspace/drive
+### /workspace/drive
 
 ![/workspace/drive — aplikasi berjalan dengan fixture sintetis](screenshots/36-workspace-drive.png)
 
