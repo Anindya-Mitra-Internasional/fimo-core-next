@@ -140,7 +140,7 @@ async function ClaimOverview(){
           {rows.length === 0 ? (
             <p className="kpi-note">Belum ada klaim. Buat pengajuan pertama dari menu Daftar Klaim — pastikan pohon kategori biaya sudah terisi di Master Data.</p>
           ) : (
-            <div style={{ overflowX: "auto" }}>
+            <div className="table-scroll" role="region" tabIndex={0} aria-label="Klaim terbaru">
               <table>
                 <thead><tr><th>Nomor</th><th>Operator</th><th>Periode</th><th>Status</th><th>Subsidi</th></tr></thead>
                 <tbody>
@@ -163,22 +163,24 @@ async function ClaimOverview(){
           {(audit ?? []).length === 0 ? (
             <p className="kpi-note">Belum ada aktivitas tercatat di audit trail.</p>
           ) : (
-            <table>
-              <tbody>
-                {(audit ?? []).map((a, i) => (
-                  <tr key={i}>
-                    <td>
-                      <strong style={{ fontSize: 13 }}>{ACTION_LABELS[a.action] ?? a.action}</strong>
-                      <div className="muted small-text">{a.entity_type ?? "klaim"}</div>
-                    </td>
-                    <td className="small-text muted" style={{ whiteSpace: "nowrap", textAlign: "right" }}>
-                      {new Date(a.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}{" "}
-                      {new Date(a.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-scroll" role="region" tabIndex={0} aria-label="Aktivitas verifikasi terbaru">
+              <table>
+                <tbody>
+                  {(audit ?? []).map((a, i) => (
+                    <tr key={i}>
+                      <td>
+                        <strong style={{ fontSize: 13 }}>{ACTION_LABELS[a.action] ?? a.action}</strong>
+                        <div className="muted small-text">{a.entity_type ?? "klaim"}</div>
+                      </td>
+                      <td className="small-text muted" style={{ whiteSpace: "nowrap", textAlign: "right" }}>
+                        {new Date(a.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}{" "}
+                        {new Date(a.created_at).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </DashCard>
       </div>

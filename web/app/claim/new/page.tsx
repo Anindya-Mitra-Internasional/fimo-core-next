@@ -12,7 +12,7 @@ async function NewClaimPage({
   searchParams: Promise<{ q?: string; status?: string; year?: string; page?: string; per?: string; sort?: string; dir?: string; err?: string }>;
 }) {
   await requireContext("claim.claim.view");
-  await requireContext("claim.claim.create");
+  const staff = await requireContext("claim.claim.create");
   const sp = await searchParams;
   const filters = new URLSearchParams();
   for (const key of ["q", "status", "year", "page", "per", "sort", "dir"] as const) {
@@ -22,11 +22,22 @@ async function NewClaimPage({
   const listHref = filters.size ? `/claim/list?${filters}` : "/claim/list";
   const {vehicles,regulations}=await claimRead<Masters>('master?form=new');
   const [year,month]=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta'}).format(new Date()).split('-');
+  const missing = [
+    !vehicles.length && "jenis kendaraan",
+    !regulations.length && "versi regulasi",
+  ].filter(Boolean).join(" dan ");
   return (
     <ActionForm className="card" method="post" action={filters.size ? `/api/claim/claims?${filters}` : "/api/claim/claims"} style={{ marginBottom: 18 }}>
       <h3 style={{ marginTop: 0 }}>Pengajuan Klaim Baru</h3>
       {sp.err && <div role="alert" className="notice err">{sp.err}</div>}
-      <div className="form-grid">
+      {missing && (
+        <div className="alert warn" role="status">
+          Belum ada {missing} aktif. Minta pengelola master melengkapinya sebelum membuat klaim.{" "}
+          {staff.permissions.includes("claim.master.view") && <Link href="/claim/master">Buka Master Data Klaim</Link>}
+        </div>
+      )}
+      <fieldset className="staff-fields" disabled={!!missing}>
+        <legend>Dasar perhitungan</legend>
         <label>Jenis Kendaraan
           <select name="vehicle_type_id" required defaultValue="">
             <option value="" disabled>Pilih kendaraan</option>
@@ -40,13 +51,16 @@ async function NewClaimPage({
           </select>
         </label>
         <label>Bulan Periode
-          <select name="period_month" defaultValue={month}>
+          <select name="period_month" defaultValue={Number(month)}>
             {MONTH_NAMES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
         </label>
         <label>Tahun Periode
-          <input name="period_year" type="number" defaultValue={year} required />
+          <input name="period_year" type="number" min={2020} max={9999} defaultValue={year} required />
         </label>
+      </fieldset>
+      <fieldset className="staff-fields" disabled={!!missing}>
+        <legend>Operator dan penanggung jawab</legend>
         <label>Operator Angkutan
           <input name="operator_name" required placeholder="PT Jogja Tugu Trans" />
         </label>
@@ -59,10 +73,10 @@ async function NewClaimPage({
         <label>Profit (%)
           <input name="profit_percentage" type="number" step="0.01" defaultValue={7} readOnly />
         </label>
-      </div>
-      <p className="kpi-note">Item biaya dibuat otomatis dari kategori input pada Master Data untuk kombinasi regulasi + kendaraan ini.</p>
+      </fieldset>
+      <p className="kpi-note">Setelah draft dibuat, lengkapi biaya dan bukti sesuai kendaraan dan regulasi yang dipilih.</p>
       <div style={{ display: "flex", gap: 8 }}>
-        <button className="btn" type="submit">Buat Klaim</button>
+        <button className="btn primary" type="submit" disabled={!!missing}>Buat Klaim</button>
         <Link className="btn secondary" href={listHref}>Batal</Link>
       </div>
     </ActionForm>

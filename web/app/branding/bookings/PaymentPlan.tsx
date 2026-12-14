@@ -29,6 +29,10 @@ export function PaymentPlan({slots}:{slots:Slot[]}) {
         readOnly={count===1} value={count===1?String(total):amounts[i]??''}
         onChange={e=>setAmounts({...amounts,[i]:e.target.value})}/></label>
     </div>)}
-    <p aria-live="polite">Sisa alokasi {formatRupiah(String(remaining))}</p>
+    {count > 1 && <p role="status" className={remaining === BigInt(0) ? "alert ok" : "alert warn"}>
+      {remaining === BigInt(0) ? "Alokasi termin sesuai nilai branding." :
+        remaining > BigInt(0) ? "Sisa alokasi " + formatRupiah(String(remaining)) :
+          "Alokasi melebihi nilai branding sebesar " + formatRupiah(String(-remaining))}
+    </p>}
   </fieldset>;
 }

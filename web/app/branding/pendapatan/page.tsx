@@ -35,16 +35,16 @@ async function RekapPendapatanPage({
           <h3 style={{ margin: 0 }}>Rekap Pendapatan per Bulan</h3>
           <p className="muted small-text" style={{ margin: "4px 0 6px" }}>
             Termin mengikuti bulan jatuh tempo sampai laporan disimpan, lalu masuk ke bulan laporan bersama dendanya. Referensi lama tanpa jadwal memakai alokasi bulanan.
-            Klik panah di kiri bulan untuk rincian per branding pada bulan tersebut.
+            Buka rincian bulan untuk melihat referensi dan status klaim.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {mYears.map((y) => (
-            <Link key={y} className={`btn ghost small${y === myear ? " primary" : ""}`} href={`/branding/pendapatan?myear=${y}`}>
+            <Link key={y} aria-current={y === myear ? "page" : undefined} className={`btn ghost small${y === myear ? " primary" : ""}`} href={`/branding/pendapatan?myear=${y}`}>
               {y}
             </Link>
           ))}
-          <a className="btn primary small" href={`/api/branding/recap/months/export?year=${myear}`} download>Export PDF</a>
+          {months.length > 0 && <a className="btn primary small" href={`/api/branding/recap/months/export?year=${myear}`} download>Export PDF</a>}
         </div>
       </div>
       <MonthRecapTable key={sp.month ?? myear} initialMonth={sp.month} rows={months} grandTotal={grandTotal} totalLabel={`Total tahun ${myear}`} />

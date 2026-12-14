@@ -20,30 +20,32 @@ async function ClaimReportsPage({
     <>
       <div className="card" style={{ marginBottom: 18 }}>
         <h3 style={{ marginTop: 0 }}>Rekap per Periode</h3>
-        <ActionForm method="get" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        {years.length > 0 && <ActionForm method="get" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <label htmlFor="claim-report-year">Tahun</label>
           <select id="claim-report-year" name="year" defaultValue={selectedYear ?? ""}>
             {years.map((year) => <option key={year} value={year}>{year}</option>)}
           </select>
           <button className="btn small" type="submit">Tampilkan</button>
-        </ActionForm>
-        <table>
+        </ActionForm>}
+        <div className="table-scroll" role="region" tabIndex={0} aria-label="Rekap klaim per periode">
+        <table className="mtable">
           <thead><tr><th>Periode</th><th>Jumlah Klaim</th><th>Total Biaya Operasional</th><th>Total Subsidi Diajukan</th><th>Subsidi Cair (profit 7%)</th><th>Denda SPM</th><th>Netto Monitoring</th></tr></thead>
           <tbody>
             {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, g]) => {
               const [y, m] = key.split("-");
               return (
                 <tr key={key}>
-                  <td>{MONTH_NAMES[Number(m) - 1]} {y}</td>
-                  <td>{g.claim_count}</td>
-                  <td>{formatRupiah(g.operational)}</td>
-                  <td>{formatRupiah(g.requested)}</td><td>{formatRupiah(g.disbursed)}</td><td>{formatRupiah(g.fines)}</td><td>{formatRupiah(g.monitoring_net)}</td>
+                  <td className="m-main">{MONTH_NAMES[Number(m) - 1]} {y}</td>
+                  <td data-label="Jumlah klaim">{g.claim_count}</td>
+                  <td data-label="Biaya operasional">{formatRupiah(g.operational)}</td>
+                  <td data-label="Subsidi diajukan">{formatRupiah(g.requested)}</td><td data-label="Subsidi cair (profit 7%)">{formatRupiah(g.disbursed)}</td><td data-label="Denda SPM">{formatRupiah(g.fines)}</td><td data-label="Netto monitoring">{formatRupiah(g.monitoring_net)}</td>
                 </tr>
               );
             })}
             {groups.size === 0 && <tr><td colSpan={7} className="kpi-note">Belum ada data klaim.</td></tr>}
           </tbody>
         </table>
+        </div>
       </div>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Distribusi Status</h3>

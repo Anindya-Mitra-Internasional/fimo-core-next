@@ -58,7 +58,7 @@ async function ClaimDetailPage({
               {c.operator_name} · {MONTH_NAMES[c.period_month - 1]} {c.period_year} · {vehicle?.name} · {regulation?.title} · Versi {c.current_version}
             </p>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "start" }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "start", flexWrap: "wrap" }}>
             <a className="btn secondary" href={`/api/claim/claims/${id}/pdf`} target="_blank" rel="noreferrer">Surat PDF</a>
             {editable && can("claim.claim.delete") && (
               <ConfirmDelete action={`/api/claim/claims/${id}`} fields={{ _action: "delete" }} label="Hapus Klaim" triggerClassName="btn danger" message={`Klaim ${c.claim_number} akan diarsipkan. Item, dokumen, dan riwayat versi tetap tersimpan.`} />
@@ -148,39 +148,41 @@ async function ClaimDetailPage({
       <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
         <input type="hidden" name="_action" value="items" />
         <h3 style={{ marginTop: 0 }}>Komponen Biaya</h3>
-        <table className="dt-table">
-          <thead><tr><th>Kode</th><th>Komponen</th><th>Tipe</th><th>Nominal Dasar</th><th>Pajak</th><th>Nilai Pajak</th><th>Total</th><th>Status</th></tr></thead>
-          <tbody>
-            {items.map((it) => (
-              <tr key={it.id}>
-                <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
-                <td>{it.category.name}</td>
-                <td><StatusBadge tone={it.category.category_type.startsWith("DIRECT") ? "info" : "neutral"}>{it.category.category_type.replace("_COST", "")}</StatusBadge></td>
-                <td>
-                  {editable && can("claim.claim.edit")
-                    ? <input name={`nominal_${it.id}`} type="number" step="any" defaultValue={it.nominal_base} style={{ width: 140 }} />
-                    : formatRupiah(it.nominal_base)}
-                </td>
-                <td>
-                  {editable && can("claim.claim.edit") ? (
-                    <span style={{ display: "flex", gap: 4 }}>
-                      <select name={`taxtype_${it.id}`} defaultValue={it.tax_type}>
-                        <option value="NONE">Tanpa</option>
-                        <option value="PPN_11">PPN 11%</option>
+        <div className="table-scroll" role="region" tabIndex={0} aria-label="Komponen biaya">
+          <table className="dt-table">
+            <thead><tr><th>Kode</th><th>Komponen</th><th>Tipe</th><th>Nominal Dasar</th><th>Pajak</th><th>Nilai Pajak</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              {items.map((it) => (
+                <tr key={it.id}>
+                  <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
+                  <td>{it.category.name}</td>
+                  <td><StatusBadge tone={it.category.category_type.startsWith("DIRECT") ? "info" : "neutral"}>{it.category.category_type.replace("_COST", "")}</StatusBadge></td>
+                  <td>
+                    {editable && can("claim.claim.edit")
+                      ? <input name={`nominal_${it.id}`} aria-label={`Nominal ${it.category.name}`} type="number" step="any" defaultValue={it.nominal_base} style={{ width: 140 }} />
+                      : formatRupiah(it.nominal_base)}
+                  </td>
+                  <td>
+                    {editable && can("claim.claim.edit") ? (
+                      <span style={{ display: "flex", gap: 4 }}>
+                        <select name={`taxtype_${it.id}`} aria-label={`Jenis pajak ${it.category.name}`} defaultValue={it.tax_type}>
+                          <option value="NONE">Tanpa</option>
+                          <option value="PPN_11">PPN 11%</option>
 
-                      </select>
-                      <input name={`taxrate_${it.id}`} type="number" step="0.01" defaultValue={it.tax_rate} style={{ width: 64 }} readOnly title="Tarif PPN terkunci" />
-                    </span>
-                  ) : it.tax_type}
-                </td>
-                <td>{formatRupiah(it.calculated_tax)}</td>
-                <td>{formatRupiah(it.calculated_total)}</td>
-                <td><StatusBadge tone={it.completion_status === "COMPLETE" ? "ok" : "neutral"}>{it.completion_status}</StatusBadge></td>
-              </tr>
-            ))}
-            {items.length === 0 && <tr><td colSpan={8} className="kpi-note">Belum ada item — pohon kategori untuk kombinasi ini kosong. Isi Master Data dulu.</td></tr>}
-          </tbody>
-        </table>
+                        </select>
+                        <input name={`taxrate_${it.id}`} aria-label={`Tarif pajak ${it.category.name}`} type="number" step="0.01" defaultValue={it.tax_rate} style={{ width: 64 }} readOnly title="Tarif PPN terkunci" />
+                      </span>
+                    ) : it.tax_type}
+                  </td>
+                  <td>{formatRupiah(it.calculated_tax)}</td>
+                  <td>{formatRupiah(it.calculated_total)}</td>
+                  <td><StatusBadge tone={it.completion_status === "COMPLETE" ? "ok" : "neutral"}>{it.completion_status}</StatusBadge></td>
+                </tr>
+              ))}
+              {items.length === 0 && <tr><td colSpan={8} className="kpi-note">Belum ada item — pohon kategori untuk kombinasi ini kosong. Isi Master Data dulu.</td></tr>}
+            </tbody>
+          </table>
+        </div>
         {editable && can("claim.claim.edit") && items.length > 0 && (
           <button className="btn" type="submit" style={{ marginTop: 12 }}>Simpan Item & Hitung Ulang</button>
         )}
@@ -205,10 +207,10 @@ async function ClaimDetailPage({
                       <a href={`/api/claim/claims/${id}/documents/${doc.id}`} target="_blank" rel="noreferrer">{doc.original_filename} ✓</a>
                     ) : <span className="kpi-note">belum diunggah (maks {Math.round(r.max_size_bytes / 1048576)} MB, PDF)</span>}
                     {editable && can("claim.claim.edit") && (
-                      <ActionForm method="post" action={`/api/claim/claims/${id}/documents`} encType="multipart/form-data" style={{ display: "flex", gap: 6 }}>
+                      <ActionForm method="post" action={`/api/claim/claims/${id}/documents`} encType="multipart/form-data" style={{ display: "flex", gap: 6, flexWrap: "wrap", maxWidth: "100%" }}>
                         <input type="hidden" name="claim_item_id" value={it.id} />
                         <input type="hidden" name="document_type_id" value={r.document_type_id} />
-                        <input type="file" name="file" accept="application/pdf" required />
+                        <input aria-label={docTypeName.get(r.document_type_id) ?? "Dokumen bukti"} style={{ maxWidth: "100%" }} type="file" name="file" accept="application/pdf" required />
                         <button className="btn secondary" type="submit">Unggah</button>
                       </ActionForm>
                     )}
@@ -247,11 +249,13 @@ async function ClaimDetailPage({
         bundle.revenues.length > 0 && (
           <div className="card" style={{ marginBottom: 18 }}>
             <h3 style={{ marginTop: 0 }}>Pendapatan Operasional</h3>
-            <table className="dt-table"><tbody>
-              {bundle.revenues.map((r) => (
-                <tr key={r.id}><td>{r.revenue_code}</td><td>{r.revenue_name}</td><td>{r.category}</td><td>{formatRupiah(r.nominal)}</td></tr>
-              ))}
-            </tbody></table>
+            <div className="table-scroll" role="region" tabIndex={0} aria-label="Pendapatan operasional">
+              <table className="dt-table"><tbody>
+                {bundle.revenues.map((r) => (
+                  <tr key={r.id}><td>{r.revenue_code}</td><td>{r.revenue_name}</td><td>{r.category}</td><td>{formatRupiah(r.nominal)}</td></tr>
+                ))}
+              </tbody></table>
+            </div>
           </div>
         )
       )}
@@ -265,44 +269,48 @@ async function ClaimDetailPage({
             Kolom Verifikasi terisi awal sama dengan Usulan. Turunkan sesuai hasil verifikasi, lalu simpan —
             kolom Tidak Cair dan total terverifikasi dihitung ulang dari nilai yang tersimpan. Nilai Usulan tidak berubah.
           </p>
-          <table className="dt-table">
-            <thead><tr><th>Kode</th><th>Komponen</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
-            <tbody>
-              {verifiedItems.map((it) => {
-                const ver = it.verified_amount ?? it.calculated_total;
-                return (
-                  <tr key={it.id}>
-                    <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
-                    <td>{it.category.name}</td>
-                    <td>{formatRupiah(it.calculated_total)}</td>
-                    <td><input name={`verified_${it.id}`} type="number" step="any" min="0" defaultValue={ver} style={{ width: 160 }} /></td>
-                    <td>{formatRupiah(it.unpaid ?? '0')}</td>
-                  </tr>
-                );
-              })}
-              {verifiedItems.length === 0 && <tr><td colSpan={5} className="kpi-note">Tidak ada item biaya terisi pada klaim ini.</td></tr>}
-            </tbody>
-          </table>
+          <div className="table-scroll" role="region" tabIndex={0} aria-label="Verifikasi biaya">
+            <table className="dt-table">
+              <thead><tr><th>Kode</th><th>Komponen</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
+              <tbody>
+                {verifiedItems.map((it) => {
+                  const ver = it.verified_amount ?? it.calculated_total;
+                  return (
+                    <tr key={it.id}>
+                      <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
+                      <td>{it.category.name}</td>
+                      <td>{formatRupiah(it.calculated_total)}</td>
+                      <td><input name={`verified_${it.id}`} aria-label={`Nilai verifikasi ${it.category.name}`} type="number" step="any" min="0" defaultValue={ver} style={{ width: 160 }} /></td>
+                      <td>{formatRupiah(it.unpaid ?? '0')}</td>
+                    </tr>
+                  );
+                })}
+                {verifiedItems.length === 0 && <tr><td colSpan={5} className="kpi-note">Tidak ada item biaya terisi pada klaim ini.</td></tr>}
+              </tbody>
+            </table>
+          </div>
           {bundle.revenues.length > 0 && (
             <>
               <h4 style={{ marginBottom: 6 }}>Pendapatan</h4>
-              <table className="dt-table">
-                <thead><tr><th>Nama</th><th>Kategori</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
-                <tbody>
-                  {bundle.revenues.map((r) => {
-                    const ver = r.verified_amount ?? r.nominal;
-                    return (
-                      <tr key={r.id}>
-                        <td>{r.revenue_name}</td>
-                        <td>{r.category}</td>
-                        <td>{formatRupiah(r.nominal)}</td>
-                        <td><input name={`verified_rev_${r.id}`} type="number" step="any" min="0" defaultValue={ver} style={{ width: 160 }} /></td>
-                        <td>{formatRupiah(r.unpaid ?? '0')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="table-scroll" role="region" tabIndex={0} aria-label="Verifikasi pendapatan">
+                <table className="dt-table">
+                  <thead><tr><th>Nama</th><th>Kategori</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
+                  <tbody>
+                    {bundle.revenues.map((r) => {
+                      const ver = r.verified_amount ?? r.nominal;
+                      return (
+                        <tr key={r.id}>
+                          <td>{r.revenue_name}</td>
+                          <td>{r.category}</td>
+                          <td>{formatRupiah(r.nominal)}</td>
+                          <td><input name={`verified_rev_${r.id}`} aria-label={`Pendapatan terverifikasi ${r.revenue_name}`} type="number" step="any" min="0" defaultValue={ver} style={{ width: 160 }} /></td>
+                          <td>{formatRupiah(r.unpaid ?? '0')}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
           <button className="btn" type="submit" style={{ marginTop: 12 }}>Simpan Nilai Terverifikasi</button>
@@ -310,43 +318,47 @@ async function ClaimDetailPage({
       ) : hasVerified ? (
         <div className="card" style={{ marginBottom: 18 }}>
           <h3 style={{ marginTop: 0 }}>Verifikasi per Item — Nilai yang Dicairkan</h3>
-          <table className="dt-table">
-            <thead><tr><th>Kode</th><th>Komponen</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
-            <tbody>
-              {verifiedItems.map((it) => {
-                const ver = it.verified_amount ?? it.calculated_total;
-                return (
-                  <tr key={it.id}>
-                    <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
-                    <td>{it.category.name}</td>
-                    <td>{formatRupiah(it.calculated_total)}</td>
-                    <td>{formatRupiah(ver)}</td>
-                    <td>{formatRupiah(it.unpaid ?? '0')}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-scroll" role="region" tabIndex={0} aria-label="Hasil verifikasi biaya">
+            <table className="dt-table">
+              <thead><tr><th>Kode</th><th>Komponen</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
+              <tbody>
+                {verifiedItems.map((it) => {
+                  const ver = it.verified_amount ?? it.calculated_total;
+                  return (
+                    <tr key={it.id}>
+                      <td style={{ paddingLeft: 10 + (it.category.level - 1) * 16 }}>{it.category.code}</td>
+                      <td>{it.category.name}</td>
+                      <td>{formatRupiah(it.calculated_total)}</td>
+                      <td>{formatRupiah(ver)}</td>
+                      <td>{formatRupiah(it.unpaid ?? '0')}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           {bundle.revenues.length > 0 && (
             <>
               <h4 style={{ marginBottom: 6 }}>Pendapatan</h4>
-              <table className="dt-table">
-                <thead><tr><th>Nama</th><th>Kategori</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
-                <tbody>
-                  {bundle.revenues.map((r) => {
-                    const ver = r.verified_amount ?? r.nominal;
-                    return (
-                      <tr key={r.id}>
-                        <td>{r.revenue_name}</td>
-                        <td>{r.category}</td>
-                        <td>{formatRupiah(r.nominal)}</td>
-                        <td>{formatRupiah(ver)}</td>
-                        <td>{formatRupiah(r.unpaid ?? '0')}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="table-scroll" role="region" tabIndex={0} aria-label="Hasil verifikasi pendapatan">
+                <table className="dt-table">
+                  <thead><tr><th>Nama</th><th>Kategori</th><th>Usulan</th><th>Verifikasi</th><th>Tidak Cair</th></tr></thead>
+                  <tbody>
+                    {bundle.revenues.map((r) => {
+                      const ver = r.verified_amount ?? r.nominal;
+                      return (
+                        <tr key={r.id}>
+                          <td>{r.revenue_name}</td>
+                          <td>{r.category}</td>
+                          <td>{formatRupiah(r.nominal)}</td>
+                          <td>{formatRupiah(ver)}</td>
+                          <td>{formatRupiah(r.unpaid ?? '0')}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
         </div>
