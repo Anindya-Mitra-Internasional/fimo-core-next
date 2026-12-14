@@ -81,12 +81,18 @@ jobs:
           sudo ln -sf "$CHROME_BIN" /usr/bin/chromium
           /usr/bin/chromium --version
 
+      # Image minio/minio tidak lagi bisa ditarik publik (Docker Hub
+      # dihapus, quay.io 401). Repo memang membangun MinIO sendiri dari
+      # paket Alpine (infra/minio) — CI memakai cara yang sama persis
+      # dengan staging/produksi.
       - name: Jalankan MinIO disposable
         run: |
+          docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
+            -t fimo-ci-minio ./infra/minio
           docker run -d --name fimo-ci-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=fimo_test \
             -e MINIO_ROOT_PASSWORD=fimo_test_password \
-            quay.io/minio/minio:latest server /data
+            fimo-ci-minio server /data
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:9000/minio/health/live; then exit 0; fi
             sleep 2
