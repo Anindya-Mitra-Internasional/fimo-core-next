@@ -15,13 +15,13 @@ async function ModulesPage(){
   };
   return <StaffShell><AccessTabs staff={ctx} active="modules" /><p className="subtitle">Perubahan berlaku untuk semua akun, termasuk superadmin.</p><section className="card">
     <table className="mtable"><thead><tr><th>Modul</th><th>Status</th><th>Aksi</th></tr></thead>
-    <tbody>{modules.map(m=><tr key={m.code}><td>{m.code}</td><td>{m.enabled?'Aktif':'Nonaktif'}</td>
-      <td>{m.code==='platform'?'Diperlukan untuk pengaturan akses':<ActionForm method="post" action={'/api/admin/modules/'+m.code}>
-        <input type="hidden" name="enabled" value={String(!m.enabled)}/><button className="btn ghost small">{m.enabled?'Nonaktifkan':'Aktifkan'}</button>
+    <tbody>{modules.map(m=><tr key={m.code}><td className="m-main">{m.code}</td><td data-label="Status">{m.enabled?'Aktif':'Nonaktif'}</td>
+      <td className="m-actions">{m.code==='platform'?'Diperlukan untuk pengaturan akses':<ActionForm method="post" action={'/api/admin/modules/'+m.code}>
+        <input type="hidden" name="enabled" value={String(!m.enabled)}/><button className="btn ghost small" aria-label={(m.enabled ? "Nonaktifkan " : "Aktifkan ") + m.code}>{m.enabled?'Nonaktifkan':'Aktifkan'}</button>
       </ActionForm>}</td></tr>)}</tbody></table></section>
     <section className="card"><h2>Riwayat perubahan</h2>{history.length===0?<p>Belum ada perubahan tercatat.</p>:
       <table className="mtable"><thead><tr><th>Waktu WIB</th><th>Modul</th><th>Status baru</th><th>Diubah oleh</th></tr></thead>
-      <tbody>{history.map((h,i)=><tr key={i}><td>{new Date(h.changed_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</td><td>{h.module}</td><td>{h.enabled?'Aktif':'Nonaktif'}</td><td>{h.actor}</td></tr>)}</tbody></table>}</section>
+      <tbody>{history.map((h,i)=><tr key={i}><td data-label="Waktu WIB">{new Date(h.changed_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})}</td><td data-label="Modul">{h.module}</td><td data-label="Status baru">{h.enabled?'Aktif':'Nonaktif'}</td><td data-label="Diubah oleh">{h.actor}</td></tr>)}</tbody></table>}</section>
   </StaffShell>;
 }
 
