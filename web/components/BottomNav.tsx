@@ -64,10 +64,10 @@ export default function BottomNav({
               </button>
             </div>
             <div className="tab-sheet-grid">
-              {openItems.map((item) => {
+              {openItems.flatMap(item => item.feature === "branding.reports" ? LAPORAN_SUBS : [item]).map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Link key={item.label} href={item.feature === "branding.reports" ? LAPORAN_SUBS[0].href : item.href} className="tab-tile">
+                  <Link key={item.label} href={item.href} className="tab-tile">
                     <span className="tab-tile-icon">
                       <Icon size={20} />
                     </span>

@@ -1,10 +1,8 @@
-import {withRequestFeedback} from '@/lib/page-feedback';
 import StaffShell from "@/components/StaffShell";
 import type { ReactNode } from "react";
-import { requireContext, claimRead } from "@/lib/claim-server";
 
-async function ClaimLayout({ children }: { children: ReactNode }) {
-  await requireContext("claim.dashboard.view");
+export default function ClaimLayout({ children }: { children: ReactNode }) {
+  // Each page checks its own permission, including the dashboard.
   return (
     <StaffShell>
       <div className="page-head">
@@ -19,5 +17,3 @@ async function ClaimLayout({ children }: { children: ReactNode }) {
     </StaffShell>
   );
 }
-
-export default withRequestFeedback(ClaimLayout);

@@ -36,6 +36,27 @@ def popup(page,status,url):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_BIN','/usr/bin/chromium'),args=['--no-sandbox'])
+    context=browser.new_context()
+    context.add_cookies([{'name':'fimo_session','value':fixtures['superadmin']['token'],'url':base}])
+    page=context.new_page()
+    page.goto(base+'/branding/documents')
+    page.locator('#n_perihal').fill('Origin test')
+    page.get_by_role('button',name='Buat Nota Dinas').click()
+    expect(page.locator('.alert.ok')).to_contain_text('Nota Dinas dibuat')
+    assert len(sql("DELETE FROM notas WHERE body->>'perihal'='Origin test' RETURNING id"))==1
+    for headers in [{},{'Origin':'https://wrong.invalid'}]:
+        rejected=context.request.post(base+'/api/branding/nota',headers=headers,data={'perihal':'Rejected origin'})
+        assert rejected.status==403 and rejected.json()['message']=='Origin tidak sesuai.'
+    assert not sql("SELECT id FROM notas WHERE body->>'perihal'='Rejected origin'")
+    passed('missing and foreign origins still rejected')
+    page.goto(base+'/admin/users')
+    expect(page.locator('aside a[href="/admin/modules"]')).to_have_count(0)
+    page.get_by_role('link',name='Status Modul').click()
+    expect(page.get_by_role('heading',name='Riwayat perubahan')).to_be_visible()
+    page.screenshot(path='/tmp/fimo-access-tabs.png',animations='disabled',full_page=True)
+    passed('superadmin manages global modules in access tab')
+    passed('superadmin saves Nota with correct browser origin despite stale web config')
+    context.close()
     for mode,width,height in [('desktop',1440,1000),('mobile',390,844)]:
         context=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
         context.add_cookies([{'name':'fimo_session','value':fixtures['superadmin']['token'],'url':base}])
@@ -92,6 +113,7 @@ with sync_playwright() as pw:
         reset();page.goto(base+'/branding/documents');page.locator('#n_perihal').fill('Kill switch draft')
         sql("UPDATE module_registry SET enabled=false WHERE code='branding'")
         page.locator('form:has(#n_perihal)').get_by_role('button').click()
+        expect(page.locator('dialog.request-feedback[open]')).to_contain_text('Modul sedang dinonaktifkan')
         popup(page,403,base+'/branding/documents');expect(page.locator('#n_perihal')).to_have_value('Kill switch draft')
         passed(mode+' module kill-switch remains enforced')
         reset();context.close()
@@ -149,5 +171,27 @@ with sync_playwright() as pw:
         expect(page.locator('dialog.request-feedback[open]')).to_have_count(0)
         passed('custom can open '+route)
     page.goto(base+'/admin/users');popup(page,403,base+'/admin/users');passed('custom admin remains denied')
+    sql("INSERT INTO role_permissions SELECT 'custom',code FROM permissions WHERE code IN ('claim.reports.view','branding.reports.view','branding.documents.manage','platform.roles.manage','platform.users.view')")
+    page.goto(base+'/home')
+    expect(page.locator('main a[href="/claim/reports"]')).to_be_visible()
+    page.locator('aside a[href="/claim/reports"]').click()
+    expect(page.get_by_role('heading',name='Rekap per Periode')).to_be_visible()
+    page.goto(base+'/claim')
+    popup(page,403,base+'/claim')
+    passed('custom claim report without dashboard access')
+    page.goto(base+'/branding/documents')
+    page.locator('#n_perihal').fill('Custom draft')
+    page.get_by_role('button',name='Buat Nota Dinas').click()
+    expect(page.locator('.alert.ok')).to_contain_text('Nota Dinas dibuat')
+    assert len(sql("SELECT id FROM notas WHERE body->>'perihal'='Custom draft'"))==1
+    passed('custom with explicit document management saves Nota')
+    page.goto(base+'/admin/users')
+    expect(page.get_by_role('heading',name='Manajemen Akses')).to_be_visible()
+    expect(page.locator('a[href="/admin/modules"]')).to_have_count(0)
+    assert context.request.get(base+'/api/admin/modules').status==403
+    denied=context.request.post(base+'/api/admin/modules/spm',headers={'Origin':base},data={'enabled':'false'})
+    assert denied.status==403 and 'superadmin' in denied.json()['message']
+    assert sql("SELECT enabled FROM module_registry WHERE code='spm'")[0]['enabled']
+    passed('delegated role managers cannot list or toggle global modules')
     context.close();browser.close()
 print('POPUP BROWSER',count,'/',count,flush=True)

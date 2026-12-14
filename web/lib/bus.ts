@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import {RequestError,failureMessage,responseFailure} from './request-error';
 
 export interface Bus {
@@ -15,7 +15,9 @@ export async function apiRequest(path='',init:RequestInit={}) {
   const response=await fetch((process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001')+'/api'+path,{
     ...init, cache:'no-store', headers:{
       cookie:'fimo_session='+encodeURIComponent(token),
-      origin:process.env.WEB_ORIGIN || 'http://localhost:3000',
+      // Preserve the browser Origin on server actions. Nest validates it against
+      // its own WEB_ORIGIN. Never fabricate a trusted value for a missing header.
+      origin:(await headers()).get('origin') ?? '',
       ...(init.body instanceof FormData?{}:{'content-type':'application/json'}),
     },
   });

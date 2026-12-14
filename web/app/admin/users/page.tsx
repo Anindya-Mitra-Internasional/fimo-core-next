@@ -1,3 +1,4 @@
+import AccessTabs from '@/components/AccessTabs';
 import {withRequestFeedback} from '@/lib/page-feedback';
 import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
@@ -43,7 +44,7 @@ async function UsersPage({
 
   return (
     <StaffShell>
-      <h1 className="section-title"><Users size={24} /> Manajemen User</h1>
+      <AccessTabs staff={ctx} active="users" />
       <p className="subtitle">Akun dibuat dan dikelola dari sini — satu pintu, tercatat di audit trail.</p>
       {ok && <div className="alert ok">{OK[ok] ?? "Berhasil."}</div>}
       {error && <div className="alert error">{ERR[error] ?? "Gagal."}</div>}
