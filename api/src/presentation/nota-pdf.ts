@@ -54,6 +54,7 @@ export interface NotaBookingRow {
   bus_no_polisi_snapshot?: string | null;
   bus_hull_no_snapshot?: string | null;
   bus_route_snapshot?: string | null;
+  bus_route_detail_snapshot?: string | null;
   bus_snapshot_at?: string | null;
   branding_buses: { no_polisi: string; hull_no: string | null; route: string | null; route_detail?: string | null } | null;
 }
@@ -84,7 +85,7 @@ export async function buildNotaDinasPdf(
   d.rule();
   d.gap(8);
 
-  const docDate = fmtDateLong(body.doc_date || String(nota.created_at).slice(0, 10));
+  const docDate = fmtDateLong(body.doc_date || nota.created_at);
 
   if (!rows.length) {
     // Nota tanpa booking: isi generik dari perihal/catatan tersimpan.
@@ -279,24 +280,27 @@ export async function buildNotaDinasPdf(
   for (const k of ketentuan) d.para(k, { leftIndent: 35, hanging: 15, gapAfter: 2 });
   d.gap(16);
   d.para([{ t: "B.", b: true }, { t: "Daftar Trayek", b: true }], { align: "left", leftIndent: 18, gapAfter: 10 });
-  const jalurUnik = [...new Set(rows.map((r) => r.branding_buses?.route).filter(Boolean))] as string[];
-  // Detail "rute yang dilewati" per jalur — sumber utama: kolom route_detail
-  // bus di database (data resmi dari owner, satu varian per trayek); peta
-  // yang diteruskan pemanggil menang, lalu detail bus dalam nota ini, lalu
-  // contoh statis ROUTE_DETAILS, terakhir nama trayek saja.
-  const detailByRoute = new Map<string, string>();
+  const codes = new Set<string>();
+  const details = new Map<string, string>();
   for (const [code, detail] of Object.entries(routeDetails ?? {})) {
-    if (detail?.trim()) detailByRoute.set(code.toUpperCase(), detail.trim());
+    if (detail?.trim()) details.set(code.trim().toUpperCase(), detail.trim());
   }
-  for (const r of rows) {
-    const route = r.branding_buses?.route;
-    const det = r.branding_buses?.route_detail?.trim();
-    if (route && det && !detailByRoute.has(route.toUpperCase()))
-      detailByRoute.set(route.toUpperCase(), det);
+  for (const row of rows) {
+    const code = busRoute(row)?.trim().toUpperCase();
+    if (!code) continue;
+    codes.add(code);
+    const legacy = row.branding_buses;
+    const detail = row.bus_route_detail_snapshot?.trim() ||
+      (!row.bus_snapshot_at && legacy?.route?.trim().toUpperCase() === code ? legacy.route_detail?.trim() : null);
+    if (detail && !details.has(code)) details.set(code, detail);
   }
-  jalurUnik.forEach((jalur, i) => {
-    const detail = detailByRoute.get(jalur.toUpperCase()) ?? ROUTE_DETAILS[jalur.toUpperCase()] ?? trayekName(jalur);
-    d.para([{ t: `${i + 1}. Rute Yang Dilewati Jalur ${jalur} ` }, { t: detail }], {
+  if (!codes.size) d.para([{t:'Jalur bus belum tercatat pada booking ini.'}], {leftIndent:35});
+  const order = new Intl.Collator('id', {numeric:true});
+  [...codes].sort(order.compare).forEach((jalur, i) => {
+    const detail = details.get(jalur) ?? ROUTE_DETAILS[jalur] ?? trayekName(jalur);
+    const description = detail === jalur ? '' : ' — ' + detail;
+    d.para([{ t: (i+1)+'. Rute Yang Dilewati Jalur '+jalur+description }], {
+      align: "left",
       leftIndent: 35,
       hanging: 15,
       gapAfter: 4,
