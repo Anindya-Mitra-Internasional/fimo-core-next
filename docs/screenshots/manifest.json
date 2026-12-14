@@ -400,5 +400,89 @@
       },
       "sha256": "082ffab8432725f608e09d4de8de51e74b07c253cd861c336fe156d3a162d67d"
     }
-  ]
+  ],
+  "v3_0_0": {
+    "source": "staging live main+ux-audit-improvement (footer v3.0.0)",
+    "captured_at": "2026-12-14",
+    "data": "Staging copy of operational data (private repo)",
+    "screenshots": [
+      {
+        "file": "v3/01-login.png",
+        "route": "/login",
+        "rendered_path": "/login",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "3898d199a46e7fafe43466e0308d9d01148db2f7dba8607497bfa406759bfd88"
+      },
+      {
+        "file": "v3/02-dashboard.png",
+        "route": "/",
+        "rendered_path": "/",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "8ce2a83e3a83932ab9ac3a7c184afb36d6fbdb81bd942b0a7062d9e512fa6eb7"
+      },
+      {
+        "file": "v3/03-branding-booking.png",
+        "route": "/branding/bookings",
+        "rendered_path": "/branding/bookings",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "46a37e0e76d4fb44099f108014aaee81d80c9225322e670f8813842c6fe11e2c"
+      },
+      {
+        "file": "v3/04-nota-dinas.png",
+        "route": "/branding/documents",
+        "rendered_path": "/branding/documents",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "d6ce4008706400968f0679927673fe6366feb6650f1993d324b5efba074715bb"
+      },
+      {
+        "file": "v3/05-klaim.png",
+        "route": "/claim",
+        "rendered_path": "/claim",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "d669c3d8626f1a4b671454151893efade1d672bbb6feee735df557626ef785d4"
+      },
+      {
+        "file": "v3/06-spm.png",
+        "route": "/spm",
+        "rendered_path": "/spm",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "961069079f0493cc107a418f11772524263d37da6c485f8e31a3bbbf930e96e9"
+      },
+      {
+        "file": "v3/07-photostamp.png",
+        "route": "/photo-stamp",
+        "rendered_path": "/photo-stamp",
+        "http_status": 200,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "sha256": "1fe8a84fdc823ea56c3ed0bd5b8137a577946b12922d43d65371f701ca4338fa"
+      }
+    ]
+  }
 }
