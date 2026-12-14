@@ -1,0 +1,111 @@
+# CI FIMO Core Next — pemeriksaan saja, TANPA auto-deploy.
+# Jalan di setiap PR ke main dan push ke main: typecheck, build API+web,
+# lalu suite tes penuh (PostgreSQL 16 + MinIO disposable, data sintetis,
+# tes browser Playwright/Chromium).
+# Tidak memakai secrets, tidak menulis ke repo (permissions read-only).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build dan tes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fimo_test
+          POSTGRES_PASSWORD: fimo_test
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fimo_test -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Python 3.12 (tes browser)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependensi
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build API
+        run: npm run build:api
+
+      - name: Build web
+        env:
+          API_INTERNAL_URL: http://127.0.0.1:3001
+          WEB_ORIGIN: http://127.0.0.1:3000
+        run: npm run build:web
+
+      # Suite butuh: pdftotext (tes Nota), MinIO asli di loopback
+      # (TEST_MINIO_ENDPOINT wajib untuk tes Nota/Klaim), dan
+      # Python Playwright + Chromium di /usr/bin/chromium
+      # (path hardcoded di tests/browser/*.py).
+      - name: Siapkan pdftotext, Playwright, Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
+          pip install --quiet playwright
+          playwright install --with-deps chromium
+          CHROME_BIN="$(python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()")"
+          sudo ln -sf "$CHROME_BIN" /usr/bin/chromium
+          /usr/bin/chromium --version
+
+      # Image minio/minio tidak lagi bisa ditarik publik (Docker Hub
+      # dihapus, quay.io 401). Repo memang membangun MinIO sendiri dari
+      # paket Alpine (infra/minio) — CI memakai cara yang sama persis
+      # dengan staging/produksi.
+      - name: Jalankan MinIO disposable
+        run: |
+          docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
+            -t fimo-ci-minio ./infra/minio
+          docker run -d --name fimo-ci-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=fimo_test \
+            -e MINIO_ROOT_PASSWORD=fimo_test_password \
+            fimo-ci-minio server /data
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:9000/minio/health/live; then exit 0; fi
+            sleep 2
+          done
+          docker logs fimo-ci-minio
+          exit 1
+
+      # Suite memakai TEST_DATABASE_URL loopback dan membuat database
+      # disposable per file tes; bucket MinIO sintetis per tes.
+      - name: Suite tes
+        env:
+          TEST_DATABASE_URL: postgres://fimo_test:fimo_test@127.0.0.1:5432/postgres
+          TEST_MINIO_ENDPOINT: http://127.0.0.1:9000
+          MINIO_ACCESS_KEY: fimo_test
+          MINIO_SECRET_KEY: fimo_test_password
+        run: node --test tests/*.test.mjs
