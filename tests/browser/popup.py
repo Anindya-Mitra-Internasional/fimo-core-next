@@ -184,6 +184,7 @@ with sync_playwright() as pw:
     sql("INSERT INTO role_permissions SELECT 'custom',code FROM permissions WHERE code IN ('claim.reports.view','branding.reports.view','branding.documents.manage','platform.roles.manage','platform.users.view')")
     page.goto(base+'/home')
     expect(page.locator('main a[href="/claim/reports"]')).to_be_visible()
+    page.locator('aside').get_by_role('button',name='Klaim Subsidi').click()
     page.locator('aside a[href="/claim/reports"]').click()
     expect(page.get_by_role('heading',name='Rekap per Periode')).to_be_visible()
     page.goto(base+'/claim')

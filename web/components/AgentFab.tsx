@@ -16,7 +16,7 @@ interface Pos {
 
 function clamp(pos: Pos): Pos {
   const maxLeft = Math.max(MARGIN, window.innerWidth - SIZE - MARGIN);
-  const maxTop = Math.max(MARGIN, window.innerHeight - SIZE - MARGIN);
+  const maxTop = Math.max(MARGIN, window.innerHeight - SIZE - MARGIN - (window.innerWidth <= 860 ? 82 : 0));
   return {
     left: Math.min(Math.max(MARGIN, pos.left), maxLeft),
     top: Math.min(Math.max(MARGIN, pos.top), maxTop),
@@ -54,6 +54,7 @@ export default function AgentFab({ show }: { show: boolean }) {
   if (path === "/agent" || path.startsWith("/agent/")) return null;
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    suppressClick.current = false;
     const rect = e.currentTarget.getBoundingClientRect();
     drag.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -107,6 +108,7 @@ export default function AgentFab({ show }: { show: boolean }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={() => { drag.current = null; }}
       onClick={onClick}
     >
       <Bot size={26} strokeWidth={2.1} />

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  AppWindow, Bot, Bus, CalendarRange, Camera, ChevronDown, ClipboardList, Columns3, FileCheck2, FilePlus2, Files,
+  AppWindow, Bot, House, Bus, CalendarRange, Camera, ChevronDown, ClipboardList, Columns3, FileCheck2, FilePlus2, Files,
   Gauge, LayoutDashboard, ListChecks, Settings2, Tags, Users, Wallet, FolderOpen,
 } from "lucide-react";
 
@@ -107,251 +107,101 @@ const SETTING_ITEMS: SettingItem[] = [
   { label: "Besaran Denda SPM", href: "/spm/rates", icon: Tags, anyPermission: ["spm.view", "spm.manage"], feature: "spm.rates" },
 ];
 
-const STORAGE_KEY = "oms-nav-open-v1";
+type Destination = Pick<SubItem, "label" | "href" | "icon">;
+type Group = { code: string; label: string; icon: typeof Bus; items: Destination[] };
 
-export default function NavLinks({
-  modules,
-  permissions,
-  moduleAccess,
-  featureAccess,
-}: {
+export default function NavLinks({ modules, permissions, moduleAccess, featureAccess }: {
   modules: ModuleItem[];
   permissions: string[];
   moduleAccess: Record<string, { read: boolean; write: boolean }>;
   featureAccess: Record<string, boolean>;
 }) {
-  const canMod = (code: string) => moduleAccess[code]?.read ?? false;
-  const visSubs = (code: string) =>
-    (MODULE_SUBMENUS[code] ?? []).filter((item) => featureAccess[item.feature] !== false);
-  const canWorkspace = canMod("workspace") &&
-    (featureAccess["workspace.applications"] !== false || featureAccess["workspace.drive"] !== false);
-  const canSpm = canMod("spm") && visSubs("spm").length > 0;
-  const anyModuleVisible = modules.some(
-    (m) => canMod(m.code) && (m.code === "photo_stamp" || !MODULE_SUBMENUS[m.code] || visSubs(m.code).length > 0),
-  );
   const path = usePathname();
-  const isActive = (href: string) =>
-    ["/branding", "/claim", "/spm", "/branding/pendapatan"].includes(href)
-      ? path === href
-      : path === href || path.startsWith(href + "/");
+  const nav = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const groups: Group[] = [];
+  const shortcuts: Destination[] = [];
+  const active = (url: string) => path === url || (url === "/admin/users" && path.startsWith("/admin/users/"));
 
-  // Grup modul buka-tutup; pilihan tersimpan per browser. Default: semua terbuka.
-  const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setOpenMap(JSON.parse(raw));
-    } catch { /* abaikan */ }
-  }, []);
-  // Modul yang memuat rute aktif selalu terbuka.
-  useEffect(() => {
-    setOpenMap((prev) => {
-      const next = { ...prev };
-      for (const [code, subs] of Object.entries(MODULE_SUBMENUS)) {
-        if (subs.some((s) => isActive(s.href)) && next[code] === false) {
-          next[code] = true;
-        }
-      }
-      // Rute di dalam dropdown Laporan: buka grup Branding + dropdown-nya.
-      if (LAPORAN_SUBS.some((s) => isActive(s.href))) {
-        if (next.branding === false) next.branding = true;
-        if (next["branding.laporan"] === false) next["branding.laporan"] = true;
-      }
-      return next;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path]);
-  const toggle = (code: string) =>
-    setOpenMap((prev) => {
-      const next = { ...prev, [code]: !(prev[code] ?? true) };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* abaikan */ }
-      return next;
-    });
+  if (featureAccess["platform.home"]) shortcuts.push({ href: "/home", label: "Beranda", icon: House });
+  if (featureAccess["platform.dashboard"]) shortcuts.push({ href: "/", label: "Dashboard", icon: LayoutDashboard });
 
-  const has = (perms: string[]) => perms.some((p) => permissions.includes(p));
-  const settingItems = SETTING_ITEMS.filter(
-    (s) => has(s.anyPermission) && (!s.feature || featureAccess[s.feature] !== false),
+  for (const m of [...modules].sort((a, b) => MODULE_ORDER[a.code] - MODULE_ORDER[b.code])) {
+    if (!m.enabled || !moduleAccess[m.code]?.read) continue;
+    const label = MODULE_NAMES[m.code] ?? m.name;
+    const icon = MODULE_ICONS[m.code] ?? Bus;
+    if (m.code === "photo_stamp" || m.code === "agent") {
+      shortcuts.push({ href: m.code === "agent" ? "/agent" : "/photo-stamp", label, icon });
+      continue;
+    }
+    const items = (MODULE_SUBMENUS[m.code] ?? [])
+      .filter(s => featureAccess[s.feature] !== false)
+      .flatMap(s => s.feature === "branding.reports" ? LAPORAN_SUBS : [s]);
+    if (items.length) groups.push({ code: m.code, label, icon, items });
+  }
+  const workspace: Destination[] = [];
+  if (moduleAccess.workspace?.read) {
+    if (featureAccess["workspace.applications"]) workspace.push({ href: "/workspace/applications", label: "Application Hub", icon: AppWindow });
+    if (featureAccess["workspace.drive"]) workspace.push({ href: "/workspace/drive", label: "Work Drive", icon: FolderOpen });
+  }
+  if (workspace.length) groups.push({ code: "workspace", label: "Workspace", icon: AppWindow, items: workspace });
+  const settings = SETTING_ITEMS.filter(s =>
+    s.anyPermission.some(p => permissions.includes(p)) && (!s.feature || featureAccess[s.feature] !== false));
+  if (settings.length) groups.push({ code: "settings", label: "Pengaturan", icon: Settings2, items: settings });
+
+  useEffect(() => { setOpen(null); }, [path]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: Event) => {
+      if (!nav.current?.contains(event.target as Node)) setOpen(null);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+
+  const link = ({ href, label, icon: Icon }: Destination, sub = false) => (
+    <Link key={href} href={href} className={`nav-item${sub ? " sub" : ""}${active(href) ? " active" : ""}`}
+      aria-current={active(href) ? "page" : undefined} onClick={() => setOpen(null)}>
+      <Icon size={17} aria-hidden />{label}
+    </Link>
   );
-  const spmOpen = openMap.spm ?? true;
-  const orderedModules = [...modules].sort((a, b) => (MODULE_ORDER[a.code] ?? 99) - (MODULE_ORDER[b.code] ?? 99));
-
-  return (
-    <>
-      {/* 1. DASHBOARD */}
-      {featureAccess["platform.dashboard"]!==false && <Link className={`nav-item ${path === "/" ? "active" : ""}`} href="/">
-        <LayoutDashboard size={18} /> Dashboard
-      </Link>}
-
-      {/* 2. MODUL */}
-      {canWorkspace && <><div className="nav-label">Workspace</div>
-      {featureAccess["workspace.applications"] !== false && <Link className={`nav-item ${isActive("/workspace/applications") ? "active" : ""}`} href="/workspace/applications"><AppWindow size={18}/> Application Hub</Link>}
-      {featureAccess["workspace.drive"] !== false && <Link className={`nav-item ${isActive("/workspace/drive") ? "active" : ""}`} href="/workspace/drive"><FolderOpen size={18}/> Work Drive</Link>}</>}
-      {anyModuleVisible && <div className="nav-label">Modul</div>}
-      {orderedModules.map((m) => {
-        const Icon = MODULE_ICONS[m.code] ?? Bus;
-        const name = MODULE_NAMES[m.code] ?? m.name;
-
-        if (m.code === "spm") return null;
-
-        // PhotoStamp: navigasi langsung tanpa dropdown (revisi 1.0.1 B.2).
-        if (m.code === "photo_stamp") {
-          return (
-            <div key={m.code}>
-              {canSpm && (
-                <div>
-                  <button type="button" className="nav-group-toggle" onClick={() => toggle("spm")} aria-expanded={spmOpen}>
-                    <Gauge size={18} />
-                    <span style={{ flex: 1, textAlign: "left" }}>{MODULE_NAMES.spm}</span>
-                    <ChevronDown size={14} className={`chev ${spmOpen ? "open" : ""}`} />
-                  </button>
-                  <div className={`nav-submenu ${spmOpen ? "is-open" : ""}`} aria-hidden={!spmOpen} inert={!spmOpen}>
-                    <div className="nav-submenu-inner">
-                      {visSubs("spm").map((item) => {
-                        const SubIcon = item.icon;
-                        return <Link key={item.href} className={`nav-item sub ${isActive(item.href) ? "active" : ""}`} href={item.href} aria-current={isActive(item.href) ? "page" : undefined}><SubIcon size={16} /> {item.label}</Link>;
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-              {canMod("photo_stamp") && (
-                <Link className={`nav-item ${isActive("/photo-stamp") ? "active" : ""}`} href="/photo-stamp">
-                  <Icon size={18} /> {name}
-                </Link>
-              )}
-            </div>
-          );
-        }
-
-        // Agent: tautan langsung ke halaman chat, tanpa submenu (v1.2.0).
-        if (m.code === "agent") {
-          if (!canMod("agent") || !m.enabled) return null;
-          return (
-            <Link key={m.code} className={`nav-item ${isActive("/agent") ? "active" : ""}`} href="/agent">
-              <Icon size={18} /> {name}
-            </Link>
-          );
-        }
-
-        // Modul registry nonaktif: placeholder hanya untuk akun yang diberi Read.
-        if (!canMod(m.code)) return null;
-        if (!m.enabled) {
-          return (
-            <div key={m.code} className="nav-item soon">
-              <Icon size={18} /> {name}
-              <span className="tag">Segera</span>
-            </div>
-          );
-        }
-
-        if (!canMod(m.code)) return null;
-        const subs = visSubs(m.code);
-        if (MODULE_SUBMENUS[m.code] && subs.length === 0) return null;
-        const open = openMap[m.code] ?? true;
-        return (
-          <div key={m.code}>
-            <button
-              type="button"
-              className="nav-group-toggle"
-              onClick={() => toggle(m.code)}
-              aria-expanded={open}
-            >
-              <Icon size={15} />
-              <span style={{ flex: 1, textAlign: "left" }}>{name}</span>
-              <ChevronDown size={14} className={`chev ${open ? "open" : ""}`} />
-            </button>
-            <div
-              className={`nav-submenu ${open ? "is-open" : ""}`}
-              aria-hidden={!open}
-              inert={!open}
-            >
-              <div className="nav-submenu-inner">
-                {subs.length ? (
-                  subs.map((s) => {
-                    const SIcon = s.icon;
-                    // "Laporan" di Branding = DROPDOWN bertingkat (v2.8.1,
-                    // permintaan owner): diklik membuka 3 pilihan laporan,
-                    // bukan tautan halaman.
-                    if (m.code === "branding" && s.label === "Laporan") {
-                      const lapActive = LAPORAN_SUBS.some((x) => isActive(x.href));
-                      const lapOpen = openMap["branding.laporan"] ?? lapActive;
-                      const toggleLap = () =>
-                        setOpenMap((prev) => {
-                          const next = { ...prev, "branding.laporan": !lapOpen };
-                          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* abaikan */ }
-                          return next;
-                        });
-                      return (
-                        <div key={s.label}>
-                          <button
-                            type="button"
-                            className={`nav-item sub nav-group-toggle ${lapActive ? "active" : ""}`}
-                            style={{ width: "100%", background: "none", border: "none", cursor: "pointer" }}
-                            onClick={toggleLap}
-                            aria-expanded={lapOpen}
-                          >
-                            <SIcon size={16} />
-                            <span style={{ flex: 1, textAlign: "left" }}>{s.label}</span>
-                            <ChevronDown size={14} className={`chev ${lapOpen ? "open" : ""}`} />
-                          </button>
-                          <div className={`nav-submenu ${lapOpen ? "is-open" : ""}`} aria-hidden={!lapOpen} inert={!lapOpen}>
-                            <div className="nav-submenu-inner" style={{ paddingLeft: 16 }}>
-                              {LAPORAN_SUBS.map((x) => {
-                                const XIcon = x.icon;
-                                return (
-                                  <Link
-                                    key={x.label}
-                                    className={`nav-item sub ${isActive(x.href) ? "active" : ""}`}
-                                    href={x.href} aria-current={isActive(x.href) ? "page" : undefined}
-                                  >
-                                    <XIcon size={16} /> {x.label}
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return (
-                      <Link
-                        key={s.label}
-                        className={`nav-item sub ${isActive(s.href) ? "active" : ""}`}
-                        href={s.href} aria-current={isActive(s.href) ? "page" : undefined}
-                      >
-                        <SIcon size={16} /> {s.label}
-                      </Link>
-                    );
-                  })
-                ) : (
-                  <div className="nav-item sub soon">
-                    <ListChecks size={16} /> Menu modul
-                    <span className="tag">Segera</span>
-                  </div>
-                )}
-              </div>
-            </div>
+  const dock = [...shortcuts, ...workspace];
+  return <>
+    <nav className="fleet-tabs" aria-label="Navigasi utama" ref={nav}
+      onKeyDown={e => {
+        if (e.key !== "Escape" || !open) return;
+        e.stopPropagation();
+        nav.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+        setOpen(null);
+      }}>
+      {shortcuts.map(s => link(s))}
+      {groups.map(({code, label, icon: Icon, items}) => {
+        const expanded = open === code;
+        const current = items.some(s => active(s.href) && !(code === "settings" && s.href === "/branding/buses"))
+          || (code === "claim" && /^\/claim\/[\da-f-]{36}$/i.test(path));
+        return <div key={code} className="fleet-group">
+          <button type="button" className={`nav-group-toggle${current ? " active" : ""}`}
+            aria-expanded={expanded} aria-controls={`links-${code}`}
+            onClick={() => setOpen(expanded ? null : code)}>
+            <Icon size={17} aria-hidden />{label}
+            <ChevronDown size={14} className={expanded ? "chev open" : "chev"} aria-hidden />
+          </button>
+          <div id={`links-${code}`} className={`nav-submenu${expanded ? " is-open" : ""}`}
+            aria-hidden={!expanded} inert={!expanded}>
+            <div className="nav-submenu-inner">{items.map(s => link(s, true))}</div>
           </div>
-        );
+        </div>;
       })}
-      {/* 4. SETTING — hanya fungsi nyata, disesuaikan permission */}
-      {settingItems.length > 0 && (
-        <>
-          <div className="nav-label">Pengaturan</div>
-          {settingItems.map((s) => {
-            const SIcon = s.icon;
-            return (
-              <Link
-                key={s.href + s.label}
-                className={`nav-item ${path === s.href ? "active" : ""}`}
-                href={s.href} aria-current={isActive(s.href) ? "page" : undefined}
-              >
-                <SIcon size={18} /> {s.label}
-              </Link>
-            );
-          })}
-        </>
-      )}
-    </>
-  );
+    </nav>
+    {dock.length > 0 && <nav className="fleet-dock" aria-label="Akses cepat">
+      {dock.map(({ href, label, icon: Icon }) =>
+        <Link key={href} href={href} aria-label={label} aria-current={active(href) ? "page" : undefined}>
+          <Icon size={20} aria-hidden /><span aria-hidden>{label}</span>
+        </Link>)}
+    </nav>}
+  </>;
 }

@@ -5,7 +5,8 @@ import {Suspense} from "react";
 import Splash from "./Splash";
 import NavProgress from "./NavProgress";
 import { staffContext } from '@/lib/bus';
-import { LogoFull } from '@/components/Logo';
+import Link from 'next/link';
+import { LogoFull, LogoIcon } from '@/components/Logo';
 import MobileNav from '@/components/MobileNav';
 import ThemeToggle from '@/components/ThemeToggle';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -31,13 +32,16 @@ async function StaffShell({children}:{children:React.ReactNode}) {
   return <>
     <Splash/><Suspense fallback={null}><NavProgress/></Suspense>
     <a className="skip-main" href="#main-content">Lewati navigasi</a>
-    <div className="orbs"/><div className="shell">
+    <div className="orbs" aria-hidden="true"><i/><i/></div><div className="shell">
+      <div className="main-col">
       <aside className="sidebar" id="staff-sidebar" aria-label="Menu staf"><div className="brand brand-logo"><div style={{width:148}}><LogoFull/></div>
         <div className="oms" style={{fontSize:15,marginTop:2}}>FIMO<span className="grad-text">.</span></div></div>
         <NavLinks {...navigation} permissions={staff.permissions}/>
       </aside>
-      <div className="main-col"><header className="app-header"><MobileNav/>
-        <div className="app-header-title">Fleet Integrated Management &amp; Operations<span>Trans Jogja</span></div>
+      <header className="app-header"><MobileNav/>
+        <Link className="fleet-brand" href={has('platform.home.view')?'/home':has('platform.dashboard.view')?'/':'#main-content'}>
+          <span><LogoIcon/></span>FIMO
+        </Link>
         <div className="app-header-actions">{(has('platform.search.view')||has('branding.bus.view')) && <GlobalSearch global={has('platform.search.view')}/>}<ThemeToggle/>{has("platform.notifications.view")&&<NotificationCenter canCreateLetter={staff.permissions.includes("branding.documents.manage")}/>}
           <AccountMenu displayName={staff.display_name} username={staff.username} roles={[roleLabel(staff.role)]}/>
         </div></header>
