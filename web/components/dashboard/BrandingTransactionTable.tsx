@@ -153,7 +153,7 @@ export default function BrandingTransactionTable({
     }
   };
   const sortLabels: Record<GroupSortKey, string> = {
-    activity: "Terakhir diubah", brand: "Brand", ref: "Referensi", buses: "Jumlah bus",
+    activity: "Aktivitas", brand: "Brand", ref: "Referensi", buses: "Armada",
     period: "Periode", status: "Status", total: "Total",
   };
   return <div className="campaigns">

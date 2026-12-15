@@ -169,7 +169,7 @@ export default function NavLinks({ modules, permissions, moduleAccess, featureAc
       <Icon size={17} aria-hidden />{label}
     </Link>
   );
-  const dock = [...shortcuts, ...workspace];
+  const dock = [...shortcuts, ...workspace].filter(item => item.href !== "/agent" || path === "/agent");
   return <>
     <nav className="fleet-tabs" aria-label="Navigasi utama" ref={nav}
       onKeyDown={e => {

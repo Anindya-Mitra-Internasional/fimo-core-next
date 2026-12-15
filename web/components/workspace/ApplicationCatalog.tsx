@@ -18,9 +18,10 @@ const fallbackIcons: Record<(typeof APPLICATIONS)[number]["icon"], LucideIcon> =
 function ApplicationIcon({ app }: { app: (typeof APPLICATIONS)[number] }) {
   const Icon = fallbackIcons[app.icon];
   const [failed, setFailed] = useState(false);
-  const iconUrl = "iconUrl" in app ? app.iconUrl : undefined;
+  // Ikon remote tidak perlu mendapat permintaan dari browser staf.
+  const iconUrl = "iconUrl" in app && app.iconUrl.startsWith("/workspace-icons/") ? app.iconUrl : undefined;
   return <span className={`app-tile-icon${iconUrl && !failed ? " has-image" : ""}`} aria-hidden="true">
-    {iconUrl && !failed ? <img src={iconUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon size={48} strokeWidth={1.7} />}
+    {iconUrl && !failed ? <img src={iconUrl} alt="" decoding="async" onError={() => setFailed(true)} /> : <Icon size={48} strokeWidth={1.7} />}
   </span>;
 }
 

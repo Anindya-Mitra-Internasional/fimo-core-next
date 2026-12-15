@@ -98,7 +98,7 @@ export default function MobileNav() {
     };
 
     const onStart = (e: TouchEvent) => {
-      if (!isMobile() || e.touches.length !== 1) return;
+      if (!isMobile() || e.touches.length !== 1 || document.querySelector('dialog[open],[aria-modal="true"]')) return;
       const t = e.touches[0];
       startX = t.clientX;
       startY = t.clientY;

@@ -72,11 +72,12 @@ export default function CampaignCards({ groups, onManage, history }: {
   const [limit, setLimit] = useState(12);
   const dialog = useRef<HTMLDialogElement>(null);
   const current = groups.find(g => g.key === selected);
+  const showDetails = !!current;
   const today = day(todayJakarta());
   useEffect(() => {
-    if (current) dialog.current?.showModal();
+    if (showDetails) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [current?.key]);
+  }, [showDetails]);
   return <>
     <div className="campaign-grid">
       {groups.slice(0, limit).map(group =>

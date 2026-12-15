@@ -148,7 +148,7 @@ body:has(.campaign-dialog[open]) { overflow: hidden; }
   .view-switch button { padding: 4px; }
   .view-switch button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   .view-sort { flex: 1; min-width: 0; }
-  .view-sort select { flex: 1; }
+  body .main .view-sort select { flex: 1; padding-inline: 8px 2px; }
   .campaign-head .booking-actions { width: 100%; }
   .booking-actions > .btn { flex-grow: 1; }
   .campaign-filters .dt-toolbar { margin-bottom: 0; gap: 4px; }
