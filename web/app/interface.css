@@ -295,3 +295,119 @@ body .dash-v2 .velora-dark-card {
   body .orbs, .shell .sidebar, .shell .app-header, body .agent-fab { display: none; }
   .shell .main { padding: 0; }
 }
+
+/* Tabel operasional, status, papan Kanban dan dialog lintas modul. */
+.price-tabs, .page-selection { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.price-tabs { margin-bottom: 16px; }
+.page-selection { margin: 0; justify-content: center; }
+.page-selection span { display: none; }
+.main .dt-wrap:has(.dt-colmenu-pop) { overflow: visible; }
+.dt-wrap > .table-scroll { border-radius: 0 0 20px 20px; }
+.main .dt-table :is(td,th) { padding-block: 12px; }
+.main .dt-table th { color: var(--muted); font-size: 12px; letter-spacing: .01em; text-transform: none; }
+.main .dt-table .dt-sort-link { font-weight: 750; }
+.main .dt-table td { font-size: 14px; }
+.main .dt-table tr:focus-within { background: var(--wash); }
+.main .dt-table .dt-row.is-selected { background: var(--ok-bg); }
+.main .dt-check-cell input, .dt-colmenu-pop input { width: 19px; height: 19px; accent-color: var(--primary); }
+body .main .dt-search input { border-radius: 28px; }
+.main .dt-colmenu-pop { z-index: 12; max-height: 46dvh; overflow: auto; }
+.main .dt-toolbar .dt-tool-btn { background: var(--surface); color: var(--text); border-color: var(--border); }
+.main .dt-toolbar .dt-tool-btn:hover { background: var(--surface-2); }
+.main .dt-wrap:has(.dt-colmenu-pop) { z-index: 5; }
+.main .dt-empty, .main .m-empty td, .kanban-empty {
+  padding: 26px 14px; text-align: center; color: var(--muted); font-size: 14px;
+}
+.main .pill { font-weight: 690; padding: 4px 10px; font-size: 12px; letter-spacing: .01em; }
+.pill::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; border-radius: 50%; background: currentColor; }
+.main .kanban { gap: 16px; scroll-snap-type: inline proximity; padding-block: 4px 16px; }
+.main .kanban-col {
+  padding: 13px; border-radius: var(--round); background: var(--wash); border-color: var(--rim);
+  box-shadow: var(--shine); scroll-snap-align: start;
+}
+.main .kanban-col-head { padding: 4px; }
+.main .kanban-col-head h3 { font-size: 16px; }
+.main .kanban-group { border-radius: 15px; }
+.main .kanban-card { background: var(--surface); padding: 15px; box-shadow: var(--shadow); border-radius: 16px; transition: box-shadow .2s; }
+.main .kanban-card:hover { box-shadow: var(--shadow-lift); }
+.main .kanban-card select { width: 100%; }
+.main .kanban-col-dragover { background: var(--ok-bg); }
+.main .spm-kpi { position: relative; }
+.main .spm-kpi small { font-size: 13px; font-weight: 640; }
+.main .spm-panel h2 { font-size: 18px; }
+.main .spm-filters :is(input,select) { border-radius: 22px; }
+.spm-bar { transform-origin: bottom; animation: rise-bars .5s var(--ease); }
+@keyframes rise-bars { from { transform: scaleY(0); } }
+.main .spm-panel .spm-bar { border-radius: 10px 10px 3px 3px; }
+.main .notice { padding: 12px 16px; background: var(--glass); border-radius: 15px; }
+.main .notice.err { background: var(--danger-bg); color: var(--danger); }
+.main .notice.ok { background: var(--ok-bg); color: var(--ok-text); }
+.main > .page-head .sub { color: var(--muted); line-height: 1.4; margin: 6px 0; }
+.main .card > .kpi, .main .card .kpi { border-radius: 16px; background: var(--surface-2); box-shadow: none; }
+.main .card :is(h2,h3):first-child { margin-top: 0; }
+body .dialog-layer {
+  width: 100%; max-width: 100%; height: 100dvh; max-height: none;
+  margin: 0; border: none; color: var(--text); background: transparent; overflow: auto;
+}
+body .dialog-layer:not([open]) { display: none; }
+body .dialog-layer::backdrop, .request-feedback::backdrop { background: #0b1b3359; backdrop-filter: blur(6px); }
+body:has(dialog[open]) { overflow: hidden; }
+.dialog-layer :is(.ov-panel,.kanban-modal,.income-claim-preview-panel,.modal-card) {
+  background: var(--surface-solid); border: 1px solid var(--rim); border-radius: 24px;
+  box-shadow: var(--shadow-lift); animation: reveal .26s var(--ease); min-width: 0;
+}
+.nota-preview { width: 100%; height: min(44dvh,440px); border: 1px solid var(--border); border-radius: 16px; }
+body .ov-summary { border-radius: 16px; }
+body .ov-summary > div { min-width: 0; overflow-wrap: anywhere; }
+body .ov-actions .btn { min-height: 44px; }
+.main .table-wrap,.main .table-scroll { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+@media (max-width: 720px) {
+  .main .kanban-col { flex: 0 0 min(86%, 320px); min-width: 0; }
+  .main .dt-colmenu { position: static; }
+  .main .dt-toolbar { position: relative; }
+  .main .dt-colmenu-pop { right: 10px; max-width: calc(100% - 20px); }
+  .main .dt-colmenu-pop label { min-height: 44px; }
+  .main .dt-table.mtable thead:has(:is(.dt-sort-link,.dt-check-all,.dt-sort-btn)) { display: block; }
+  .main .dt-table.mtable thead tr {
+    display: flex; gap: 6px; overflow-x: auto; border: none; border-radius: 0; background: none;
+    padding: 8px; margin: 0; scrollbar-width: thin;
+  }
+  .main .dt-table.mtable thead th { display: none; }
+  .main .dt-table.mtable thead th:has(:is(.dt-sort-link,.dt-check-all,.dt-sort-btn)) {
+    display: flex; position: static; align-items: center; width: auto; border: 1px solid var(--border);
+    padding: 0; border-radius: 16px; flex: none; background: var(--surface); white-space: nowrap;
+  }
+  .main .dt-table thead th :is(.dt-sort-link,.dt-sort-btn,.page-selection) {
+    display: flex; align-items: center; padding-inline: 12px; min-height: 44px; font-size: 13px;
+  }
+  .page-selection span { display: inline; }
+  .main .dt-table.mtable tbody td { padding-block: 6px; overflow-wrap: anywhere; }
+  .main .dt-table.mtable tbody .dt-check-cell { width: 100%; min-height: 40px; }
+  .main .dt-table.mtable .dt-check-cell input { width: 23px; height: 23px; }
+  .main .dt-table.mtable tbody tr:not(.m-detail) { background: var(--surface); border-radius: 16px; }
+  .main .dt-table.mtable tbody tr.dt-row.is-selected { background: var(--ok-bg); }
+  .main .dt-table.mtable tbody { padding-inline: 7px; }
+  .main .dt-wrap { background: var(--wash); }
+  .main .btn.small, body .modal-card .btn, .main :is(.dt-page-link,.dt-per-link) { min-height: 44px; }
+  .dialog-layer :is(.modal-card,.ov-panel) { border-radius: 22px 22px 0 0; max-height: 92dvh; overflow-y: auto; }
+  .dialog-layer .ov-summary { grid-template-columns: 1fr 1fr; }
+  .dialog-layer .ov-actions { flex-wrap: wrap; }
+  .dialog-layer .ov-actions :is(form,button) { max-width: 100%; }
+  .main .price-tabs { gap: 5px; }
+  .main .price-tabs .btn { font-size: 13px; min-height: 44px; }
+}
+.jump-links {
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 5px; margin: 0 0 16px;
+  border-radius: 24px; background: var(--glass); box-shadow: var(--shine); align-self: start;
+}
+.jump-links a { font-size: 14px; font-weight: 680; padding: 11px 14px; border-radius: 22px; color: var(--text); }
+.jump-links a:hover, .jump-links a:focus-visible { color: var(--on-primary); background: var(--primary); text-decoration: none; }
+.main [id][tabindex] { scroll-margin-block-start: 32px; }
+.main [id][tabindex]:target { color: var(--primary); }
+.main .staff-fields { background: var(--wash); border-radius: 18px; }
+.main form:has(.staff-fields) > button { min-height: 44px; }
+@media(max-width:720px) {
+  .main .jump-links { border-radius: 18px; }
+  .jump-links a { padding: 12px 10px; }
+  .main .dt-table.mtable > thead > tr > th:has(.dt-sort-link) { max-width: none; }
+}

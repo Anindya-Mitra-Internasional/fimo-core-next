@@ -1,4 +1,5 @@
 import {withRequestFeedback} from '@/lib/page-feedback';
+import { Bus, Layers, CalendarClock, Columns3 } from "lucide-react";
 import ActionForm from '@/components/ActionForm';
 import Link from "next/link";
 
@@ -56,6 +57,7 @@ async function BookingsPage({
   // pengguna berpindah status atau mereset pencarian.
   const withParams = (patch: Record<string, string | undefined>) => {
     const base: Record<string, string | undefined> = {
+      ref: sp.ref?.trim() || undefined,
       q: sp.q?.trim() || undefined,
       lambung: sp.lambung?.trim() || undefined,
       status: sp.status || undefined,
@@ -169,30 +171,41 @@ async function BookingsPage({
         </div>
       )}
 
-      <div className="booking-actions">
-        <Link className="btn ghost" href="/branding/kanban">Kanban</Link>
+      <div className="campaign-head">
+        <div className="campaign-kpis" aria-label="Hasil filter">
+          <div><Layers size={21} /><b>{shownGroups.size}</b><span>Referensi</span></div>
+          <div><Bus size={21} /><b>{new Set(rows.map(r => r.bus_id)).size}</b><span>Armada</span></div>
+          <div><CalendarClock size={21} /><b>{rows.length}</b><span>Booking bus</span></div>
+        </div>
+        <div className="booking-actions">
+        <Link className="btn ghost" href="/branding/kanban"><Columns3 size={16} />Kanban</Link>
         {canManage && (
           <BookingDialog key={JSON.stringify([sp.ok,sp.msg,sp.error,sp.baru])} media={media} buses={buses} initialOpen={sp.baru==="1" || !!sp.error} action={createBooking} />
         )}
       </div>
 
+      </div>
       {sp.ref?.trim() && (
         <div className="alert ok" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <span>Menampilkan transaksi referensi <strong className="ref-mono">{sp.ref.trim()}</strong></span>
           <Link className="btn small ghost" href="/branding/bookings">Tampilkan semua</Link>
         </div>
       )}
-      <div className="card dt-wrap" style={{ marginBottom: 12 }}>
+      <div className="campaign-filters" style={{ marginBottom: 12 }}>
       <ActionForm method="get" action="/branding/bookings" className="dt-toolbar">
         <input key={"q:" + (sp.q ?? "")} type="search" aria-label="Cari brand, perusahaan, nopol atau jalur" name="q" defaultValue={sp.q ?? ""} placeholder="Cari brand, perusahaan, nopol, jalur…" style={{ flex: "1 1 260px" }} />
-        <input key={"lambung:" + (sp.lambung ?? "")} name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
+        {sp.ref && <input type="hidden" name="ref" value={sp.ref} />}
         {sp.status && <input type="hidden" name="status" value={sp.status} />}
         {hasPeriod && <><input type="hidden" name="start" value={periodStart!} /><input type="hidden" name="end" value={periodEnd!} /></>}
         {endingDays !== null && <input type="hidden" name="ending" value={String(endingDays)} />}
         <button type="submit" className="btn small">Cari</button>
         {(sp.q || sp.lambung) && <Link className="btn small ghost" href={withParams({ q: undefined, lambung: undefined })}>Reset</Link>}
+        <details className="campaign-extra" open={!!sp.lambung}>
+          <summary>Nomor lambung</summary>
+        <input key={"lambung:" + (sp.lambung ?? "")} name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
+        </details>
       </ActionForm>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px" }}>
+      <div className="campaign-states">
         <Link className={`btn small ${!sp.status ? "" : "ghost"}`} href={withParams({ status: undefined })}>Semua</Link>
         <Link className="btn small ghost" href="/branding/history">History</Link>
         {BOOKING_STATUSES.map((s) => (
@@ -204,11 +217,11 @@ async function BookingsPage({
       {/* Ringkasan & filter aktif (Irisan 1): angka di kartu KPI harus
           bisa ditelusuri — baris ini menunjukkan persis berapa grup &
           booking yang tampil, dan filter apa yang diterapkan. */}
-      <div className="small-text muted" style={{ padding: "0 12px 10px" }}>
-        Menampilkan {shownGroups.size} grup · {rows.length} booking bus{apps.length > 0 && ` · ${apps.length} iklan aplikasi`}
+      <div className="small-text muted filter-caption">
+        {apps.length > 0 && `${apps.length} iklan aplikasi`}
         {(hasPeriod || endingDays !== null || sp.status) && (
           <>
-            {" · "}Filter aktif:{" "}
+             Filter aktif:{" "}
             {hasPeriod && <span className="chip">Periode {periodStart} – {periodEnd}</span>}{" "}
             {endingDays !== null && <span className="chip">Berakhir ≤ {endingDays} hari</span>}{" "}
             {sp.status && <span className="chip">Status: {sp.status}</span>}{" "}

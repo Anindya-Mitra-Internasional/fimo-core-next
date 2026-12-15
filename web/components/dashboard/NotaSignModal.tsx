@@ -1,4 +1,6 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
+import { clientFetch } from "@/lib/client-request";
 import ActionForm from '@/components/ActionForm';
 
 
@@ -7,6 +9,36 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { PenLine } from "lucide-react";
+
+function NotaPreview({ id, number }: { id: string; number: string }) {
+  const [src, setSrc] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let url: string | undefined;
+    setFailed(false);
+    setSrc(undefined);
+    clientFetch(`/api/branding/nota/${id}/pdf`, { signal: controller.signal, cache: "no-store" })
+      .then(response => response.blob())
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        if (blob.type !== "application/pdf") throw new Error("PDF tidak tersedia");
+        url = URL.createObjectURL(blob);
+        setSrc(url);
+      }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, attempt]);
+  if (failed) return <p role="alert">Pratinjau gagal dimuat. <button className="btn ghost" type="button" onClick={() => setAttempt(a => a + 1)}>Coba lagi</button></p>;
+  if (!src) return <p role="status">Memuat pratinjau nota…</p>;
+  return <>
+    <iframe src={src} title={`Pratinjau Nota Dinas ${number}`} className="nota-preview" />
+    <a href={src} rel="noopener noreferrer" target="_blank">Buka PDF di tab baru</a>
+  </>;
+}
 
 /**
  * Check & Sign Nota Dinas (migration 0025).
@@ -43,14 +75,7 @@ export default function NotaSignModal({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open ]);
+
 
   const signedDate = signedAt
     ? new Date(signedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
@@ -62,7 +87,7 @@ export default function NotaSignModal({
         <PenLine size={13} /> {signedAt ? "Tanda Tangani Ulang" : "Check & Sign"}
       </button>
       {open && mounted && createPortal(
-        <div className="ov-overlay" role="dialog" aria-modal="true" aria-label={`Check & Sign Nota Dinas ${number}`}>
+        <DialogLayer className="ov-overlay" label={`Check & Sign Nota Dinas ${number}`} dismiss={() => setOpen(false)}>
           <div className="ov-panel" style={{ maxWidth: 720 }}>
             <div className="ov-head">
               <div>
@@ -84,11 +109,7 @@ export default function NotaSignModal({
             <div className="small-text" style={{ fontWeight: 600, marginBottom: 6 }}>
               Periksa isi nota (PDF)
             </div>
-            <iframe
-              src={`/api/branding/nota/${notaId}/pdf`}
-              title={`Pratinjau Nota Dinas ${number}`}
-              style={{ width: "100%", height: 420, border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)" }}
-            />
+            <NotaPreview id={notaId} number={number} />
 
             <div className="small-text" style={{ fontWeight: 600, margin: "14px 0 6px" }}>
               Tanda tangan Anda
@@ -151,7 +172,7 @@ export default function NotaSignModal({
               Menandatangani tidak mem-finalkan nota — Finalkan tetap dilakukan terpisah sesudahnya.
             </p>
           </div>
-        </div>,
+        </DialogLayer>,
         document.body,
       )}
     </>

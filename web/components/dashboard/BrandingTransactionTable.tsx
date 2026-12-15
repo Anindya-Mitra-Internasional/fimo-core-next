@@ -2,7 +2,9 @@
 import ActionForm from '@/components/ActionForm';
 
 
-import { Fragment, useState } from "react";
+import CampaignCards from "./CampaignCards";
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, LayoutGrid, Table2 } from "lucide-react";
+import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { effectiveStatus, formatRupiah, PLACEMENTS } from "@/lib/branding";
 import { editBooking, deleteBooking, groupStatus } from "@/app/branding/bookings/actions";
@@ -74,6 +76,9 @@ export default function BrandingTransactionTable({
   canManageLetters?: boolean;
   lastEdit?: Record<string, GroupLastEdit>;
 }) {
+  const [cards, setCards] = useState(!history);
+  const [tableMounted, setTableMounted] = useState(history);
+  const target = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   // Default: terakhir diedit dulu (v2.8.12) — tetap bisa diubah user lewat klik header.
   const [sort, setSort] = useState<{ key: GroupSortKey; dir: 1 | -1 }>({ key: "activity", dir: -1 });
@@ -93,7 +98,9 @@ export default function BrandingTransactionTable({
   const groups = new Map<string, BrandingTransactionRow[]>();
   for (const row of rows) {
     const key = row.transaction_id || row.reference_no || ("TANPA-REFERENSI-" + row.id);
-    groups.set(key, [...(groups.get(key) ?? []), row]);
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(row);
+    else groups.set(key, [row]);
   }
   const grouped = [...groups.entries()].map(([key, members]) => {
     const first = members[0];
@@ -133,7 +140,40 @@ export default function BrandingTransactionTable({
     });
   }
 
-  return <div className="card table-scroll branding-transaction-table" style={{ padding: 6 }}>
+  const showTable = (key?: string) => {
+    setTableMounted(true);
+    setCards(false);
+    if (key) {
+      setMountedKeys(prev => new Set(prev).add(key));
+      setExpanded(key);
+      requestAnimationFrame(() => {
+        target.current?.focus({ preventScroll: true });
+        target.current?.scrollIntoView({ block: "center", inline: "nearest" });
+      });
+    }
+  };
+  const sortLabels: Record<GroupSortKey, string> = {
+    activity: "Terakhir diubah", brand: "Brand", ref: "Referensi", buses: "Jumlah bus",
+    period: "Periode", status: "Status", total: "Total",
+  };
+  return <div className="campaigns">
+    {grouped.length > 0 && <div className="view-toolbar">
+      <div className="view-switch" role="group" aria-label="Tampilan transaksi">
+        <button type="button" aria-pressed={cards} onClick={() => setCards(true)}><LayoutGrid size={16} /><span>Kartu</span></button>
+        <button type="button" aria-pressed={!cards} onClick={() => showTable()}><Table2 size={16} /><span>Tabel</span></button>
+      </div>
+      <div className="view-sort">
+        <select aria-label="Urutkan transaksi" value={sort.key}
+          onChange={e => setSort({ key: e.target.value as GroupSortKey, dir: e.target.value === "activity" ? -1 : 1 })}>
+          {Object.entries(sortLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <button type="button" aria-label={sort.dir === 1 ? "Urutkan menurun" : "Urutkan menaik"} onClick={() => toggleSort(sort.key)}>
+          {sort.dir === 1 ? <ArrowUpWideNarrow size={18} /> : <ArrowDownWideNarrow size={18} />}
+        </button>
+      </div>
+    </div>}
+    {cards && !!grouped.length && <CampaignCards groups={grouped} history={history} onManage={showTable} />}
+    {(tableMounted || !grouped.length) && <div hidden={cards && !!grouped.length} className="card table-scroll branding-transaction-table" style={{ padding: 6 }}>
     <table className="mtable dt-table">
       <thead><tr>
         <th><button type="button" className="dt-sort-btn" onClick={() => toggleSort("ref")}>Nomor Referensi Brand{sortMark("ref")}</button></th>
@@ -170,7 +210,7 @@ export default function BrandingTransactionTable({
               </> : <span className="muted small-text">—</span>}
             </div></td>
             <td className="m-actions"><div className="branding-reference-global-actions">
-              <button className="btn ghost small" type="button" aria-expanded={expanded === group.key} onClick={() => { if (expanded !== group.key) setMountedKeys((prev) => new Set(prev).add(group.key)); setExpanded(expanded === group.key ? null : group.key); }}>
+              <button className="btn ghost small" type="button" ref={expanded === group.key ? target : null} aria-expanded={expanded === group.key} onClick={() => { if (expanded !== group.key) setMountedKeys((prev) => new Set(prev).add(group.key)); setExpanded(expanded === group.key ? null : group.key); }}>
                 {expanded === group.key ? "Tutup" : `Detail (${group.totalBuses} bus)`}
               </button>
               {canOverride && !history && <button className="btn ghost small" type="button" onClick={() => setOverrideKey(group.key)}>
@@ -185,7 +225,7 @@ export default function BrandingTransactionTable({
             </div></td>
             <td data-label="Terakhir Diubah" className="small-text">{(() => { const e = lastEdit[group.key]; if (!e) return <span className="muted">—</span>; return <><div>{e.by ?? "—"} • {fmtWib(e.at)}</div><div className="muted small-text">{e.kind}</div></>; })()}</td>
           </tr>
-          {<tr key={`${group.key}-detail`} className={`branding-reference-expanded-row m-detail acc-row${expanded === group.key ? " is-open" : ""}`} aria-hidden={expanded !== group.key}>
+          {<tr key={`${group.key}-detail`} className={`branding-reference-expanded-row m-detail acc-row${expanded === group.key ? " is-open" : ""}`} aria-hidden={expanded !== group.key} inert={expanded !== group.key}>
             <td colSpan={9}><div className="acc-panel"><div className="acc-inner">{mountedKeys.has(group.key) && <div className="branding-reference-members">
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                 <span>
@@ -238,7 +278,7 @@ export default function BrandingTransactionTable({
         </Fragment>)}
         {grouped.length === 0 && <tr className="m-empty"><td colSpan={9} className="muted">{history ? "Belum ada history branding." : "Belum ada transaksi branding."}</td></tr>}
       </tbody>
-    </table>
+    </table></div>}
     {addBusKey && (() => {
       const g = grouped.find((x) => x.key === addBusKey);
       if (!g || !g.transactionId) return null;

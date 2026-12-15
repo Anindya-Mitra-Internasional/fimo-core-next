@@ -84,20 +84,21 @@ async function BusesPage({
       render: (b) => (
         <details className="aksi">
           <summary className="btn ghost small">Edit / Hapus</summary>
-          <ActionForm action={editBus.bind(null, b.id)} style={{ marginTop: 8, minWidth: 260 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-              <input name="fleet_no" defaultValue={b.fleet_no ?? ""} placeholder="Nomor armada" aria-label="Nomor armada" />
-              <input name="hull_no" defaultValue={b.hull_no ?? ""} placeholder="Nomor lambung" aria-label="Nomor lambung" />
-              <input name="operator" defaultValue={b.operator ?? ""} placeholder="Operator" aria-label="Operator" />
-              <input name="bus_type" defaultValue={b.bus_type ?? ""} placeholder="Tipe bus" />
-              <input name="route" defaultValue={b.route ?? ""} placeholder="Jalur" />
-              <input name="color" defaultValue={b.color ?? ""} placeholder="Warna" />
-              <input name="body_maker" defaultValue={b.body_maker ?? ""} placeholder="Karoseri" />
+          <ActionForm action={editBus.bind(null, b.id)} style={{ marginTop: 8, width: "min(350px,100%)" }}>
+            <div className="bus-editor">
+              {([
+                ["fleet_no", "Nomor armada"], ["hull_no", "Nomor lambung"], ["operator", "Operator"],
+                ["bus_type", "Tipe bus"], ["route", "Jalur"], ["color", "Warna"], ["body_maker", "Karoseri"],
+              ] as const).map(([key, label]) => (
+                <label key={key}>{label}<input name={key} placeholder={label} defaultValue={b[key] ?? ""} /></label>
+              ))}
+              <label>Media pricelist
+                <select name="media_bus" defaultValue={b.media_bus ?? ""} aria-label={`Media pricelist ${b.no_polisi}`}>
+                  <option value="">Otomatis</option>
+                  {b.media_bus && <option value={b.media_bus}>{b.media_bus}</option>}
+                </select>
+              </label>
             </div>
-            <select name="media_bus" defaultValue={b.media_bus ?? ""} style={{ marginTop: 8, width: "100%" }} aria-label={`Media pricelist ${b.no_polisi}`}>
-              <option value="">Media pricelist: Otomatis</option>
-              {b.media_bus && <option value={b.media_bus}>{b.media_bus}</option>}
-            </select>
             <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
               <button className="btn small" type="submit">Simpan</button>
             </div>
@@ -118,17 +119,22 @@ async function BusesPage({
       {canManage && (
         <div className="card anim-pop" style={{ marginBottom: 16 }}>
           <h3 className="section-title" style={{ marginTop: 0 }}>
-            <Bus size={18} /> Tambah bus
+            <Bus size={18} /> Data armada
           </h3>
           <ActionForm action={createBus}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12 }}>
+            <div className="bus-create">
               <div><label htmlFor="no_polisi">No. polisi *</label><input id="no_polisi" name="no_polisi" required placeholder="AB 7001 AA" /></div>
+              <button className="btn primary" type="submit">Tambah bus</button>
+            </div>
+            <details className="bus-extra">
+              <summary>Lengkapi detail bus (opsional)</summary>
+              <div className="bus-editor">
               <div><label htmlFor="bus_type">Tipe bus</label><input id="bus_type" name="bus_type" placeholder="Bus Besar" /></div>
               <div><label htmlFor="route">Jalur / koridor</label><input id="route" name="route" /></div>
               <div><label htmlFor="color">Warna</label><input id="color" name="color" /></div>
               <div><label htmlFor="body_maker">Karoseri</label><input id="body_maker" name="body_maker" /></div>
-            </div>
-            <div style={{ marginTop: 12 }}><button className="btn primary" type="submit">Tambah bus</button></div>
+              </div>
+            </details>
           </ActionForm>
         </div>
       )}

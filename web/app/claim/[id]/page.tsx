@@ -46,6 +46,9 @@ async function ClaimDetailPage({
 
   return (
     <>
+      <nav className="jump-links" aria-label="Bagian klaim">
+        <a href="#validasi">Validasi</a><a href="#biaya">Biaya</a><a href="#bukti">Bukti</a><a href="#alur">Alur pengajuan</a>
+      </nav>
       {sp.ok && <div className="notice ok">{sp.ok}</div>}
       {sp.err && <div className="notice err">{sp.err}</div>}
       {sp.summary === "1" && <ClaimSummaryDownload claimId={id} claimNumber={c.claim_number} />}
@@ -98,7 +101,7 @@ async function ClaimDetailPage({
       </div>
 
       <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ marginTop: 0 }}>Validasi &amp; Kelengkapan</h3>
+        <h3 id="validasi" tabIndex={-1} style={{ marginTop: 0 }}>Validasi &amp; Kelengkapan</h3>
         <div className="small-text" style={{ fontWeight: 700, marginBottom: 6 }}>
           Syarat Wajib <span className="muted" style={{ fontWeight: 500 }}>— harus terpenuhi agar pengajuan dapat dikirim</span>
         </div>
@@ -147,7 +150,7 @@ async function ClaimDetailPage({
 
       <ActionForm className="card" method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 18 }}>
         <input type="hidden" name="_action" value="items" />
-        <h3 style={{ marginTop: 0 }}>Komponen Biaya</h3>
+        <h3 id="biaya" tabIndex={-1} style={{ marginTop: 0 }}>Komponen Biaya</h3>
         <div className="table-scroll" role="region" tabIndex={0} aria-label="Komponen biaya">
           <table className="dt-table">
             <thead><tr><th>Kode</th><th>Komponen</th><th>Tipe</th><th>Nominal Dasar</th><th>Pajak</th><th>Nilai Pajak</th><th>Total</th><th>Status</th></tr></thead>
@@ -189,7 +192,7 @@ async function ClaimDetailPage({
       </ActionForm>
 
       <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ marginTop: 0 }}>Dokumen Bukti per Item</h3>
+        <h3 id="bukti" tabIndex={-1} style={{ marginTop: 0 }}>Dokumen Bukti per Item</h3>
         {items.map((it) => {
           const reqs = bundle.requirements.filter((r) => r.cost_category_id === it.cost_category_id);
           if (reqs.length === 0) return null;
@@ -365,7 +368,7 @@ async function ClaimDetailPage({
       ) : null}
 
       <div className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ marginTop: 0 }}>Alur Pengajuan</h3>
+        <h3 id="alur" tabIndex={-1} style={{ marginTop: 0 }}>Alur Pengajuan</h3>
         {editable && can("claim.claim.submit") && (
           <ActionForm method="post" action={`/api/claim/claims/${id}`} style={{ marginBottom: 12 }}>
             <input type="hidden" name="_action" value="submit" />

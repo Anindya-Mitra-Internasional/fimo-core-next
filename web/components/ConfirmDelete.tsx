@@ -1,4 +1,5 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
 import ActionForm from '@/components/ActionForm';
 
 
@@ -48,14 +49,7 @@ export default function ConfirmDelete({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open ]);
+
 
   return (
     <>
@@ -63,8 +57,8 @@ export default function ConfirmDelete({
         {label}
       </button>
       {open && mounted && createPortal(
-        <div className="modal-backdrop" onClick={() => setOpen(false)} role="presentation">
-          <div className="modal-card" onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-label={ariaLabel}>
+        <DialogLayer className="modal-backdrop" label={ariaLabel || title} alert outside dismiss={() => setOpen(false)}>
+          <div className="modal-card">
             <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
               <span className="modal-icon">{icon ?? <Trash2 size={19} />}</span>
               <div>
@@ -82,7 +76,7 @@ export default function ConfirmDelete({
               </ActionForm>
             </div>
           </div>
-        </div>,
+        </DialogLayer>,
         document.body,
       )}
     </>
