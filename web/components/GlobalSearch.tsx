@@ -132,7 +132,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
           value={q}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => {
-            if (q.trim().length >= 2) setOpen(true);
+            if (q.trim().length >= 2 && !failed) setOpen(true);
           }}
           placeholder="Cari…"
           enterKeyHint="search"
@@ -147,7 +147,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
       {open && q.trim().length >= 2 && (
         <div className="gs-dropdown">
           {loading && <div role="status" className="gs-empty">Mencari…</div>}
-          {failed && <div role="alert" className="gs-empty">Pencarian gagal. <button type="button" className="btn small ghost" onClick={() => onChange(q)}>Coba lagi</button></div>}
+          {failed && <div role="alert" className="gs-empty">Pencarian gagal. <button type="button" className="btn small ghost" onClick={() => { boxRef.current?.querySelector("input")?.focus(); onChange(q); }}>Coba lagi</button></div>}
           {!failed && !loading && total === 0 && (
             <div className="gs-empty">Tidak ada saran untuk “{q.trim()}”. Tekan Enter untuk pencarian penuh.</div>
           )}

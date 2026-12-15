@@ -411,3 +411,82 @@ body .ov-actions .btn { min-height: 44px; }
   .jump-links a { padding: 12px 10px; }
   .main .dt-table.mtable > thead > tr > th:has(.dt-sort-link) { max-width: none; }
 }
+
+/* Workspace, Agent, Admin dan utilitas lintas halaman */
+.agent-picker,.permission-filter {
+  display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin: 2px 0 20px;
+}
+.agent-picker label,.permission-filter label { display: grid; gap: 6px; font-weight: 680; font-size: 14px; min-width: 0; flex: 0 1 400px; }
+.agent-picker select,.permission-filter input { width: 100%; min-width: 0; }
+.permission-filter [role=status] { align-self: center; font-size: 14px; color: var(--muted); }
+.main .mx-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,295px),1fr)); }
+.main .mx-card { background: var(--wash); border-radius: 18px; min-width: 0; }
+.main .mx-switch { display: flex; min-height: 44px; margin: 0; }
+.main .mx-switch-label { overflow-wrap: anywhere; }
+.main .mx-switch input:not(:checked) + .mx-track { background: var(--muted); }
+.main .mx-track { transition: background-color .25s; }
+.main .mx-knob { transition: left .24s var(--ease); }
+.main .mx-savebar {
+  background: var(--surface-solid); border-radius: 20px; padding: 12px 16px;
+  box-shadow: var(--shadow), var(--shine); bottom: 14px; z-index: 4;
+}
+.main .workspace-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(160px,22%); margin-top: 0; }
+.main .workspace-toolbar:has(select + select) { grid-template-columns: minmax(0,1fr) repeat(2,minmax(170px,22%)); }
+.main .workspace-toolbar .btn { justify-self: start; }
+.main .workspace-toolbar :is(.workspace-search,select) {
+  background: var(--glass); border-radius: 24px; box-shadow: var(--shadow),var(--shine);
+  border: 1px solid var(--rim); min-height: 46px; margin: 0; padding: 0 15px;
+  width: 100%; min-width: 0;
+}
+body .main .workspace-search input { background: none; min-width: 0; }
+.workspace-search:focus-within { outline: 3px solid var(--primary); }
+.main .app-tile { justify-content: center; padding: 22px; min-height: 190px; }
+.main .app-tile-icon, .main .workspace-icon { overflow: hidden; }
+.main .app-tile-icon img { max-width: 100%; object-fit: contain; }
+.main .workspace-card:hover { box-shadow: var(--shine),var(--shadow-lift); transform: none; }
+.main .workspace-open, .main .workspace-card strong { line-height: 1.3; }
+.main .workspace-empty { border-radius: var(--round); background: var(--glass); }
+.main .card:has(.search-hit) { overflow-wrap: anywhere; }
+.main .search-hit { min-height: 44px; color: var(--text); transition: background .2s; }
+.main .search-hit:hover { background: var(--surface-2); text-decoration: none; }
+.main .card > h1 + form { margin-top: 16px; }
+.main .notification-history-head h2 { font-size: 26px; }
+.notification-popover > header button { width: 44px; height: 44px; border-radius: 50%; }
+body .notification-row { border-radius: 16px; padding: 14px; }
+.notification-row .notification-row-actions :is(a,button) { min-height: 38px; font-size: 13px; }
+.app-header .account-dd-item { min-height: 44px; border-radius: 13px; }
+.app-header .account-dropdown { padding: 10px; animation: reveal .24s var(--ease); }
+.app-header .account-dd-head { overflow-wrap: anywhere; }
+body .app-footer { color: var(--text); }
+body .app-footer :is(a,span) { color: inherit; }
+body .auth-card .field input { min-height: 46px; border-radius: 16px; }
+body .auth-card .btn[type=submit] { font-size: 15px; min-height: 46px; }
+body .auth-title { font-size: 27px; }
+body .auth-card .auth-foot { font-size: 14px; }
+body .auth-card .pw-toggle { width: 44px; height: 44px; }
+body .auth-wrap .app-footer { padding: 10px 18px; border-radius: 20px; background: var(--glass); }
+@media (max-width: 860px) {
+  .main .workspace-toolbar, .main .workspace-toolbar:has(select + select) { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  .main .workspace-toolbar .workspace-search,.main .workspace-toolbar select:only-of-type { grid-column: 1/-1; }
+  .main .permission-filter label { flex-basis: 100%; }
+  .main .mx-savebar { position: static; }
+  body .notification-popover { top: calc(66px + env(safe-area-inset-top)); position: fixed; right: 12px; }
+  .notification-row .notification-row-actions :is(a,button) { min-height: 44px; }
+  .auth-wrap .orbs { opacity: .64; }
+  .main .btn { min-height: 44px; }
+  .bottom-nav :is(button,a) { min-height: 50px; }
+  .main .agent-picker { align-items: stretch; }
+  .main .agent-picker label { flex: 1 1 180px; }
+}
+@media (max-width: 480px) {
+  .main .workspace-toolbar:has(select + select) { grid-template-columns: minmax(0,1fr); }
+  .main .app-tile-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .main .app-tile { padding: 12px 9px; overflow-wrap: anywhere; gap: 6px; min-height: 0; }
+  .main .app-tile strong { font-size: 15px; }
+  .main .app-tile .workspace-description { font-size: 12px; }
+  .main .app-tile-icon { width: 58px; height: 58px; }
+  body .card:not(.auth-card), body .workspace-card, body .dash-card:not(.velora-dark-card), body .dash-v2 .kpi {
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--surface) 94%,transparent);
+  }
+}

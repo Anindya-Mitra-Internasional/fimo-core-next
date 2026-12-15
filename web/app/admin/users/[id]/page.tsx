@@ -197,7 +197,7 @@ async function UserAccessPage({
             sehingga matriks tidak berlaku dan tidak perlu diatur.
           </p>
         ) : (
-          <PermissionMatrix userId={profile.id} permissions={permissions} canManage={canManage && ctx.permissions.includes("platform.roles.manage")} />
+          <PermissionMatrix key={profile.id + JSON.stringify(permissions)} userId={profile.id} permissions={permissions} canManage={canManage && ctx.permissions.includes("platform.roles.manage")} />
         )}
       </div>
 

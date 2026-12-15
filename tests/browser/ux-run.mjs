@@ -52,6 +52,7 @@ try {
   await start(["dist/api/main.js"], api + "/api/session", 401);
   const user = (await db.query("INSERT INTO staff(username,display_name,role) VALUES('sintetis','Staf Uji','superadmin') RETURNING id")).rows[0].id;
   await db.query("INSERT INTO staff_sessions VALUES($1,$2,now()+interval '1 hour')", [createHash("sha256").update(session).digest("hex"), user]);
+  const reader = (await db.query("INSERT INTO staff(username,display_name,role) VALUES('pembaca_ux','Pembaca Uji','custom') RETURNING id")).rows[0].id;
   const brands = ["Sora Kopi", "Sepeda Nusa", "Pasar Pagi", "Museum Kertas", "Ruang Baca", "Pekan Musik", "Layar Kota"];
   for (const [i, brand] of brands.entries()) {
     const group = (await db.query(`INSERT INTO booking_groups(reference_no,brand_name,company_name,start_date,end_date)
@@ -71,7 +72,7 @@ try {
     period_year: 2030, operator_name: "Angkutan Uji", pic_name: "Staf Uji", pic_position: "Operator" });
   await start(["node_modules/next/dist/bin/next", "start", "web", "-H", "127.0.0.1", "-p", "14632"], origin + "/icon.svg", 200);
   const child = spawn("python3", ["tests/browser/ux.py"], {
-    env: { PLATFORM_ORIGIN: origin, PLATFORM_SESSION: session, UX_USER: user, UX_CLAIM: claim,
+    env: { PLATFORM_ORIGIN: origin, PLATFORM_SESSION: session, UX_USER: reader, UX_CLAIM: claim,
       PATH: process.env.PATH, HOME: process.env.HOME, EVIDENCE_DIR: process.env.EVIDENCE_DIR }, stdio: "inherit",
   });
   const [code] = await once(child, "exit");

@@ -38,7 +38,10 @@ export default function AccountMenu({
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        setOpen(false);
+        ref.current?.querySelector("button")?.focus();
+      }
     };
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -49,7 +52,18 @@ export default function AccountMenu({
   }, [open ]);
 
   return (
-    <div className="account-menu" ref={ref}>
+    <div className="account-menu" ref={ref} onBlur={e => {
+      if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+    }} onKeyDown={e => {
+      if (!open || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      if (!items.length) return;
+      e.preventDefault();
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      const index = e.key === "Home" ? 0 : e.key === "End" || (current < 0 && e.key === "ArrowUp") ?
+        items.length - 1 : (current + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+      items[index].focus();
+    }}>
       <button
         type="button"
         className="account-btn"

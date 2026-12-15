@@ -32,7 +32,7 @@ with sync_playwright() as playwright:
         context.add_cookies([{"name": "fimo_session", "value": os.environ["PLATFORM_SESSION"], "url": origin},
                              {"name": "oms-theme", "value": theme, "url": origin}])
         page = context.new_page()
-        page.set_default_timeout(6000)
+        page.set_default_timeout(9000)
         page.on("pageerror", lambda error: issues.append((width, route, str(error)[:160])))
         for route in routes:
             if route == "/login":
@@ -42,6 +42,9 @@ with sync_playwright() as playwright:
             if not response.ok or urlparse(page.url).path != target:
                 issues.append((width, route, response.status, urlparse(page.url).path))
             expect(page.locator("body")).to_be_visible()
+            if route not in ("/login", "/change-password"):
+                expect(page.locator("#main-content")).to_be_visible()
+            expect(page.locator("html")).to_have_attribute("data-theme", theme)
             page.evaluate("document.fonts.ready")
             if route == "/photo-stamp":
                 expect(page.frame_locator(".stamp-frame").locator("#dropzone")).to_be_visible()
@@ -53,6 +56,54 @@ with sync_playwright() as playwright:
             if size > width:
                 issues.append((width, route, "overflow", size))
             capture(target.strip("/").replace("/", "-") or "dashboard")
+            if route == "/home":
+                page.locator(".account-btn").click()
+                page.keyboard.press("ArrowDown")
+                expect(page.get_by_role("menuitem").first).to_be_focused()
+                page.keyboard.press("Escape")
+                expect(page.locator(".account-btn")).to_be_focused()
+                page.locator(".notification-bell").click()
+                expect(page.locator(".notification-popover")).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(page.locator(".notification-bell")).to_be_focused()
+                expect(page.locator(".notification-popover")).to_have_count(0)
+                if width <= 860:
+                    page.locator(".nav-toggle").click()
+                    page.keyboard.press("Shift+Tab")
+                    expect(page.locator(".nav-close")).to_be_focused()
+                    page.keyboard.press("Escape")
+                    expect(page.locator(".nav-toggle")).to_be_focused()
+                else:
+                    button = page.locator(".fleet-tabs").get_by_role("button", name="Branding TransJogja")
+                    button.click()
+                    expect(page.locator("#links-branding")).to_be_visible()
+                    page.keyboard.press("Escape")
+                    expect(button).to_be_focused()
+            if route == "/branding/documents":
+                page.locator("#n_perihal").fill("Draf sintetis")
+                page.locator(".jump-links a[href='#foto']").click()
+                expect(page.locator("#foto")).to_be_in_viewport()
+                expect(page.locator("#n_perihal")).to_have_value("Draf sintetis")
+            if route.startswith("/admin/users/"):
+                permission = page.locator('[name="permission_branding.bus.view"]')
+                original = permission.is_checked()
+                permission.locator("..").click()
+                page.get_by_label("Cari modul atau kode izin").fill("claim")
+                expect(permission).to_be_hidden()
+                assert permission.evaluate("e => new FormData(e.form).has(e.name)") != original
+                page.get_by_role("button", name="Reset pencarian").click()
+                assert permission.is_checked() != original
+            if route.startswith("/workspace/"):
+                search = page.locator(".workspace-search input")
+                search.fill("tidak-ada-ux-sintetis")
+                expect(page.locator(".workspace-empty")).to_be_visible()
+                page.get_by_role("button", name="Reset filter").click()
+                expect(page.locator(".workspace-card").first).to_be_visible()
+            if route == "/agent":
+                page.locator('main a[href*="scope=agent_branding_fleet"]').click()
+                result = page.get_by_role("region", name="Hasil Agent")
+                expect(result).to_contain_text("SYN 00 UX")
+                capture("agent-fleet")
             if route == "/branding/buses":
                 page.locator(".dt-check-all").check()
                 expect(page.locator(".dt-row-check:checked")).to_have_count(13)
@@ -71,6 +122,8 @@ with sync_playwright() as playwright:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if route == "/branding/bookings":
                 expect(page.locator(".campaign-card")).to_have_count(7)
+                initial = page.locator(".campaign-card").first.bounding_box()
+                assert initial["y"] < height - 112, initial
                 page.locator(".campaign-card").first.click()
                 panel = page.get_by_role("dialog", name="Detail branding")
                 expect(panel).to_be_visible()

@@ -30,7 +30,17 @@ export default function MobileNav() {
     const menu = document.querySelector<HTMLElement>("#staff-sidebar");
     menu?.querySelector<HTMLElement>("a, button")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Tab" && menu) {
+        const links = [...menu.querySelectorAll<HTMLElement>("a, button")].filter(el => el.offsetWidth && !el.closest("[inert]"));
+        const close = document.querySelector<HTMLElement>(".nav-close");
+        if (close) links.push(close);
+        if (!links.length) return;
+        const index = links.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        links[(index + (e.shiftKey ? -1 : 1) + links.length) % links.length].focus();
+      }
+      if (e.key !== "Escape") return;
       setOpen(false);
       toggle.current?.focus();
     };
@@ -134,15 +144,19 @@ export default function MobileNav() {
       reset();
     };
 
+    const onCancel = () => {
+      mode = null;
+      reset();
+    };
     document.addEventListener("touchstart", onStart, { passive: true });
     document.addEventListener("touchmove", onMove, { passive: false });
     document.addEventListener("touchend", onEnd);
-    document.addEventListener("touchcancel", onEnd);
+    document.addEventListener("touchcancel", onCancel);
     return () => {
       document.removeEventListener("touchstart", onStart);
       document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", onEnd);
+      document.removeEventListener("touchcancel", onCancel);
     };
   }, []);
 

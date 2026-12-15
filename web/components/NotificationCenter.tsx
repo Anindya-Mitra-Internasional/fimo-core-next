@@ -108,8 +108,23 @@ export default function NotificationCenter({ fullPage = false, canCreateLetter =
       if (bellRef.current?.contains(t)) return;
       closePanel();
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector('dialog[open]')) {
+        closePanel();
+        bellRef.current?.querySelector("button")?.focus();
+      }
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!bellRef.current?.contains(event.target as Node)) closePanel();
+    };
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
   }, [open, fullPage, closePanel]);
   const refresh = useCallback(async () => {
     try {

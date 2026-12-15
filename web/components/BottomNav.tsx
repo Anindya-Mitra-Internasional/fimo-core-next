@@ -41,12 +41,25 @@ export default function BottomNav({
 
   useEffect(() => {
     if (!openModule) return;
+    const desktop = matchMedia("(min-width: 861px)");
+    const close = () => setOpenModule(null);
+    desktop.addEventListener("change", close);
     sheet.current?.querySelector("button")?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) dismiss();
+      if (document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") dismiss();
+      if (event.key === "Tab" && sheet.current) {
+        const items = sheet.current.querySelectorAll<HTMLElement>("a, button");
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [openModule]);
 
   // Sheet selalu tertutup setelah berpindah halaman.
@@ -75,7 +88,7 @@ export default function BottomNav({
       {openItems && openTab && (
         <div className="tab-sheet-wrap">
           <div className="tab-sheet-backdrop" aria-hidden="true" onClick={dismiss} />
-          <div ref={sheet} className="tab-sheet" role="dialog" aria-label={`Menu ${MODULE_NAMES[openTab.code] ?? openTab.label}`}>
+          <div ref={sheet} className="tab-sheet" role="dialog" aria-modal="true" aria-label={`Menu ${MODULE_NAMES[openTab.code] ?? openTab.label}`}>
             <div className="tab-sheet-head">
               <span>{MODULE_NAMES[openTab.code] ?? openTab.label}</span>
               <button type="button" aria-label="Tutup menu" onClick={dismiss}>

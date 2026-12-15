@@ -15,14 +15,18 @@ async function SearchPage({
   return (
     <>
       <div className="card anim-pop" style={{ marginBottom: 16 }}>
-        <h3 className="section-title" style={{ marginTop: 0 }}>Pencarian Global</h3>
+        <h1 className="section-title">Pencarian Global</h1>
         <ActionForm method="get" action="/search" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
             name="q"
+            type="search"
+            key={q}
+            aria-label="Kata kunci pencarian"
+            enterKeyHint="search"
             defaultValue={q}
             placeholder="Cari nopol, nomor lambung, brand, nomor klaim, kode pelanggaran…"
             style={{ flex: "1 1 280px" }}
-            autoFocus
+            maxLength={160}
           />
           <button type="submit" className="btn">Cari</button>
         </ActionForm>
