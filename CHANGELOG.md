@@ -1,5 +1,42 @@
 # Changelog
 
+## v3.0.0 finalisasi — UX Next V2, Ringkasan Operasional, Tema Klasik/UX 2, 16 Desember 2026
+
+Finalisasi v3.0.0 (versi tetap `3.0.0`, satu sumber kebenaran
+`APP_VERSION`) menggabungkan tiga pekerjaan yang diaudit Muse dan
+live di staging (release `dbb64d79-tema`, rollback
+`1137d4c1-opsfix1`), menunggu merge PR #20 atas gas owner sesudah
+CI hijau. Produksi gerbang persetujuan terpisah.
+
+- **UX Next V2** (Codex A, branch `ux-next-v2` `9a9c52a8`): perombakan
+  tampilan menyeluruh — navigasi, kartu, dashboard, font Urbanist
+  self-hosted (OFL). Audit independen Muse: 45 file web/tes saja,
+  suite 123/123, responsive 222/222, popup 41/41, nol P0/P1.
+- **Ringkasan Operasional** (Codex B `1137d4c1` + perbaikan parser
+  Muse `262c71e5`, branch `codex/it.transjogja/operasional-ringkas`):
+  modul baru grup RINGKASAN OPERASIONAL (Operasional Bus; Transaksi &
+  Penumpang berlabel Beta) menarik data dari Google Sheet native
+  ringkasan operasional via tombol Refresh (service account
+  read-only). Enam metrik bus (Load Factor, Ritase, Headway,
+  Kecepatan Rata-rata, RTT, Km Tempuh) + penumpang per trayek,
+  tampilan per bulan; transaksi per tipe pembayaran saja — nominal
+  Pendapatan tidak diambil/disimpan. Migration `0020_operasional`,
+  izin `operasional.view`/`operasional.refresh`. Refresh pertama di
+  staging: 1.769 baris masuk.
+- **Tema Klasik vs UX 2** (Codex A, branch
+  `codex/andhikafbry/tema-klasik-ux2` `dbb64d79`): pilihan tema di
+  Pengaturan per akun (Klasik = tampilan main, UX 2 default),
+  pratinjau langsung, terang/gelap/sistem di kedua tema, navigasi
+  dan daftar mengikuti gaya aktif. Migration `0021_staff_theme`
+  (kolom `ui_theme` jsonb, empat kombinasi sah), endpoint
+  `preferences/appearance` akun sendiri + audit log. Audit Muse:
+  diff tepat 29 file sesuai laporan, tanpa dependensi baru,
+  typecheck + build api/web lolos.
+- **CI**: workflow cek-saja (PR/push `main`, tanpa secrets,
+  tanpa auto-deploy) menjadi gerbang merge; branch protection
+  `main` belum enforced di paket gratis, penegakan oleh Muse
+  merge hanya saat CI hijau.
+
 ## v3.0.0 final — penyelesaian rilis, 14 Desember 2026
 
 Penyelesaian v3.0.0 di `main` (HEAD `be7c3237668533926536b88584cf586e9478a3ac`).
