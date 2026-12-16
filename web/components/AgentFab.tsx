@@ -16,7 +16,7 @@ interface Pos {
 
 function clamp(pos: Pos): Pos {
   const maxLeft = Math.max(MARGIN, window.innerWidth - SIZE - MARGIN);
-  const maxTop = Math.max(MARGIN, window.innerHeight - SIZE - MARGIN);
+  const maxTop = Math.max(MARGIN, window.innerHeight - SIZE - MARGIN - (window.innerWidth <= 860 ? 82 : 0));
   return {
     left: Math.min(Math.max(MARGIN, pos.left), maxLeft),
     top: Math.min(Math.max(MARGIN, pos.top), maxTop),
@@ -34,14 +34,17 @@ export default function AgentFab({ show }: { show: boolean }) {
   const path = usePathname();
   const router = useRouter();
   const [pos, setPos] = useState<Pos | null>(null);
-  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
+  const drag = useRef<{ dx: number; dy: number; moved: boolean; origin: Pos | null } | null>(null);
   const suppressClick = useRef(false);
 
   // Pulihkan posisi tersimpan; jaga tetap di dalam layar saat resize.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setPos(clamp(JSON.parse(raw) as Pos));
+      if (raw) {
+        const saved = JSON.parse(raw) as Pos;
+        if (Number.isFinite(saved.left) && Number.isFinite(saved.top)) setPos(clamp(saved));
+      }
     } catch {
       /* abaikan */
     }
@@ -54,28 +57,34 @@ export default function AgentFab({ show }: { show: boolean }) {
   if (path === "/agent" || path.startsWith("/agent/")) return null;
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    suppressClick.current = false;
     const rect = e.currentTarget.getBoundingClientRect();
-    drag.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, moved: false };
+    drag.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top, moved: false, origin: pos };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     if (!d) return;
-    const next = clamp({ left: e.clientX - d.dx, top: e.clientY - d.dy });
+    const next = { left: e.clientX - d.dx, top: e.clientY - d.dy };
     if (!d.moved) {
       const rect = e.currentTarget.getBoundingClientRect();
       if (Math.abs(next.left - rect.left) + Math.abs(next.top - rect.top) < 5) return;
       d.moved = true;
     }
-    setPos(next);
+    setPos(clamp(next));
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     drag.current = null;
     if (d?.moved) {
       suppressClick.current = true;
+      if (window.innerWidth <= 860 && event.clientY >= window.innerHeight - 80) {
+        setPos(null);
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* penyimpanan diblokir */ }
+        return;
+      }
       setPos((p) => {
         if (p) {
           try {
@@ -89,8 +98,8 @@ export default function AgentFab({ show }: { show: boolean }) {
     }
   };
 
-  const onClick = () => {
-    if (suppressClick.current) {
+  const onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (suppressClick.current && event.detail !== 0) {
       suppressClick.current = false;
       return;
     }
@@ -101,12 +110,17 @@ export default function AgentFab({ show }: { show: boolean }) {
     <button
       type="button"
       className="agent-fab"
+      data-docked={!pos}
       style={pos ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" } : undefined}
       aria-label="Buka FIMO Agent"
       title="FIMO Agent — ketuk untuk membuka, seret untuk memindah"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        if (drag.current) setPos(drag.current.origin);
+        drag.current = null;
+      }}
       onClick={onClick}
     >
       <Bot size={26} strokeWidth={2.1} />

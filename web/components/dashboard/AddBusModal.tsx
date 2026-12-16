@@ -1,4 +1,5 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
 import {navigateWithFeedback} from "@/lib/feedback-router";
 import {clientFetch} from '@/lib/client-request';
 
@@ -80,7 +81,7 @@ export default function AddBusModal({
   };
 
   return createPortal(
-    <div className="ov-overlay" role="dialog" aria-modal="true" aria-label="Tambah bus ke grup">
+    <DialogLayer className="ov-overlay" label="Tambah bus ke grup" dismiss={() => { if (!busy) onClose(); }}>
       <div className="ov-panel">
         <div className="ov-head">
           <div>
@@ -132,7 +133,7 @@ export default function AddBusModal({
           </button>
         </div>
       </div>
-    </div>,
+    </DialogLayer>,
     document.body,
   );
 }

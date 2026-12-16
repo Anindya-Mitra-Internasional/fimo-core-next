@@ -93,8 +93,9 @@ with sync_playwright() as pw:
             else:
                 expect(page.locator('.sidebar')).to_be_visible()
                 page.get_by_role('button',name='Branding TransJogja').click()
-                expect(page.locator('.nav-submenu').first).to_have_attribute('aria-hidden','true')
+                expect(page.locator('#links-branding')).to_have_attribute('aria-hidden','false')
                 page.get_by_role('button',name='Branding TransJogja').click()
+                expect(page.locator('#links-branding')).to_have_attribute('aria-hidden','true')
             page.get_by_role('button',name='Ganti tema terang / gelap').click()
             expect(page.locator('html')).to_have_attribute('data-theme','dark')
             page.reload()

@@ -1,4 +1,5 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
 
 import { useState } from "react";
 import { showToast } from "@/components/ToastStack";
@@ -243,14 +244,9 @@ export default function Kanban({ columns, items: initialItems, targetsFor, onMov
       </div>
 
       {pendingMove && (
-        <div className="kanban-modal-backdrop" role="presentation" onClick={() => setPendingMove(null)}>
-          <div
-            className="kanban-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Catatan untuk ${pendingMove.target.label}`}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <DialogLayer className="kanban-modal-backdrop" label={`Catatan untuk ${pendingMove.target.label}`}
+          outside dismiss={() => setPendingMove(null)}>
+          <div className="kanban-modal">
             <h3>{pendingMove.target.label}</h3>
             <p>
               Memindahkan “{pendingMove.item.title}” ke {colOf(pendingMove.target.key)?.label ?? pendingMove.target.key}.
@@ -279,7 +275,7 @@ export default function Kanban({ columns, items: initialItems, targetsFor, onMov
               </button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       )}
     </div>
   );

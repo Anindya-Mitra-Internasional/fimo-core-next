@@ -27,10 +27,12 @@ async function PricingPage({
   const sp = await searchParams;
   const ctx=await staffContext();
   const canManage=ctx.permissions.includes("branding.pricing.manage");
-  const tabs=<nav style={{display:'flex',gap:8,marginBottom:12}}>
-    <Link className="btn" href="/branding/pricing">Tarif Branding</Link>
-    <Link className="btn" href="/branding/pricing?tab=app">Tarif App</Link>
-    <Link className="btn" href="/branding/pricing?tab=denda">Denda Keterlambatan</Link></nav>;
+  const current = sp.tab === "app" || sp.tab === "denda" ? sp.tab : "";
+  const tabs = <nav className="price-tabs" aria-label="Kelompok tarif">
+    {[["", "Tarif Branding"], ["app", "Tarif App"], ["denda", "Denda Keterlambatan"]].map(([key, label]) =>
+      <Link key={key} aria-current={current === key ? "page" : undefined} className={current === key ? "btn" : "btn ghost"}
+        href={key ? "/branding/pricing?tab=" + key : "/branding/pricing"}>{label}</Link>)}
+  </nav>;
   if(sp.tab==='app'){
     const res=await apiRequest('/pricing/app');
     if(!res.ok)throw Error("Gagal memuat tarif App.");

@@ -28,9 +28,19 @@ export default function MobileNav() {
     document.body.classList.toggle("nav-open", open);
     if (!open) return;
     const menu = document.querySelector<HTMLElement>("#staff-sidebar");
-    menu?.querySelector<HTMLElement>("a, button")?.focus();
+    menu?.querySelector<HTMLElement>("a, button, summary")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Tab" && menu) {
+        const links = [...menu.querySelectorAll<HTMLElement>("a, button, summary")].filter(el => el.offsetWidth && !el.closest("[inert]"));
+        const close = document.querySelector<HTMLElement>(".nav-close");
+        if (close) links.push(close);
+        if (!links.length) return;
+        const index = links.indexOf(document.activeElement as HTMLElement);
+        e.preventDefault();
+        links[(index + (e.shiftKey ? -1 : 1) + links.length) % links.length].focus();
+      }
+      if (e.key !== "Escape") return;
       setOpen(false);
       toggle.current?.focus();
     };
@@ -47,7 +57,7 @@ export default function MobileNav() {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest(".sidebar a")) {
+      if ((e.target as HTMLElement).closest(".sidebar a, .sidebar [data-appearance]")) {
         setOpen(false);
       }
     };
@@ -88,7 +98,8 @@ export default function MobileNav() {
     };
 
     const onStart = (e: TouchEvent) => {
-      if (!isMobile() || e.touches.length !== 1) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (!isMobile() || e.touches.length !== 1 || document.querySelector('dialog[open],[aria-modal="true"]')) return;
       const t = e.touches[0];
       startX = t.clientX;
       startY = t.clientY;
@@ -134,15 +145,19 @@ export default function MobileNav() {
       reset();
     };
 
+    const onCancel = () => {
+      mode = null;
+      reset();
+    };
     document.addEventListener("touchstart", onStart, { passive: true });
     document.addEventListener("touchmove", onMove, { passive: false });
     document.addEventListener("touchend", onEnd);
-    document.addEventListener("touchcancel", onEnd);
+    document.addEventListener("touchcancel", onCancel);
     return () => {
       document.removeEventListener("touchstart", onStart);
       document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", onEnd);
+      document.removeEventListener("touchcancel", onCancel);
     };
   }, []);
 

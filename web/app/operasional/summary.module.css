@@ -1,0 +1,34 @@
+.root { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; color:var(--text); }
+.root h1 { margin:4px 0 0; font-size:clamp(1.5rem,3vw,2rem); letter-spacing:-.035em; }
+.root h2 { margin:0; display:flex; align-items:center; gap:9px; font-size:1.1rem; }
+.top,.controls,.axis,.beta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.top,.axis { justify-content:space-between; }
+.top a,.eyebrow,.spark,.kpi h2 svg { color:var(--primary); }
+.top a { font-weight:700; }
+.eyebrow { font-size:.75rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; }
+.root select { width:auto; max-width:100%; min-height:42px; }
+.note,.axis,.value small { color:var(--muted); font-size:.88rem; font-weight:600; }
+.beta { padding:12px 16px; background:var(--surface-2); border-radius:14px; }
+.beta strong { background:var(--primary); color:var(--bg); border-radius:6px; font-size:.72rem; padding:4px 8px; }
+.cards,.pair { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.pair,.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.root .kpi,.root .section { min-width:0; padding:18px; margin:0; }
+.kpi h2 { font-size:1rem; }
+.value { font-size:clamp(1.6rem,2.5vw,2rem); font-weight:800; margin:12px 0 4px; overflow-wrap:anywhere; }
+.spark { width:100%; display:block; height:62px; margin-top:10px; }
+.axis { font-size:.75rem; }
+.scroll { overflow:auto; margin-top:16px; border-radius:12px; border:1px solid var(--border); }
+.root table.grid { display:table; width:100%; border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; }
+.root .grid :is(thead,tbody,tfoot) { display:table-row-group; }
+.root .grid tr { display:table-row; }
+.root .grid :is(td,th) { display:table-cell; padding:12px; white-space:nowrap; text-align:right; border-bottom:1px solid var(--border); }
+.root .grid th:first-child { text-align:left; position:sticky; left:0; background:var(--raised); z-index:1; }
+.root .grid thead th,.root .grid tfoot :is(th,td) { background:var(--surface-2); font-weight:800; }
+.root .grid td::before { content:none; }
+@media(max-width:1050px){.cards { grid-template-columns:repeat(2,minmax(0,1fr)); }}
+@media(max-width:660px){
+  .root .cards,.root .pair { grid-template-columns:minmax(0,1fr); }
+  .root .section,.root .kpi { padding:14px; }
+  .controls { gap:6px; }
+  .controls select { padding-inline:8px; }
+}

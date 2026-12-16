@@ -1,4 +1,5 @@
 "use client";
+import { Search } from "lucide-react";
 import {canNavigate} from "@/lib/feedback-router";
 import {clientFetch} from '@/lib/client-request';
 import ActionForm from '@/components/ActionForm';
@@ -24,6 +25,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
   const [q, setQ] = useState("");
   const [groups, setGroups] = useState<Group[]>([]);
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,8 +36,19 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
     const onDoc = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     };
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" &&
+          !document.querySelector('dialog[open], [aria-modal="true"]') && !document.body.classList.contains('nav-open')) {
+        event.preventDefault();
+        const input = boxRef.current?.querySelector("input");
+        input?.focus();
+        input?.select();
+      }
+    };
+    document.addEventListener("keydown", shortcut);
     document.addEventListener("mousedown", onDoc);
     return () => {
+      document.removeEventListener("keydown", shortcut);
       document.removeEventListener("mousedown", onDoc);
       if (timer.current) clearTimeout(timer.current);
       pending.current?.abort();
@@ -44,6 +57,8 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
 
   const onChange = (value: string) => {
     setQ(value);
+    setFailed(false);
+    setGroups([]);
     if (timer.current) clearTimeout(timer.current);
     pending.current?.abort();
     const needle = value.trim();
@@ -68,7 +83,7 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
       } catch {
         if (request.signal.aborted) return;
         setGroups([]);
-        setOpen(false);
+        setFailed(true);
       } finally {
         if (!request.signal.aborted) setLoading(false);
       }
@@ -89,6 +104,12 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
   return (
     <div className="global-search" ref={boxRef}
       onKeyDown={event => {
+        if (open && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+          event.preventDefault();
+          const list = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("input,.gs-hit,.gs-all"));
+          const index = list.indexOf(document.activeElement as HTMLElement);
+          list[(index + (event.key === "ArrowDown" ? 1 : -1) + list.length) % list.length]?.focus();
+        }
         if (event.key === "Escape") {
           boxRef.current?.querySelector("input")?.focus();
           setOpen(false);
@@ -104,16 +125,18 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
           if (q.trim().length >= 2) go(`${global?'/search':'/branding/buses'}?q=${encodeURIComponent(q.trim())}`);
         }}
       >
+        <Search size={18} aria-hidden />
+        <kbd aria-hidden>Ctrl K</kbd>
         <input
           name="q"
           value={q}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => {
-            if (groups.length) setOpen(true);
+            if (q.trim().length >= 2 && !failed) setOpen(true);
           }}
           placeholder="Cari…"
           enterKeyHint="search"
-          aria-describedby="search-help"
+          aria-describedby="search-help" aria-keyshortcuts="Control+k Meta+k"
           aria-label="Pencarian global"
           autoComplete="off"
         />
@@ -124,7 +147,8 @@ export default function GlobalSearch({global=false}:{global?:boolean}) {
       {open && q.trim().length >= 2 && (
         <div className="gs-dropdown">
           {loading && <div role="status" className="gs-empty">Mencari…</div>}
-          {!loading && total === 0 && (
+          {failed && <div role="alert" className="gs-empty">Pencarian gagal. <button type="button" className="btn small ghost" onClick={() => { boxRef.current?.querySelector("input")?.focus(); onChange(q); }}>Coba lagi</button></div>}
+          {!failed && !loading && total === 0 && (
             <div className="gs-empty">Tidak ada saran untuk “{q.trim()}”. Tekan Enter untuk pencarian penuh.</div>
           )}
           {!loading &&

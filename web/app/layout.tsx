@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from "next";
 import NavigationFeedback from "@/components/NavigationFeedback";
 import RequestFeedback from "@/components/RequestFeedback";
 import PwaRegister from "@/components/PwaRegister";
+import { ColorModeProvider } from "@/components/ColorMode";
 import "./globals.css";
+import "./interface.css";
+import "./classic.css";
 
 export const metadata: Metadata = {
   title: "FIMO — Trans Jogja",
@@ -18,13 +21,17 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const rawTheme = cookieStore.get("oms-theme")?.value;
-  // Hanya "dark" yang diterima selain light; nilai lama/invalid (termasuk
-  // cookie tema ketiga yang sudah dihapus, v2.9.3) fallback ke light.
-  const theme = rawTheme === "dark" ? rawTheme : "light";
+  const mode = rawTheme === "dark" || rawTheme === "system" ? rawTheme : "light";
   return (
-    <html lang="id" data-theme={theme}>
+    <html lang="id" data-theme={mode === "dark" ? "dark" : "light"} suppressHydrationWarning={mode === "system"}>
+      <head>
+        {mode === "system" && <script dangerouslySetInnerHTML={{ __html:
+          'if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark"'
+        }} />}
+        <link rel="preload" href="/fonts/urbanist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>
-        {children}
+        <ColorModeProvider initial={mode}>{children}</ColorModeProvider>
         <RequestFeedback /><NavigationFeedback /><PwaRegister />
       </body>
     </html>

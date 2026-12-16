@@ -44,7 +44,10 @@ export function DataTable<Row>({
           <tr>
             {selectable && (
               <th className="dt-check-cell" scope="col">
-                <input type="checkbox" className="dt-check-all" aria-label="Pilih semua baris di halaman ini" />
+                <label className="page-selection">
+                  <input type="checkbox" className="dt-check-all" aria-label="Pilih semua baris di halaman ini" />
+                  <span>Semua</span>
+                </label>
               </th>
             )}
             {columns.map((col) => {

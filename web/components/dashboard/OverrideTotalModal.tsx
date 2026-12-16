@@ -1,4 +1,5 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
 import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useState } from "react";
@@ -96,7 +97,7 @@ export default function OverrideTotalModal({
 
   if (!mounted) return null;
   return createPortal(
-    <div className="ov-overlay" role="dialog" aria-modal="true" aria-label="Override total transaksi">
+    <DialogLayer className="ov-overlay" label="Override total transaksi" dismiss={() => { if (!busy) onClose(); }}>
       <div className="ov-panel">
         <div className="ov-head">
           <div>
@@ -197,7 +198,7 @@ export default function OverrideTotalModal({
           </>
         )}
       </div>
-    </div>,
+    </DialogLayer>,
     document.body,
   );
 }

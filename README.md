@@ -4,7 +4,7 @@
 
 Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + NestJS + Drizzle + Zod + PostgreSQL native + MinIO). Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
 
-> **Status: v3.0.0 final di `main`** (PR #11 rilis awal 11 Desember 2026; PR #15 akses laporan, PR #16 penomoran Nota harian, dan PR #17 perbaikan UX staf menyelesaikan rilis 14 Desember 2026). Staging berjalan di Instabox dengan pohon yang sama seperti `main` (footer `v.3.0.0`); prod sandbox disiapkan di THOR-PC. Sisa branch: `main` dan draft Sync ERP. Repository ini **PRIVATE**.
+> **Status: v3.0.0 finalisasi 16 Desember 2026** — UX Next V2, modul Ringkasan Operasional, dan pilihan Tema Klasik/UX 2 live di staging (footer `v.3.0.0`), menunggu merge PR #20 ke `main` atas gas owner sesudah CI hijau; produksi gerbang terpisah. Rilis awal PR #11 (11 Desember), penyelesaian PR #15–#17 (14 Desember), CI cek-saja PR #19. Prod sandbox disiapkan di THOR-PC; server kantor tujuan produksi final. Repository ini **PRIVATE**.
 
 ## Apa yang dikerjakan aplikasi ini
 
@@ -16,6 +16,7 @@ Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + N
 | **SPM** | Tarif SPM, temuan, rekonsiliasi, pemetaan operator, denda sebagai baris monitoring (bukan pengurang subsidi) | `/spm` |
 | **Nota Dinas** | Penomoran per tanggal terbit (reset harian, tanggal terkunci sesudah nomor terbit), tanda tangan, status DRAFT → FINAL, PDF FINAL dengan Daftar Trayek dari snapshot booking | `/branding/documents` |
 | **Klaim** | Klaim subsidi (Branding + SPM), verifikasi per item, pemisahan pengaju / verifikator / penyetuju | `/claim` |
+| **Ringkasan Operasional** | Enam metrik bus + penumpang per trayek per bulan dari Google Sheet (Refresh manual); Transaksi & Penumpang (Beta, tanpa nominal) | `/operasional/bus` |
 | **Auth & Platform** | Login username + password, administrasi izin, dashboard operasional (kalender), pencarian, notifikasi, PhotoStamp / laporan lembur, Workspace, Agent (baca saja) | `/login`, `/home`, `/admin/users` |
 
 Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md).

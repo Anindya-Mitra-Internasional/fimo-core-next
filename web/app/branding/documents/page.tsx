@@ -124,11 +124,15 @@ async function DocumentsPage({
 
   return (
     <>
+      <nav className="jump-links" aria-label="Bagian dokumen">
+        <a href="#nota">Nota Dinas</a><a href="#daftar-nota">Daftar nota</a>
+        <a href="#dokumen">Dokumen transaksi</a><a href="#foto">Foto bus</a>
+      </nav>
       {sp.ok && <div className="alert ok">{OK[sp.ok] ?? "Berhasil."}{sp.msg ? <div className="small-text">{sp.msg}</div> : null}</div>}
       {sp.error && <div className="alert error">{ERR[sp.error] ?? sp.error}{sp.msg ? <div className="small-text">{sp.msg}</div> : null}</div>}
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h3 className="section-title" style={{ marginTop: 0 }}>
+        <h3 id="nota" tabIndex={-1} className="section-title" style={{ marginTop: 0 }}>
           <ScrollText size={18} /> Nota Dinas ke Legal
         </h3>
         {canManage && (
@@ -161,7 +165,7 @@ async function DocumentsPage({
             <button className="btn primary" type="submit">Buat Nota Dinas</button>
           </ActionForm>
         )}
-        <div style={{ overflowX: "auto" }} role="region" aria-label="Daftar Nota Dinas" tabIndex={0}>
+        <div style={{ overflowX: "auto" }} id="daftar-nota" role="region" aria-label="Daftar Nota Dinas" tabIndex={0}>
           <table className="dt-table">
             <thead><tr><th>Nomor</th><th>Booking</th><th>Skema</th><th>Status</th><th>Dokumen</th>{canManage && <th>Aksi</th>}</tr></thead>
             <tbody>
@@ -221,7 +225,7 @@ async function DocumentsPage({
         </div>
       </div>
 
-      <h3 className="section-title"><ClipboardList size={18}/> Dokumen Administrasi per Transaksi
+      <h3 className="section-title" id="dokumen" tabIndex={-1}><ClipboardList size={18}/> Dokumen Administrasi per Transaksi
       </h3>
       <p className="muted small-text" style={{ marginTop: -4, marginBottom: 12 }}>
         Satu baris per Nomor Referensi — grup yang sama dengan History dan Bookings. Perluas baris untuk
@@ -239,7 +243,7 @@ async function DocumentsPage({
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>Foto Branding Bus</h3>
+        <h3 style={{ marginTop: 0 }} id="foto" tabIndex={-1}>Foto Branding Bus</h3>
         {canManage && (
           <ActionForm action={photo} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
             <select name="bus_id" aria-label="Bus untuk foto" required style={{ maxWidth: 220 }}>

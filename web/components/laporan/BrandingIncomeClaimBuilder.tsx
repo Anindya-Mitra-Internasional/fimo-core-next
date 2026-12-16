@@ -1,4 +1,5 @@
 "use client";
+import DialogLayer from "@/components/DialogLayer";
 import {clientFetch} from '@/lib/client-request';
 
 import { useEffect, useMemo, useState } from "react";
@@ -196,13 +197,13 @@ export function BrandingIncomeClaimBuilder({
       </table></div>
     </section>
 
-    {previewUrl && <div className="income-claim-preview" role="dialog" aria-modal="true" aria-label="Pratinjau laporan pendapatan branding">
+    {previewUrl && <DialogLayer className="income-claim-preview" label="Pratinjau laporan pendapatan branding" dismiss={() => { if (!busy) setPreviewUrl(""); }}>
       <div className="income-claim-preview-panel">
         <div className="income-claim-preview-head"><strong>Pratinjau · Laporan Pendapatan Branding Bulan {monthLabel(reportMonth)}</strong><button type="button" className="btn ghost small" onClick={() => setPreviewUrl("")}>Tutup</button></div>
         <iframe title="Pratinjau PDF laporan pendapatan branding" src={previewUrl} />
         <div className="income-claim-preview-foot"><span className="muted small-text">{message || "Periksa isi laporan dan lampiran sebelum menyimpan."}</span><button type="button" className="btn primary" disabled={busy !== null || !previewFingerprint} onClick={() => void run("finalize")}>{busy === "finalize" ? "Menyimpan…" : "Setujui, simpan & unduh"}</button></div>
       </div>
-    </div>}
+    </DialogLayer>}
   </div>;
 }
 

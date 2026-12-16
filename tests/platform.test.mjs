@@ -96,3 +96,47 @@ it('limits calendar dates and keeps branding events within the effective permiss
   assert.ok(events.every(row=>row.href==='/branding/bookings?ref=REF-CALENDAR'));
   assert.equal((await request(path.replace('2030-02-01','2031-02-01'),'superadmin')).status,400);
 });
+
+const appearanceUrl = api + '/api/preferences/appearance';
+const original = {style:'ux2', background:'mist'};
+const choice = {style:'classic', background:'plain'};
+function saveAppearance(value, origin=web, token=tokens.platform_reader) {
+  return fetch(appearanceUrl, {method:'PUT', headers:{
+    cookie:'fimo_session='+token, origin, 'content-type':'application/json',
+  }, body:JSON.stringify(value)});
+}
+
+it('defaults to UX 2 and persists appearance for the same account on another session only', async()=>{
+  const read = async role => (await request(appearanceUrl,role)).json();
+  assert.deepEqual(await read('platform_reader'),original);
+  const session=randomBytes(32).toString('hex');
+  tokens.secondDevice=session;
+  await db.query("INSERT INTO staff_sessions SELECT $1,id,now()+interval '1 hour' FROM staff WHERE username='platform_reader'",
+    [createHash('sha256').update(session).digest('hex')]);
+  const result=await saveAppearance(choice);
+  assert.equal(result.status,200);
+  assert.deepEqual(await result.json(),choice);
+  assert.deepEqual(await read('secondDevice'),choice);
+  assert.deepEqual(await read('superadmin'),original);
+  const audit=await db.query("SELECT 1 FROM auth_audit a JOIN staff s ON a.subject_id=s.id WHERE a.action='appearance.save' AND a.actor_id=s.id AND s.username='platform_reader'");
+  assert.equal(audit.rowCount,1);
+  assert.equal((await saveAppearance(original)).status,200);
+});
+
+it('checks identity, origin and first-login restrictions on appearance preferences',async()=>{
+  assert.equal((await request(appearanceUrl,'anonymous')).status,401);
+  assert.equal((await saveAppearance(choice,web,'unknown')).status,401);
+  assert.equal((await saveAppearance(choice,'https://invalid.example')).status,403);
+  await db.query("UPDATE staff SET must_change_password=true WHERE username='platform_reader'");
+  try {
+    assert.equal((await saveAppearance(choice)).status,428);
+    assert.equal((await request(appearanceUrl,'platform_reader')).status,428);
+  } finally { await db.query("UPDATE staff SET must_change_password=false WHERE username='platform_reader'"); }
+});
+
+it('rejects unknown styles, extra staff selectors and invalid JSON preferences in PostgreSQL',async()=>{
+  for(const input of [{...choice,staff_id:randomUUID()},{...choice,style:'other'},{...choice,background:'other'},{}])
+    assert.equal((await saveAppearance(input)).status,400);
+  await assert.rejects(db.query("UPDATE staff SET ui_theme='{}' WHERE username='platform_reader'"),{code:'23514'});
+  assert.deepEqual(await (await request(appearanceUrl,'platform_reader')).json(),original);
+});

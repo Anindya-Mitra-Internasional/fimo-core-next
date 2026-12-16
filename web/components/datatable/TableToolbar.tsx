@@ -37,10 +37,24 @@ export function TableToolbar({
 }) {
   const router = useRouter();
   const [q, setQ] = useState(params[searchName] ?? "");
+  const columnMenu = useRef<HTMLDivElement>(null);
   const [colOpen, setColOpen] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+
+  useEffect(() => {
+    if (!colOpen) return;
+    const dismiss = (event: Event) => {
+      if (!columnMenu.current?.contains(event.target as Node)) setColOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [colOpen]);
 
   const appliedQuery=params[searchName] ?? "";
   useEffect(() => { setQ(appliedQuery); }, [appliedQuery]);
@@ -103,7 +117,12 @@ export function TableToolbar({
       )}
       <span className="dt-toolbar-spacer" />
       {columns.length > 0 && tableId && (
-        <div className="dt-colmenu">
+        <div className="dt-colmenu" ref={columnMenu} onKeyDown={e => {
+          if (e.key === "Escape" && colOpen) {
+            setColOpen(false);
+            columnMenu.current?.querySelector("button")?.focus();
+          }
+        }}>
           <button type="button" className="btn secondary dt-tool-btn" onClick={() => setColOpen((v) => !v)} aria-expanded={colOpen}>
             <Columns3 size={14} aria-hidden="true" /> Kolom
           </button>

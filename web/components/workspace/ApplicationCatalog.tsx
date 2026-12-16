@@ -18,9 +18,10 @@ const fallbackIcons: Record<(typeof APPLICATIONS)[number]["icon"], LucideIcon> =
 function ApplicationIcon({ app }: { app: (typeof APPLICATIONS)[number] }) {
   const Icon = fallbackIcons[app.icon];
   const [failed, setFailed] = useState(false);
-  const iconUrl = "iconUrl" in app ? app.iconUrl : undefined;
+  // Ikon remote tidak perlu mendapat permintaan dari browser staf.
+  const iconUrl = "iconUrl" in app && app.iconUrl.startsWith("/workspace-icons/") ? app.iconUrl : undefined;
   return <span className={`app-tile-icon${iconUrl && !failed ? " has-image" : ""}`} aria-hidden="true">
-    {iconUrl && !failed ? <img src={iconUrl} alt="" loading="lazy" onError={() => setFailed(true)} /> : <Icon size={48} strokeWidth={1.7} />}
+    {iconUrl && !failed ? <img src={iconUrl} alt="" decoding="async" onError={() => setFailed(true)} /> : <Icon size={48} strokeWidth={1.7} />}
   </span>;
 }
 
@@ -28,11 +29,13 @@ export default function ApplicationCatalog({ visible }: { visible: readonly (typ
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua kategori");
   const categories = ["Semua kategori", ...new Set(visible.map((a) => a.category))];
-  const items = useMemo(() => visible.filter((a) => a.name.toLowerCase().includes(query.toLowerCase()) && (category === "Semua kategori" || a.category === category)), [query, category, visible]);
+  const items = useMemo(() => visible.filter((a) => [a.name, a.description, a.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()) && (category === "Semua kategori" || a.category === category)), [query, category, visible]);
   return <>
-    <div className="workspace-toolbar"><label className="workspace-search"><Search size={18}/><input aria-label="Cari aplikasi" placeholder="Cari aplikasi…" value={query} onChange={(e)=>setQuery(e.target.value)}/></label><select aria-label="Kategori aplikasi" value={category} onChange={(e)=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></div>
+    <div className="workspace-toolbar"><label className="workspace-search"><Search size={18}/><input aria-label="Cari aplikasi" placeholder="Cari aplikasi…" value={query} onChange={(e)=>setQuery(e.target.value)}/></label><select aria-label="Kategori aplikasi" value={category} onChange={(e)=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select>
+      {(query || category !== "Semua kategori") && <button type="button" className="btn ghost" onClick={() => { setQuery(""); setCategory("Semua kategori"); }}>Reset filter</button>}
+    </div>
     <div className="workspace-grid app-tile-grid">{items.map((a)=> <a className="workspace-card app-tile" href={a.url} target="_blank" rel="noopener noreferrer" key={a.name} aria-label={`${a.name}: ${a.description} (buka di tab baru)`}>
       <ApplicationIcon app={a} /><strong>{a.name}</strong><span className="workspace-description">{a.description}</span>
-    </a>)}</div>{items.length===0&&<p className="workspace-empty">Aplikasi tidak ditemukan.</p>}
+    </a>)}</div>{items.length===0&&<p className="workspace-empty" role="status">Aplikasi tidak ditemukan.</p>}
   </>;
 }

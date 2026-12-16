@@ -1,7 +1,7 @@
 import {withRequestFeedback} from '@/lib/page-feedback';
 import Link from "next/link";
 import {
-  AppWindow,
+  ArrowUpRight, AppWindow,
   Bot,
   Bus,
   Camera,
@@ -32,6 +32,14 @@ async function HomePage() {
     timeZone: "Asia/Jakarta",
   }).format(new Date());
 
+  const branding = [
+    ["branding.dashboard.view", "/branding"], ["branding.booking.view", "/branding/bookings"],
+    ["branding.bus.view", "/branding/buses"], ["branding.reports.view", "/branding/pendapatan"],
+  ].find(([code]) => has(code));
+  const claims = [
+    ["claim.dashboard.view", "/claim"], ["claim.claim.view", "/claim/list"],
+    ["claim.claim.verify", "/claim/verify"], ["claim.reports.view", "/claim/reports"],
+  ].find(([code]) => has(code));
   const tiles = [
     {
       href: "/",
@@ -41,11 +49,11 @@ async function HomePage() {
       show: has("platform.dashboard.view"),
     },
     {
-      href: has("branding.dashboard.view") ? "/branding" : has("branding.reports.view") ? "/branding/pendapatan" : "/branding/documents",
+      href: branding?.[1] ?? "/branding",
       icon: Bus,
       name: "Branding TransJogja",
       desc: "Booking branding, data bus, pricelist, dan laporan pendapatan.",
-      show: has("branding.dashboard.view") || has("branding.reports.view") || has("branding.documents.view"),
+      show: !!branding,
     },
     {
       href: "/branding/documents",
@@ -55,11 +63,18 @@ async function HomePage() {
       show: has("branding.documents.view") && !has("branding.dashboard.view"),
     },
     {
-      href: has("claim.dashboard.view") ? "/claim" : "/claim/reports",
+      href: claims?.[1] ?? "/claim",
       icon: ClipboardList,
       name: "Klaim Subsidi",
       desc: "Pengajuan, verifikasi, dan laporan klaim subsidi operasional.",
-      show: has("claim.dashboard.view") || has("claim.reports.view"),
+      show: !!claims,
+    },
+    {
+      href: "/operasional/bus",
+      icon: Bus,
+      name: "Ringkasan Operasional",
+      desc: "Kinerja bus, transaksi dan penumpang per bulan.",
+      show: has("operasional.view"),
     },
     {
       href: "/spm",
@@ -102,7 +117,8 @@ async function HomePage() {
     <>
       <h1 className="section-title">Halo, {ctx.display_name || ctx.username}</h1>
       <p className="subtitle">{today} — pilih modul untuk mulai bekerja.</p>
-      <div className="workspace-grid" style={{ marginTop: 18 }}>
+      <div className="workspace-grid home-launcher" style={{ marginTop: 18 }}>
+        {!tiles.length && <p className="card">Belum ada modul yang dapat diakses. Hubungi admin untuk meminta akses.</p>}
         {tiles.map((t) => {
           const Icon = t.icon;
           return (
@@ -110,7 +126,7 @@ async function HomePage() {
               <span className="workspace-icon">
                 <Icon size={22} />
               </span>
-              <strong>{t.name}</strong>
+              <strong>{t.name}</strong><ArrowUpRight className="tile-arrow" size={18} aria-hidden />
               <span className="workspace-description">{t.desc}</span>
             </Link>
           );
