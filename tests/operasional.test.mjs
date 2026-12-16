@@ -60,12 +60,16 @@ it('uses exactly eight allowed ranges and a read-only scope with mocked HTTP',as
       return Response.json({access_token:'mock'});
     }
     const path=decodeURIComponent(new URL(url).pathname);
-    const tab=path.match(/^\/v4\/spreadsheets\/synthetic\/values\/'([^']+)'$/)[1];
-    seen.push(tab);
+    if(path==='/v4/spreadsheets/synthetic')return Response.json({
+      properties:{title:'Ringkasan Sintetis Th. 2025'},
+      sheets:cases.map(([tab],i)=>({properties:{title:(i+1)+'. '+tab}}))});
+    const actual=path.match(/^\/v4\/spreadsheets\/synthetic\/values\/'([^']+)'$/)[1];
+    const tab=actual.replace(/^\d+\. /,'');
+    seen.push(actual);
     return Response.json(fixture().get(tab));
   });
   assert.equal((await sheets.readSheets()).size,8);
-  assert.deepEqual(seen,cases.map(([tab])=>tab));
+  assert.deepEqual(seen,cases.map(([tab],i)=>(i+1)+'. '+tab));
 });
 
 const url=new URL(process.env.TEST_DATABASE_URL);
@@ -141,4 +145,19 @@ it('upserts once, preserves previous values on warnings and rolls back malformed
   assert.deepEqual(end.facts,result.facts);
   const log=await db.query('SELECT * FROM operasional_refresh_log');
   assert.doesNotMatch(JSON.stringify([end,log.rows]),/987654321/);
+});
+
+it('reads paired Penumpang|Nominal columns and never the nominal values',()=>{
+  const head=['No','Jenis Transaksi'],sub=['',''],vals=['1','QRIS UMUM'];
+  for(const m of months){head.push(m.toUpperCase(),'');sub.push('Penumpang','Nominal');vals.push('1.234','987654321');}
+  const {points}=parseTab('Pendapatan',{values:[head,sub,vals]},'2026');
+  assert.equal(points.length,12);
+  assert.ok(points.every(p=>p.value===1234&&p.periode.startsWith('2026-')));
+});
+it('skips a duplicated month header column and stops at the next block',()=>{
+  const head=['No','Jalur',...months.slice(0,7),'Jul',...months.slice(7)];
+  const data={values:[head,['1','1A',...Array(13).fill('50,0%')],['1','1A',...Array(13).fill('99,0%')]]};
+  const {points}=parseTab('Load Factor',data,'2026');
+  assert.equal(points.length,12);
+  assert.ok(points.every(p=>p.value===50));
 });

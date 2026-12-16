@@ -5,7 +5,8 @@ import {tabs, type Tab, type Values, SheetFormatError} from './parser';
 const tokenUrl='https://oauth2.googleapis.com/token';
 const encode=(data:object)=>Buffer.from(JSON.stringify(data)).toString('base64url');
 const credentials=z.object({client_email:z.email(),private_key:z.string().min(1)});
-export type SheetReader=()=>Promise<Map<Tab,Values>>;
+export type SheetData=Map<Tab,Values>&{year?:string};
+export type SheetReader=()=>Promise<SheetData>;
 
 export const readSheets:SheetReader=async()=>{
   const id=process.env.OPERASIONAL_SPREADSHEET_ID;
@@ -23,9 +24,19 @@ export const readSheets:SheetReader=async()=>{
   })});
   if(!auth.ok)throw new Error('Autentikasi Sheet gagal.');
   const token=z.object({access_token:z.string().min(1)}).parse(await auth.json());
-  const data=new Map<Tab,Values>();
+  const metaResponse=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'?fields=properties.title,sheets.properties.title',{
+    headers:{Authorization:'Bearer '+token.access_token},redirect:'error',signal,
+  });
+  if(!metaResponse.ok)throw new Error('Membaca daftar tab Sheet gagal.');
+  const meta=await metaResponse.json() as {properties?:{title?:string};sheets?:{properties?:{title?:string}}[]};
+  const titles=(meta.sheets??[]).map(x=>x.properties?.title??'');
+  const normalize=(t:string)=>t.replace(/^\s*\d+\s*[.)]\s*/,'').trim().toLowerCase();
+  const data=new Map<Tab,Values>() as SheetData;
+  data.year=process.env.OPERASIONAL_SHEET_YEAR||meta.properties?.title?.match(/\b20\d\d\b/)?.[0]||'';
   await Promise.all(tabs.map(async tab=>{
-    const range=encodeURIComponent("'"+tab+"'");
+    const actual=titles.find(t=>normalize(t)===normalize(tab));
+    if(!actual)throw new SheetFormatError(tab);
+    const range=encodeURIComponent("'"+actual.replaceAll("'","''")+"'");
     const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+range+'?valueRenderOption=FORMATTED_VALUE',{
       headers:{Authorization:'Bearer '+token.access_token},redirect:'error',signal,
     });

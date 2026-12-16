@@ -38,7 +38,8 @@ function monthIndex(cell:string){
 }
 
 // A year can head a block or sit above the first month of each 12-column group.
-export function parseTab(tab:Tab, response:Values){
+export function parseTab(tab:Tab, response:Values, defaultYear=''){
+  if(tab==='Pendapatan'){const paired=parsePaymentsPaired(response,defaultYear);if(paired)return paired;}
   const payments=tab==='Pendapatan';
   const metric=payments?'transaksi':metrics[tab];
   const rows=response?.values;
@@ -46,8 +47,8 @@ export function parseTab(tab:Tab, response:Values){
   if(!Array.isArray(rows))throw new SheetFormatError(tab);
   const points:Point[]=[], warnings:string[]=[];
   const seen=new Set<string>();
-  let year='', section='', labelColumn=0, firstMonth=0, headerRow=0;
-  let periods:string[]=[];
+  let year=defaultYear, section='', labelColumn=0, firstMonth=0, headerRow=0;
+  let periods:string[]=[];let periodColumns:number[]=[];
   let awaitingHeader=false;
   for(const [index,row] of rows.entries()){
     if(!Array.isArray(row))fail();
@@ -61,7 +62,7 @@ export function parseTab(tab:Tab, response:Values){
       const inlineYear=prefix.join(' ').match(/\b20\d\d\b/)?.[0];
       if(inlineYear)year=inlineYear;
       awaitingHeader=false;
-      labelColumn=prefix.findIndex(c=>payments?/pembayaran|metode|jenis|tipe|bank/i.test(c):/trayek|jalur|koridor|rute/i.test(c));
+      labelColumn=prefix.findIndex(c=>payments?/pembayaran|metode|jenis|tipe|bank/i.test(c):/trayek|jalur|koridor|rute|bulan|transaksi/i.test(c));
       if(labelColumn<0)fail();
       if(payments){
         const heading=prefix.join(' ');
@@ -69,7 +70,7 @@ export function parseTab(tab:Tab, response:Values){
         else if(count.test(heading))section='count';
         else if(!section || periods.length)section='explicit';
       }
-      periods=[];
+      periods=[];periodColumns=[];
       firstMonth=start;
       headerRow=index+1;
       const above=rows[index-1]??[];
@@ -79,11 +80,12 @@ export function parseTab(tab:Tab, response:Values){
           if(cells.slice(j).some(c=>monthIndex(c)>=0))fail();
           break;
         }
+        if(month===(periods.length-1)%12 && periods.length%12!==0)continue; // header bulan dobel (mis. Juli x2): kolom duplikat dilewati
         if(month!==periods.length%12)fail();
         const explicit=cells[j].match(/20\d\d$/)?.[0];
         if(month===0)year=explicit??text(above[j]).match(/^(20\d\d)$/)?.[0]??(periods.length?'':year);
         if(!year||(explicit && explicit!==year))fail();
-        periods.push(year+'-'+String(month+1).padStart(2,'0')+'-01');
+        periods.push(year+'-'+String(month+1).padStart(2,'0')+'-01');periodColumns.push(j);
       }
       if(!periods.length||periods.length%12!==0||new Set(periods).size!==periods.length)fail();
       continue;
@@ -101,14 +103,13 @@ export function parseTab(tab:Tab, response:Values){
       section=money.test(first)?'money':'count';
       continue;
     }
+    if(headerRow && (/^data\b/i.test(first)||first.startsWith('*')))break;
+    if(/^(jumlah|rata\s*-?\s*rata|total)\b/i.test(first))continue;
     if(!periods.length)continue;
     const prefix=cells.slice(0,firstMonth).join(' ');
     if(payments && (money.test(prefix)||section==='money'))continue;
     let label=cells[labelColumn]??'';
-    if(!label){
-      if(cells.slice(firstMonth).some(Boolean))fail();
-      continue;
-    }
+    if(!label)continue; // baris kosong/sisa rumus di luar blok data
     if(payments){
       if(/^(?:grand total|total|jumlah|rata[- ]?rata)$/i.test(label)||/^total\s/i.test(label))continue;
       if(section!=='count'&&!count.test(prefix))fail();
@@ -120,17 +121,56 @@ export function parseTab(tab:Tab, response:Values){
       label='Semua trayek';
     }
     if(label.length>100)fail();
+    if(/^\d{4,}$/.test(label))continue; // sisa angka total tanpa label trayek
+    if(seen.has(periods[0]+'|'+label.toLowerCase())){warnings.push(tab+': blok berikutnya diabaikan mulai baris '+(index+1));break;}
     label=label.replace(/\bpt\.?\s+era\b/gi,'Vendor Outsourcing SDM');
     for(const [offset,periode] of periods.entries()){
-      const value=numberValue(row[firstMonth+offset],metric);
+      const value=numberValue(row[periodColumns[offset]],metric);
       const key=periode+'|'+label.toLowerCase();
       if(seen.has(key))fail();
       seen.add(key);
       if(value===null){
-        warnings.push(tab+' baris '+(index+1)+' kolom '+(firstMonth+offset+1));
+        warnings.push(tab+' baris '+(index+1)+' kolom '+(periodColumns[offset]+1));
       }else points.push({periode,label,metric,value});
     }
   }
   if(awaitingHeader||!headerRow||!points.length)fail();
   return {points,warnings};
+}
+
+// Tab Pendapatan asli: bulan berpasangan kolom Penumpang|Nominal.
+// Hanya kolom Penumpang dibaca; Nominal tidak pernah disentuh.
+function parsePaymentsPaired(response:Values, defaultYear:string){
+  const rows=response?.values; if(!Array.isArray(rows))return null;
+  for(let h=0;h<rows.length-1;h++){
+    const head=(rows[h]??[]).map(text), sub=(rows[h+1]??[]).map(text);
+    const monthCols:number[]=[];
+    head.forEach((c,j)=>{if(monthIndex(c)>=0)monthCols.push(j);});
+    if(monthCols.length<1)continue;
+    if(monthCols.some((j,i)=>monthIndex(head[j])!==i%12))continue;
+    if(!monthCols.every(j=>/penumpang|transaksi|pnp/i.test(sub[j]??'')&&/nominal/i.test(sub[j+1]??'')))continue;
+    const labelColumn=head.findIndex(c=>/jenis|tipe|pembayaran|metode/i.test(c));
+    if(labelColumn<0)continue;
+    const year=defaultYear||head.join(' ').match(/\b20\d\d\b/)?.[0]||'';
+    if(!year)throw new SheetFormatError('Pendapatan');
+    const points:Point[]=[],warnings:string[]=[],seen=new Set<string>();
+    for(let r=h+2;r<rows.length;r++){
+      const cells=(rows[r]??[]).map(text);
+      const label=cells[labelColumn]??'';
+      if(!label)continue;
+      if(/^(grand total|total|jumlah|rata[- ]?rata)\b/i.test(label))continue;
+      monthCols.forEach((j,i)=>{
+        const periode=year+'-'+String(i%12+1).padStart(2,'0')+'-01';
+        const key=periode+'|'+label.toLowerCase();
+        if(seen.has(key))throw new SheetFormatError('Pendapatan');
+        seen.add(key);
+        const value=numberValue(rows[r][j],'transaksi');
+        if(value===null)warnings.push('Pendapatan baris '+(r+1)+' kolom '+(j+1));
+        else points.push({periode,label,metric:'transaksi',value});
+      });
+    }
+    if(!points.length)throw new SheetFormatError('Pendapatan');
+    return {points,warnings};
+  }
+  return null;
 }

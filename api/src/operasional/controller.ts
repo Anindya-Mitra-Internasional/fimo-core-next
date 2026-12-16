@@ -19,7 +19,7 @@ export async function refresh(actor:string, read:SheetReader=readSheets){
       const responses=await read();
       const facts:Point[]=[], transactions:Point[]=[];
       for(const tab of tabs){
-        const parsed=parseTab(tab,responses.get(tab)??{});
+        const parsed=parseTab(tab,responses.get(tab)??{},responses.year??'');
         for(const point of parsed.points)(tab==='Pendapatan'?transactions:facts).push(point);
         warnings=warnings.concat(parsed.warnings);
       }
