@@ -2,7 +2,18 @@
 
 **FIMO — Fleet Integrated Management & Operations.** Sistem Informasi Manajemen Terpadu untuk unit transportasi TransJogja (PT AMI). *FMS handles the buses, FIMO handles the business.*
 
-Rebuild dari nol aplikasi FIMO stable, dengan backend ditulis ulang (Next.js + NestJS + Drizzle + Zod + PostgreSQL native + MinIO). Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
+Aplikasi web internal untuk mengelola sisi bisnis operasional TransJogja: branding bus dan aplikasi, nota dinas, klaim subsidi, pemantauan SPM, dan ringkasan operasional. Dibangun dengan Next.js + NestJS + Drizzle + Zod + PostgreSQL + MinIO, berjalan sebagai satu aplikasi dengan satu database. Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
+
+## Struktur aplikasi
+
+| Lapisan | Isi |
+|---|---|
+| **Antarmuka** | Next.js (App Router), dua gaya tampilan yang bisa dipilih per akun di Pengaturan: **Klasik** dan **UX 2**, masing-masing dengan mode terang/gelap/sistem |
+| **API** | NestJS, validasi Zod, izin diperiksa ulang pada setiap request |
+| **Data** | PostgreSQL, migrasi SQL berurutan, uang sebagai `numeric` |
+| **Berkas** | MinIO (S3 privat) untuk dokumen dan tanda tangan |
+| **Modul** | Bus, Pricing, Booking Branding, Nota Dinas, Klaim Subsidi, SPM, Ringkasan Operasional, PhotoStamp, administrasi pengguna/izin |
+| **Integrasi** | Google Sheets (Ringkasan Operasional, baca saja via service account), Agent baca saja berbasis scope SQL |
 
 > **Status: v3.0.0 finalisasi 16 Desember 2026** — UX Next V2, modul Ringkasan Operasional, dan pilihan Tema Klasik/UX 2 live di staging (footer `v.3.0.0`), menunggu merge PR #20 ke `main` atas gas owner sesudah CI hijau; produksi gerbang terpisah. Rilis awal PR #11 (11 Desember), penyelesaian PR #15–#17 (14 Desember), CI cek-saja PR #19. Prod sandbox disiapkan di THOR-PC; server kantor tujuan produksi final. Repository ini **PRIVATE**.
 
@@ -23,21 +34,23 @@ Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md).
 
 ## Tampilan aplikasi
 
-Screenshot staging live v3.0.0 (14 Desember 2026, viewport 1440×1000). Galeri lengkap + arsip pin v1.0.0 ada di [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+Screenshot staging live v3.0.0 finalisasi (16 Desember 2026, viewport 1440×1000, gaya UX 2). Galeri lengkap ada di [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
-![Login](docs/screenshots/v3/01-login.png)
+![Login](docs/screenshots/v3/01-login.jpg)
 
-![Dashboard operasional](docs/screenshots/v3/02-dashboard.png)
+![Dashboard operasional](docs/screenshots/v3/02-dashboard.jpg)
 
-![Booking branding](docs/screenshots/v3/03-branding-booking.png)
+![Booking branding](docs/screenshots/v3/03-branding-booking.jpg)
 
-![Nota Dinas](docs/screenshots/v3/04-nota-dinas.png)
+![Nota Dinas](docs/screenshots/v3/04-nota-dinas.jpg)
 
-![Klaim subsidi](docs/screenshots/v3/05-klaim.png)
+![Klaim subsidi](docs/screenshots/v3/05-klaim.jpg)
 
-![SPM](docs/screenshots/v3/06-spm.png)
+![SPM](docs/screenshots/v3/06-spm.jpg)
 
-![PhotoStamp](docs/screenshots/v3/07-photostamp.png)
+![Ringkasan Operasional — Operasional Bus](docs/screenshots/v3/07-operasional-bus.jpg)
+
+![Ringkasan Operasional — Transaksi & Penumpang](docs/screenshots/v3/08-operasional-transaksi.jpg)
 
 ## Stack
 
