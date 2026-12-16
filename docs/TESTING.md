@@ -68,7 +68,7 @@ node tests/browser/run.mjs --platform-only
 npm run test:browser
 ```
 
-Stable harus dipin ke `a07373c52568aa878d426fcf0f459cf0860e7a18`; backend reference diganti fixture sintetis khusus tes presentasi. Screenshot dokumentasi berbeda: seluruhnya berasal dari aplikasi rebuild dengan backend nyata.
+Stable harus dipin ke `a07373c52568aa878d426fcf0f459cf0860e7a18`; backend reference diganti fixture sintetis khusus tes presentasi. Screenshot dokumentasi berbeda: seluruhnya berasal dari aplikasi ini dengan backend nyata.
 
 ## Yang belum dibuktikan
 

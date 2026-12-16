@@ -6,7 +6,7 @@ Sumber: `build/auth d3a088b0b853fe8760745999fc28fdab80c99f67`, kumulatif tujuh b
 
 Ketujuh modul Bus, Pricing, Booking, SPM, Nota, Klaim, Auth beserta platform ditemukan di tree remote. Tidak ada modul dari tujuh modul tersebut yang BELUM ADA dalam tree kumulatif. Status “ada” tidak menggantikan audit atau penerimaan fitur.
 
-Semua worktree build/* bersih saat inventaris. Empat draf lokal lama parity/phase-b tetap dikecualikan sesuai instruksi owner: packages/db/src/migrate.ts, packages/db/src/schema.ts, packages/validation/src/buses.ts, packages/db/drizzle/0008_bus_parity.sql. File tersebut bukan sumber dokumentasi rebuild.
+Semua worktree build/* bersih saat inventaris. Empat draf lokal lama parity/phase-b tetap dikecualikan sesuai instruksi owner: packages/db/src/migrate.ts, packages/db/src/schema.ts, packages/validation/src/buses.ts, packages/db/drizzle/0008_bus_parity.sql. File tersebut bukan sumber dokumentasi aplikasi ini.
 
 Daftar perubahan per commit tersedia di [MODULE-FILES.json](MODULE-FILES.json). Branch dan SHA lengkap tersedia di [README](../README.md).
 
