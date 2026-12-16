@@ -1,3 +1,4 @@
+import OptionalFields from "@/components/OptionalFields";
 import {withRequestFeedback} from '@/lib/page-feedback';
 import ActionForm from '@/components/ActionForm';
 import { Bus } from "lucide-react";
@@ -126,15 +127,14 @@ async function BusesPage({
               <div><label htmlFor="no_polisi">No. polisi *</label><input id="no_polisi" name="no_polisi" required placeholder="AB 7001 AA" /></div>
               <button className="btn primary" type="submit">Tambah bus</button>
             </div>
-            <details className="bus-extra">
-              <summary>Lengkapi detail bus (opsional)</summary>
+            <OptionalFields className="bus-extra" title="Lengkapi detail bus (opsional)">
               <div className="bus-editor">
               <div><label htmlFor="bus_type">Tipe bus</label><input id="bus_type" name="bus_type" placeholder="Bus Besar" /></div>
               <div><label htmlFor="route">Jalur / koridor</label><input id="route" name="route" /></div>
               <div><label htmlFor="color">Warna</label><input id="color" name="color" /></div>
               <div><label htmlFor="body_maker">Karoseri</label><input id="body_maker" name="body_maker" /></div>
               </div>
-            </details>
+            </OptionalFields>
           </ActionForm>
         </div>
       )}

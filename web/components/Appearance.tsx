@@ -45,7 +45,10 @@ export function AppearanceProvider({ children, initial }: { children: ReactNode;
     setDraft(null);
     requestAnimationFrame(() => {
       const target = focusTarget.current;
-      if (target?.isConnected && target.offsetWidth && !target.closest("[inert]")) target.focus({preventScroll:true});
+      if (target?.closest("#staff-sidebar") && matchMedia("(max-width:860px)").matches)
+        document.querySelector<HTMLElement>(".nav-toggle")?.focus({preventScroll:true});
+      else if (target?.isConnected && target.offsetWidth && !target.closest("[inert]"))
+        target.focus({preventScroll:true});
       else document.querySelector<HTMLElement>(".account-btn")?.focus({preventScroll:true});
     });
   }

@@ -205,7 +205,7 @@ export default function BrandingTransactionTable({
             </td>
             <td data-label="Total Bus">{group.totalBuses}</td>
             <td data-label="Penempatan">{group.placements.length === 1 ? group.placements[0] : "Beragam: " + group.placements.join(", ")}</td>
-            <td data-label="Periode" className="small-text">{group.attributes.size === 1 ? group.first.start_date + " → " + group.first.end_date : "Periksa detail"}</td>
+            <td data-label="Periode" className="small-text">{group.attributes.size === 1 ? <><time>{group.first.start_date}</time> → <time>{group.first.end_date}</time></> : "Periksa detail"}</td>
             <td data-label="Status"><BrandingStatusBadge status={group.status} /></td>
             <td data-label="Total (PPN)">{formatRupiah(group.total)}
               {(() => { const adj = adjustments[group.key]; if (!adj) return null; return <div className="muted small-text">dari {formatRupiah(group.first.original_total)} · <span className="tag on">Nego {adj.percent.startsWith("-") || /^0/.test(adj.percent) ? "" : "+"}{adj.percent.replace(".",",")}%</span></div>; })()}
@@ -218,7 +218,7 @@ export default function BrandingTransactionTable({
               </> : <span className="muted small-text">—</span>}
             </div></td>
             <td className="m-actions"><div className="branding-reference-global-actions">
-              <button className="btn ghost small" type="button" ref={expanded === group.key ? target : null} aria-expanded={expanded === group.key} onClick={() => { if (expanded !== group.key) setMountedKeys((prev) => new Set(prev).add(group.key)); setExpanded(expanded === group.key ? null : group.key); }}>
+              <button className="btn ghost small" type="button" ref={expanded === group.key ? target : null} aria-expanded={expanded === group.key} onClick={() => toggleGroup(group.key)}>
                 {expanded === group.key ? "Tutup" : `Detail (${group.totalBuses} bus)`}
               </button>
               {canOverride && !history && <button className="btn ghost small" type="button" onClick={() => setOverrideKey(group.key)}>

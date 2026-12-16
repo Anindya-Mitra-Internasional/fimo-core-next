@@ -156,3 +156,5 @@ body:has(.campaign-dialog[open]) { overflow: hidden; }
   .campaign-filters .btn.small { min-height: 44px; }
   .bus-create > div { max-width: none; }
 }
+
+.branding-transaction-table time { white-space: nowrap; }

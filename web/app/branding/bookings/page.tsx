@@ -1,3 +1,4 @@
+import OptionalFields from "@/components/OptionalFields";
 import {withRequestFeedback} from '@/lib/page-feedback';
 import { Bus, Layers, CalendarClock, Columns3 } from "lucide-react";
 import ActionForm from '@/components/ActionForm';
@@ -200,10 +201,9 @@ async function BookingsPage({
         {endingDays !== null && <input type="hidden" name="ending" value={String(endingDays)} />}
         <button type="submit" className="btn small">Cari</button>
         {(sp.q || sp.lambung) && <Link className="btn small ghost" href={withParams({ q: undefined, lambung: undefined })}>Reset</Link>}
-        <details className="campaign-extra" open={!!sp.lambung}>
-          <summary>Nomor lambung</summary>
+        <OptionalFields className="campaign-extra" title="Nomor lambung" key={sp.lambung ?? ""} initiallyOpen={!!sp.lambung}>
         <input key={"lambung:" + (sp.lambung ?? "")} name="lambung" defaultValue={sp.lambung ?? ""} placeholder="Cari nomor lambung…" inputMode="numeric" style={{ flex: "0 1 170px" }} aria-label="Cari nomor lambung" />
-        </details>
+        </OptionalFields>
       </ActionForm>
       <div className="campaign-states">
         <Link className={`btn small ${!sp.status ? "" : "ghost"}`} href={withParams({ status: undefined })}>Semua</Link>
