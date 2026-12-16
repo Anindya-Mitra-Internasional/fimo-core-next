@@ -1,11 +1,12 @@
 "use client";
 
+import { useAppearance } from "./Appearance";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   AppWindow, Bot, House, Bus, CalendarRange, Camera, ChevronDown, ClipboardList, Columns3, FileCheck2, FilePlus2, Files,
-  Gauge, LayoutDashboard, ListChecks, Settings2, Tags, Users, Wallet, FolderOpen,
+  Palette, Gauge, LayoutDashboard, ListChecks, Settings2, Tags, Users, Wallet, FolderOpen,
 } from "lucide-react";
 
 export interface ModuleItem {
@@ -64,7 +65,7 @@ export const MODULE_SUBMENUS: Record<string, SubItem[]> = {
 
 /** Isi grup bertingkat "Laporan" di dalam submenu Branding (v2.8.1,
  *  permintaan owner 25 Nov 2026): satu payung Laporan membawahi tiga
- *  laporan; header grupnya membuka halaman hub /branding/laporan. */
+ *  laporan; Klasik membukanya sebagai submenu. */
 export const LAPORAN_SUBS: SubItem[] = [
   { label: "Rekap Pendapatan", href: "/branding/pendapatan", icon: Wallet, feature: "branding.reports" },
   { label: "Klaim Pendapatan Branding", href: "/branding/pendapatan/klaim", icon: FileCheck2, feature: "branding.reports" },
@@ -123,6 +124,7 @@ export default function NavLinks({ modules, permissions, moduleAccess, featureAc
   moduleAccess: Record<string, { read: boolean; write: boolean }>;
   featureAccess: Record<string, boolean>;
 }) {
+  const { classic, openSettings } = useAppearance();
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -154,7 +156,7 @@ export default function NavLinks({ modules, permissions, moduleAccess, featureAc
   if (workspace.length) groups.push({ code: "workspace", label: "Workspace", icon: AppWindow, items: workspace });
   const settings = SETTING_ITEMS.filter(s =>
     s.anyPermission.some(p => permissions.includes(p)) && (!s.feature || featureAccess[s.feature] !== false));
-  if (settings.length) groups.push({ code: "settings", label: "Pengaturan", icon: Settings2, items: settings });
+  groups.push({ code: "settings", label: "Pengaturan", icon: Settings2, items: settings });
 
   useEffect(() => { setOpen(null); }, [path]);
   useEffect(() => {
@@ -176,6 +178,42 @@ export default function NavLinks({ modules, permissions, moduleAccess, featureAc
       <Icon size={17} aria-hidden />{label}
     </Link>
   );
+  const appearanceButton = <button type="button" className="nav-item sub appearance-trigger"
+    aria-haspopup="dialog" data-appearance="" onClick={() => {
+      if (!classic) nav.current?.querySelector<HTMLButtonElement>('[aria-controls="links-settings"]')?.focus();
+      setOpen(null);
+      openSettings();
+    }}>
+    <Palette size={17} aria-hidden/>Tampilan
+  </button>;
+
+  if (classic) {
+    const main = shortcuts.filter(s => s.href === "/" || s.href === "/home");
+    const others = shortcuts.filter(s => !main.includes(s));
+    const report = (s: Destination) => LAPORAN_SUBS.some(item => item.href === s.href);
+    const accordion = ({code, label, icon: Icon, items}: Group) => {
+      const reports = items.filter(report);
+      return <details key={code} className="classic-group" open={code !== "settings" || items.some(s => active(s.href))}>
+        <summary className="nav-group-toggle"><Icon size={16} aria-hidden/>{label}<ChevronDown size={14} aria-hidden/></summary>
+        {code === "settings" && appearanceButton}
+        {items.filter(s => !report(s)).map(s => link(s, true))}
+        {reports.length > 0 && <details className="classic-group" open={reports.some(s => active(s.href))}>
+          <summary className="nav-group-toggle"><FileCheck2 size={16} aria-hidden/>Laporan<ChevronDown size={14} aria-hidden/></summary>
+          {reports.map(s => link(s, true))}
+        </details>}
+      </details>;
+    };
+    const modules = groups.filter(g => g.code !== "settings" && g.code !== "workspace");
+    return <nav aria-label="Navigasi utama" className="classic-nav">
+      {main.map(s => link(s))}
+      {!!workspace.length && <div className="nav-label">Workspace</div>}
+      {workspace.map(s => link(s))}
+      {!!(modules.length || others.length) && <div className="nav-label">Modul</div>}
+      {modules.map(accordion)}
+      {others.map(s => link(s))}
+      {groups.filter(g => g.code === "settings").map(accordion)}
+    </nav>;
+  }
   const dock = [...shortcuts, ...workspace].filter(item => item.href !== "/agent" || path === "/agent");
   return <>
     <nav className="fleet-tabs" aria-label="Navigasi utama" ref={nav}
@@ -199,7 +237,7 @@ export default function NavLinks({ modules, permissions, moduleAccess, featureAc
           </button>
           <div id={`links-${code}`} className={`nav-submenu${expanded ? " is-open" : ""}`}
             aria-hidden={!expanded} inert={!expanded}>
-            <div className="nav-submenu-inner">{items.map(s => link(s, true))}</div>
+            <div className="nav-submenu-inner">{code === "settings" && appearanceButton}{items.map(s => link(s, true))}</div>
           </div>
         </div>;
       })}

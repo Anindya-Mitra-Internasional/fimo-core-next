@@ -4,7 +4,8 @@ import {roleLabel} from '@/lib/roles';
 import {Suspense} from "react";
 import Splash from "./Splash";
 import NavProgress from "./NavProgress";
-import { staffContext } from '@/lib/bus';
+import { AppearanceProvider } from './Appearance';
+import { apiRequest, staffContext } from '@/lib/bus';
 import Link from 'next/link';
 import { LogoFull, LogoIcon } from '@/components/Logo';
 import MobileNav from '@/components/MobileNav';
@@ -18,7 +19,9 @@ import BottomNav from '@/components/BottomNav';
 import NotificationCenter from '@/components/NotificationCenter';
 
 async function StaffShell({children}:{children:React.ReactNode}) {
-  const staff=await staffContext();
+  const [staff, appearance] = await Promise.all([
+    staffContext(), apiRequest('/preferences/appearance').then(response => response.json()),
+  ]);
   const has=(code:string)=>staff.permissions.includes(code);
   const featureAccess={
     'branding.overview':has('branding.dashboard.view'), 'branding.buses':has('branding.bus.view'),
@@ -29,16 +32,17 @@ async function StaffShell({children}:{children:React.ReactNode}) {
   const claimAccess={'claim.overview':has('claim.dashboard.view'),'claim.list':has('claim.claim.view'),'claim.verify':has('claim.claim.verify'),'claim.reports':has('claim.reports.view'),'claim.create':has('claim.claim.create')&&has('claim.claim.view')};
   const navigation={modules:[{code:'operasional',name:'Ringkasan Operasional',enabled:true},{code:'agent',name:'Agent',enabled:true},{code:'photo_stamp',name:'Photo Stamp',enabled:true},{code:'claim',name:'Klaim Subsidi',enabled:true},{code:'branding',name:'Branding TransJogja',enabled:true},{code:'spm',name:'Denda SPM',enabled:true}],
     moduleAccess:{operasional:{read:has('operasional.view'),write:has('operasional.refresh')},workspace:{read:has('workspace.applications')||has('workspace.drive'),write:false},agent:{read:has('agent.use'),write:false},photo_stamp:{read:has('photo_stamp.view'),write:false},claim:{read:Object.values(claimAccess).some(Boolean),write:has('claim.claim.edit')},branding:{read:brandingVisible,write:has('branding.booking.manage')},spm:{read:has('spm.view'),write:has('spm.manage')}},featureAccess:{...featureAccess,'operasional.view':has('operasional.view'),...claimAccess,'platform.home':has('platform.home.view'),'platform.dashboard':has('platform.dashboard.view'),'workspace.applications':has('workspace.applications'),'workspace.drive':has('workspace.drive')}};
-  return <>
+  return <AppearanceProvider key={staff.id} initial={appearance}>
     <Splash/><Suspense fallback={null}><NavProgress/></Suspense>
     <a className="skip-main" href="#main-content">Lewati navigasi</a>
-    <div className="aurora-mist" aria-hidden="true" /><div className="shell">
-      <div className="main-col">
+    <div className="shell">
       <aside className="sidebar" id="staff-sidebar" aria-label="Menu staf"><div className="brand brand-logo"><div style={{width:148}}><LogoFull/></div>
         <div className="oms" style={{fontSize:15,marginTop:2}}>FIMO<span className="grad-text">.</span></div></div>
         <NavLinks {...navigation} permissions={staff.permissions}/>
       </aside>
+      <div className="main-col">
       <header className="app-header"><MobileNav/>
+        <div className="app-header-title">Fleet Integrated Management &amp; Operations<span>Trans Jogja</span></div>
         <Link className="fleet-brand" href={has('platform.home.view')?'/home':has('platform.dashboard.view')?'/':'#main-content'}>
           <span><LogoIcon/></span>FIMO
         </Link>
@@ -50,7 +54,7 @@ async function StaffShell({children}:{children:React.ReactNode}) {
         </main>
       </div>
     </div><ToastStack/><AgentFab show={has("agent.use")}/><BottomNav {...navigation}/>
-  </>;
+  </AppearanceProvider>;
 }
 
 export default withRequestFeedback(StaffShell);

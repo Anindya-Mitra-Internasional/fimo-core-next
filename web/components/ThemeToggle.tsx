@@ -1,34 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useColors } from "./ColorMode";
 
-/**
- * Toggle tema terang/gelap: ikon matahari & bulan dengan transisi
- * putar + pudar yang halus (revisi 1.0.1 B.3). Mekanisme tema tetap:
- * atribut data-theme di <html> + cookie oms-theme.
- * Dikembalikan ke versi awal (main v2.8.14) pada v2.9.9 (2 Des 2026,
- * perintah owner): slider 2 posisi (v2.9.3) dihapus.
- */
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-  }, []);
-
-  function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    document.cookie = `oms-theme=${next}; path=/; max-age=31536000; samesite=lax`;
-    setTheme(next);
-  }
+  const { dark, commit } = useColors();
+  const theme = dark ? "dark" : "light";
 
   return (
     <button
       type="button"
       className="theme-btn"
-      onClick={toggle}
+      onClick={() => commit(dark ? "light" : "dark")}
       aria-label="Ganti tema terang / gelap"
       title="Ganti tema terang / gelap"
     >

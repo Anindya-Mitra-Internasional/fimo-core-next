@@ -2,6 +2,7 @@
 import ActionForm from '@/components/ActionForm';
 
 
+import { useAppearance } from "../Appearance";
 import CampaignCards from "./CampaignCards";
 import { ArrowDownWideNarrow, ArrowUpWideNarrow, LayoutGrid, Table2 } from "lucide-react";
 import { Fragment, useRef, useState } from "react";
@@ -76,8 +77,14 @@ export default function BrandingTransactionTable({
   canManageLetters?: boolean;
   lastEdit?: Record<string, GroupLastEdit>;
 }) {
-  const [cards, setCards] = useState(!history);
-  const [tableMounted, setTableMounted] = useState(history);
+  const { classic } = useAppearance();
+  // Pilihan manual berlaku untuk gaya itu saja. Tabel yang sudah dibuka tetap
+  // terpasang agar input tiap armada tidak hilang saat pratinjau atau batal.
+  const [views, setViews] = useState<Partial<Record<"classic" | "ux2", boolean>>>({});
+  const style = classic ? "classic" : "ux2";
+  const cards = views[style] ?? (!classic && !history);
+  const setCards = (next: boolean) => setViews(current => ({ ...current, [style]: next }));
+  const [tableMounted, setTableMounted] = useState(!cards);
   const target = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   // Default: terakhir diedit dulu (v2.8.12) — tetap bisa diubah user lewat klik header.
@@ -87,6 +94,7 @@ export default function BrandingTransactionTable({
     setSort((prev) => (prev?.key === key ? { key, dir: prev.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
   const sortMark = (key: GroupSortKey) => (sort?.key === key ? (sort.dir === 1 ? " ↑" : " ↓") : "");
   const toggleGroup = (key: string) => {
+    setTableMounted(true);
     if (expanded !== key) setMountedKeys((prev) => new Set(prev).add(key));
     setExpanded(expanded === key ? null : key);
   };
@@ -173,7 +181,7 @@ export default function BrandingTransactionTable({
       </div>
     </div>}
     {cards && !!grouped.length && <CampaignCards groups={grouped} history={history} onManage={showTable} />}
-    {(tableMounted || !grouped.length) && <div hidden={cards && !!grouped.length} className="card table-scroll branding-transaction-table" style={{ padding: 6 }}>
+    {(tableMounted || !cards || !grouped.length) && <div hidden={cards && !!grouped.length} className="card table-scroll branding-transaction-table" style={{ padding: 6 }}>
     <table className="mtable dt-table">
       <thead><tr>
         <th><button type="button" className="dt-sort-btn" onClick={() => toggleSort("ref")}>Nomor Referensi Brand{sortMark("ref")}</button></th>

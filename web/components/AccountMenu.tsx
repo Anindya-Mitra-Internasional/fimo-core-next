@@ -4,7 +4,8 @@ import ActionForm from '@/components/ActionForm';
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { useAppearance } from './Appearance';
+import { Palette, ChevronDown, KeyRound, LogOut } from "lucide-react";
 
 function initials(name: string): string {
   return name
@@ -29,6 +30,7 @@ export default function AccountMenu({
   username: string;
   roles: string[];
 }) {
+  const { openSettings } = useAppearance();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -90,6 +92,10 @@ export default function AccountMenu({
               ))}
             </div>
           </div>
+          <button type="button" className="account-dd-item" role="menuitem" aria-haspopup="dialog"
+            onClick={() => { setOpen(false); ref.current?.querySelector("button")?.focus(); openSettings(); }}>
+            <Palette size={15}/> Tampilan
+          </button>
           <Link href="/change-password" className="account-dd-item" role="menuitem">
             <KeyRound size={15} /> Ganti Password
           </Link>

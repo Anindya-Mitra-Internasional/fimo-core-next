@@ -76,8 +76,16 @@ try {
   const claim = await post("claims", { vehicle_type_id: vehicle, regulation_version_id: regulation, period_month: 2,
     period_year: 2030, operator_name: "Angkutan Uji", pic_name: "Staf Uji", pic_position: "Operator" });
   await start(["node_modules/next/dist/bin/next", "start", "web", "-H", "127.0.0.1", "-p", "14632"], origin + "/icon.svg", 200);
-  const child = spawn("python3", ["tests/browser/ux.py"], {
-    env: { PLATFORM_ORIGIN: origin, PLATFORM_SESSION: session, UX_USER: reader, UX_CLAIM: claim,
+  const themes = process.argv.includes("--themes");
+  const second = randomBytes(32).toString("hex"), limited = randomBytes(32).toString("hex");
+  if (themes) {
+    for (const [id, token] of [[user, second], [reader, limited]]) {
+      await db.query("INSERT INTO staff_sessions VALUES($1,$2,now()+interval '1 hour')",
+        [createHash("sha256").update(token).digest("hex"), id]);
+    }
+  }
+  const child = spawn("python3", [themes ? "tests/browser/themes.py" : "tests/browser/ux.py"], {
+    env: { UX_SECOND: second, UX_LIMITED: limited, PLATFORM_ORIGIN: origin, PLATFORM_SESSION: session, UX_USER: reader, UX_CLAIM: claim,
       PATH: process.env.PATH, HOME: process.env.HOME, EVIDENCE_DIR: process.env.EVIDENCE_DIR }, stdio: "inherit",
   });
   const [code] = await once(child, "exit");
