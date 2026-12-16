@@ -70,6 +70,13 @@ async function HomePage() {
       show: !!claims,
     },
     {
+      href: "/operasional/bus",
+      icon: Bus,
+      name: "Ringkasan Operasional",
+      desc: "Kinerja bus, transaksi dan penumpang per bulan.",
+      show: has("operasional.view"),
+    },
+    {
       href: "/spm",
       icon: Gauge,
       name: "Denda SPM",

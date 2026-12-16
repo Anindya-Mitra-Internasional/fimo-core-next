@@ -27,6 +27,7 @@ export const MODULE_NAMES: Record<string, string> = {
   branding: "Branding TransJogja",
   claim: "Klaim Subsidi",
   photo_stamp: "PhotoStamp",
+  operasional: "Ringkasan Operasional",
   spm: "Denda SPM",
   agent: "Agent",
 };
@@ -50,6 +51,10 @@ export const MODULE_SUBMENUS: Record<string, SubItem[]> = {
     { label: "Verifikasi", href: "/claim/verify", icon: FileCheck2, feature: "claim.verify" },
     { label: "Laporan", href: "/claim/reports", icon: Wallet, feature: "claim.reports" },
   ],
+  operasional: [
+    { label: "Operasional Bus", href: "/operasional/bus", icon: Bus, feature: "operasional.view" },
+    { label: "Transaksi & Penumpang", href: "/operasional/transaksi", icon: Users, feature: "operasional.view" },
+  ],
   spm: [
     { label: "Overview", href: "/spm", icon: LayoutDashboard, feature: "spm.overview" },
     { label: "Rekonsiliasi", href: "/spm/reconciliation", icon: ListChecks, feature: "spm.reconciliation" },
@@ -69,6 +74,7 @@ export const LAPORAN_SUBS: SubItem[] = [
 const MODULE_ICONS: Record<string, typeof Bus> = {
   branding: Bus,
   claim: ClipboardList,
+  operasional: Gauge,
   spm: Gauge,
   photo_stamp: Camera,
   agent: Bot,
@@ -77,6 +83,7 @@ const MODULE_ICONS: Record<string, typeof Bus> = {
 const MODULE_ORDER: Record<string, number> = {
   branding: 1,
   claim: 2,
+  operasional: 6,
   spm: 3,
   photo_stamp: 4,
   agent: 5,

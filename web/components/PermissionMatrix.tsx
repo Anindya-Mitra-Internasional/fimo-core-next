@@ -5,6 +5,7 @@ import ActionForm from "@/components/ActionForm";
 import { StatusBadge } from "./datatable/StatusBadge";
 
 const names: Record<string, string> = {
+  operasional: "Ringkasan Operasional",
   branding: "Branding TransJogja", claim: "Klaim Subsidi", spm: "Denda SPM",
   photo_stamp: "PhotoStamp", workspace: "Workspace", agent: "Agent", platform: "Platform",
 };

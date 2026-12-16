@@ -15,6 +15,7 @@ export function pagePermissions(path:string):string[]{
   if(exact[path])return exact[path];
   if(path==='/login'||path==='/change-password')return [];
   if(path.startsWith('/admin/users'))return ['platform.users.view'];
+  if(path.startsWith('/operasional/'))return ['operasional.view'];
   if(path==='/spm'||path.startsWith('/spm/'))return ['spm.view'];
   if(['/branding/bookings','/branding/history','/branding/kanban'].includes(path))return ['branding.booking.view'];
   if(path==='/claim'||path.startsWith('/claim/')){
