@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { AppearanceController } from './appearance';
 import {OperationalController} from './operasional/controller';
 import {ModuleSettings} from './module-settings';
 import {AuthController} from './auth';
@@ -28,7 +29,7 @@ import { NestFactory } from '@nestjs/core';
 import { BusController } from './buses';
 import { migrate } from './db';
 
-@Module({controllers:[OperationalController,ModuleSettings,AdminController,AuthController,DashboardController,AgentController,SearchController,ClaimFilesController,ClaimsController,ClaimMasterController,NotaController,SpmController,SpmReports,OverviewController,BusController,PricingController,BookingController,FilesController,IncomeController,RecapController,NotificationsController,ExpirationController,SessionController]})
+@Module({controllers:[AppearanceController,OperationalController,ModuleSettings,AdminController,AuthController,DashboardController,AgentController,SearchController,ClaimFilesController,ClaimsController,ClaimMasterController,NotaController,SpmController,SpmReports,OverviewController,BusController,PricingController,BookingController,FilesController,IncomeController,RecapController,NotificationsController,ExpirationController,SessionController]})
 class AppModule {}
 async function start() {
   if (!process.env.DATABASE_URL || !process.env.WEB_ORIGIN) throw new Error('DATABASE_URL and WEB_ORIGIN are required');
