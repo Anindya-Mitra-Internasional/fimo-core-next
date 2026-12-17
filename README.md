@@ -13,9 +13,9 @@ Aplikasi web internal untuk mengelola sisi bisnis operasional TransJogja: brandi
 | **Data** | PostgreSQL, migrasi SQL berurutan, uang sebagai `numeric` |
 | **Berkas** | MinIO (S3 privat) untuk dokumen dan tanda tangan |
 | **Modul** | Bus, Pricing, Booking Branding, Nota Dinas, Klaim Subsidi, SPM, Ringkasan Operasional, PhotoStamp, administrasi pengguna/izin |
-| **Integrasi** | Google Sheets (Ringkasan Operasional, baca saja via service account), Agent baca saja berbasis scope SQL |
+| **Integrasi** | Google Sheets (Ringkasan Operasional, baca saja via service account), akses data baca saja berbasis scope SQL |
 
-> **Status: v3.0.0 finalisasi 16 Desember 2026** — UX Next V2, modul Ringkasan Operasional, dan pilihan Tema Klasik/UX 2 live di staging (footer `v.3.0.0`), menunggu merge PR #20 ke `main` atas gas owner sesudah CI hijau; produksi gerbang terpisah. Rilis awal PR #11 (11 Desember), penyelesaian PR #15–#17 (14 Desember), CI cek-saja PR #19. Prod sandbox disiapkan di THOR-PC; server kantor tujuan produksi final. Repository ini **PRIVATE**.
+> **Status: v3.0.0 finalisasi 16 Desember 2026** — UX Next V2, modul Ringkasan Operasional, dan pilihan Tema Klasik/UX 2 live di staging (footer `v.3.0.0`), sudah merge ke `main` (PR #20, CI hijau); produksi gerbang persetujuan terpisah. Rilis awal PR #11 (11 Desember), penyelesaian PR #15–#17 (14 Desember), CI cek-saja PR #19. Prod sandbox disiapkan di THOR-PC; server kantor tujuan produksi final. Repository ini **PRIVATE**.
 
 ## Apa yang dikerjakan aplikasi ini
 
@@ -28,7 +28,7 @@ Aplikasi web internal untuk mengelola sisi bisnis operasional TransJogja: brandi
 | **Nota Dinas** | Penomoran per tanggal terbit (reset harian, tanggal terkunci sesudah nomor terbit), tanda tangan, status DRAFT → FINAL, PDF FINAL dengan Daftar Trayek dari snapshot booking | `/branding/documents` |
 | **Klaim** | Klaim subsidi (Branding + SPM), verifikasi per item, pemisahan pengaju / verifikator / penyetuju | `/claim` |
 | **Ringkasan Operasional** | Enam metrik bus + penumpang per trayek per bulan dari Google Sheet (Refresh manual); Transaksi & Penumpang (Beta, tanpa nominal) | `/operasional/bus` |
-| **Auth & Platform** | Login username + password, administrasi izin, dashboard operasional (kalender), pencarian, notifikasi, PhotoStamp / laporan lembur, Workspace, Agent (baca saja) | `/login`, `/home`, `/admin/users` |
+| **Auth & Platform** | Login username + password, administrasi izin, dashboard operasional (kalender), pencarian, notifikasi, PhotoStamp / laporan lembur, Workspace, akses data baca saja | `/login`, `/home`, `/admin/users` |
 
 Detail per modul dan route ada di [docs/INVENTORY.md](docs/INVENTORY.md).
 
@@ -62,7 +62,7 @@ Screenshot staging live v3.0.0 finalisasi (16 Desember 2026, viewport 1440×1000
 | Objek | MinIO (S3 privat) |
 | Orkestrasi | Docker Compose — 4 layanan: `web`, `api`, `postgres`, `minio` |
 
-**Yang sengaja TIDAK dipakai:** Supabase, Cloudflare Workers, Prisma, Better Auth. Dependensi yang sudah disetujui owner: `lucide-react`, `pdf-lib`, FullCalendar, `echarts`, `signature_pad`. Dependensi baru lainnya butuh persetujuan eksplisit owner.
+**Yang sengaja TIDAK dipakai:** Supabase, Cloudflare Workers, Prisma, Better Auth. Dependensi yang sudah disetujui pemilik proyek: `lucide-react`, `pdf-lib`, FullCalendar, `echarts`, `signature_pad`. Dependensi baru lainnya butuh persetujuan eksplisit pemilik proyek.
 
 ## Arsitektur singkat
 
@@ -141,27 +141,41 @@ Izin adalah **data**, bukan kode:
 - **PPN 11%**, profit 7%. `monthlyRevenue = Math.round(basePrice / duration)`.
 - Snapshot harga **immutable** — harga booking lama tidak berubah saat tarif baru terbit. Penyesuaian hanya lewat **Override Total** resmi (kunci rasio).
 - Pricing adalah data: `pricing_versions` append-only + baris item per placement/durasi. Versi yang sudah terbit tidak diedit.
-- Denda SPM adalah **baris monitoring terpisah**, bukan pengurang subsidi. Ringkasan SPM hanya menghitung penalti yang sudah ditetapkan (keputusan owner, opsi a); `determine()` hanya untuk 5 kode terkunci: OP-001, OP-006, OP-009, OP-028 @ Rp500.000 dan OP-021 @ Rp1.000.000.
+- Denda SPM adalah **baris monitoring terpisah**, bukan pengurang subsidi. Ringkasan SPM hanya menghitung penalti yang sudah ditetapkan (keputusan pemilik proyek, opsi a); `determine()` hanya untuk 5 kode terkunci: OP-001, OP-006, OP-009, OP-028 @ Rp500.000 dan OP-021 @ Rp1.000.000.
 - Operator ketiga memakai label generik **"Vendor Outsourcing SDM"**. String "PT ERA" dilarang di kode, dokumen, label, seed, dan tes.
 
 ## Versi dan rilis
 
 - **Semver, patch adalah bilangan bulat tak terbatas** — revisi kecil hanya menaikkan patch (2.9.99 → 2.9.100 sah); minor/major hanya untuk rilis yang memang lebih besar.
-- **Versi adalah satu sumber kebenaran** (satu konstanta; footer membaca dari konstanta itu; `package.json` disamakan). **Muse yang menulis CHANGELOG** — Codex tidak menulis CHANGELOG, README, atau log.
-- **Production hanya bergerak atas gas eksplisit yang menyebut target dan versi.** "Oke"/"lanjut" bukan izin deploy.
-- Alur rilis: Codex branch → push + SHA → Muse audit diff → build/typecheck → migration ke staging → deploy staging → E2E + tes browser → lapor angka/screenshot → user tes → stable → snapshot `main` + backup + deploy prod (gas terpisah).
-- CI hanya cek, **tanpa auto-deploy**. Tidak ada push langsung ke `main`, tidak ada force-push; semua perubahan lewat branch + PR; **Muse yang merge**, Codex tidak merge.
+- **Versi adalah satu sumber kebenaran** (satu konstanta; footer membaca dari konstanta itu; `package.json` disamakan). **Pemelihara proyek menulis CHANGELOG** — kontributor tidak menulis CHANGELOG, README, atau log.
+- **Production hanya bergerak atas persetujuan eksplisit yang menyebut target dan versi.** "Oke"/"lanjut" bukan izin deploy.
+- Alur rilis: branch fitur → push + SHA → peninjauan diff oleh pemelihara proyek → build/typecheck → migration ke staging → deploy staging → E2E + tes browser → lapor angka/screenshot → pengujian pengguna → stable → snapshot `main` + backup + deploy prod (persetujuan terpisah).
+- CI hanya cek, **tanpa auto-deploy**. Tidak ada push langsung ke `main`, tidak ada force-push; semua perubahan lewat branch + PR; **pemelihara proyek yang melakukan merge**, kontributor tidak merge.
 
 > Catatan: sejak PR #13 (11 Desember 2026), versi sudah satu sumber kebenaran — konstanta `APP_VERSION` di `web/lib/version.ts`, footer membaca dari konstanta itu, dan `package.json` disamakan. Label footer kini menampilkan versi berjalan (`v.3.0.0`).
 
-## Skema branch 
-Panduan lengkap untuk agen: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING.md](CONTRIBUTING.md).
+## Skema branch
+
+| Pola branch | Keterangan |
+|---|---|
+| `feature/<nama>/<tugas>` | pekerjaan fitur oleh kontributor |
+| `fix/<nama>/<tugas>` | perbaikan |
+| `docs/<nama>/<tugas>` | dokumentasi |
+
+Satu branch per tugas, dari basis yang relevan (main atau HEAD staging live — bukan dari branch lama yang basi). Panduan lengkap untuk kontributor: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Aturan mengikat
+
+- **Tanpa layanan berbayar.** Workers Paid dan semua yang berbayar ditolak permanen.
+- **Pengujian hanya memakai data sintetis.** Jangan memasukkan data asli, backup produksi, hash/password asli, token, atau dump DB ke repo atau percakapan kerja. Akses staging, produksi, dan database dibatasi pada pemelihara proyek.
+- Jangan commit kredensial, cookie, token sesi, file environment, atau `node_modules`.
+- "Jangan percaya laporan, percaya bukti" — klaim "berhasil" harus didukung pengujian nyata.
 
 ## Dokumentasi
 
-- [AGENT.md](AGENT.md) — aturan kerja agen di repo ini
+- [AGENT.md](AGENT.md) — panduan kerja kontributor di repo ini
 - [CONTRIBUTING.md](CONTRIBUTING.md) — cara kontribusi
-- [CHANGELOG.md](CHANGELOG.md) — riwayat rilis (ditulis Muse)
+- [CHANGELOG.md](CHANGELOG.md) — riwayat rilis (ditulis pemelihara proyek)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur, modul, izin, invarian
 - [docs/SETUP.md](docs/SETUP.md) — setup lokal dan Compose
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — staging dan rencana produksi
@@ -174,8 +188,8 @@ Panduan lengkap untuk agen: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING
 
 ## Batas yang diketahui
 
-- Tarif denda branding (outdoor 1% / indoor 0,5% / aplikasi 1% per hari) dan `POST /pricing/app` (mutable tanpa audit/versi) **ikut ke main v3.0.0 apa adanya dan belum disahkan owner** — keduanya masih menunggu keputusan owner (lihat merge commit v3.0.0).
+- Tarif denda branding (outdoor 1% / indoor 0,5% / aplikasi 1% per hari) dan `POST /pricing/app` (mutable tanpa audit/versi) **ikut ke main v3.0.0 apa adanya dan belum disahkan pemilik proyek** — keduanya masih menunggu keputusan pemilik proyek (lihat merge commit v3.0.0).
 - 4 izin `platform.audit.view`, `platform.modules.manage`, `platform.settings.manage`, `workspace.view` ada di staging sebagai orphan (upsert dari prod stable saat migrasi rehearsal) dan belum diputuskan mau di-seed di repo atau dihapus dari staging.
 - HTTPS publik, Tailscale, dan reverse proxy belum dikonfigurasi dalam tree; Compose adalah deployment satu host.
-- `MonthlyRevenueChart.tsx` + `ModuleTrendChart` adalah dead code sejak panel grafik dihapus dari dashboard; `echarts` kemungkinan menjadi dependensi tak terpakai — dibersihkan di tugas terpisah.
-- FIMO Agent (tanya-jawab) belum terintegrasi di Core Next; yang ada adalah Agent read-only berbasis scope SQL.
+- `MonthlyRevenueChart.tsx` + `ModuleTrendChart` adalah dead code sejak panel grafik dihapus dari dashboard; `echarts` kemungkinan menjadi dependensi tak terpakai — dibersihkan di tupersetujuan terpisah.
+- Fitur tanya-jawab belum tersedia; akses data eksternal saat ini baca saja berbasis scope SQL.
