@@ -2,7 +2,7 @@
 
 **FIMO — Fleet Integrated Management & Operations.** Sistem Informasi Manajemen Terpadu untuk unit transportasi TransJogja (PT AMI). *FMS handles the buses, FIMO handles the business.*
 
-Aplikasi web internal untuk mengelola sisi bisnis operasional TransJogja: branding bus dan aplikasi, nota dinas, klaim subsidi, pemantauan SPM, dan ringkasan operasional. Dibangun dengan Next.js + NestJS + Drizzle + Zod + PostgreSQL + MinIO, berjalan sebagai satu aplikasi dengan satu database. Bukan SaaS, bukan ERP, dan bukan aset resmi kantor — ini inisiatif pribadi yang dipakai sebagai alat bantu tidak resmi di lingkungan kerja.
+Aplikasi web internal untuk mengelola sisi bisnis operasional TransJogja: branding bus dan aplikasi, nota dinas, klaim subsidi, pemantauan SPM, dan ringkasan operasional. Dibangun dengan Next.js + NestJS + Drizzle + Zod + PostgreSQL + MinIO, berjalan sebagai satu aplikasi dengan satu database. Aplikasi ini merupakan  inisiatif pribadi yang dipakai sebagai alat bantu di lingkungan kerja.
 
 ## Struktur aplikasi
 
