@@ -1,13 +1,13 @@
 # Aturan kerja agen FIMO Core Next
 
-Dokumen ini adalah panduan kerja untuk agen (Codex, Muse, dan agen lain) yang bekerja di repo ini. Baca README, CHANGELOG, dan docs/ARCHITECTURE.md sebelum mulai. **Instruksi owner terbaru mengalahkan dokumen historis.** Jangan menyatakan fitur tersedia tanpa bukti file, route, atau hasil eksekusi yang dapat diperiksa.
+Dokumen ini adalah panduan kerja untuk kontributor dan agen yang bekerja di repo ini. Baca README, CHANGELOG, dan docs/ARCHITECTURE.md sebelum mulai. **Instruksi owner terbaru mengalahkan dokumen historis.** Jangan menyatakan fitur tersedia tanpa bukti file, route, atau hasil eksekusi yang dapat diperiksa.
 
-Repository `garulangit/fimo-core-next` wajib tetap **PRIVATE**. Hanya Muse (lead/integrator) yang melakukan merge ke `main`, setelah verifikasi.
+Repository `garulangit/fimo-core-next` wajib tetap **PRIVATE**. Hanya admin (lead/integrator) yang melakukan merge ke `main`, setelah verifikasi.
 
 ## Alur kerja (wajib diikuti)
 
 ```
-owner → Muse (spek) → agen (branch) → push + SHA → Muse audit diff
+owner → admin (spek) → contributor (branch) → push + SHA → admin audit diff
   → build/typecheck → migration ke staging → deploy staging
   → E2E + tes browser → lapor angka/screenshot → user tes
   → stable → snapshot main + backup + deploy prod (gas terpisah)
@@ -16,17 +16,10 @@ owner → Muse (spek) → agen (branch) → push + SHA → Muse audit diff
 1. **Analisa dulu** → tanyakan semua hal ambigu → berhenti, tunggu GAS eksplisit yang menyebut ruang lingkup → baru bangun.
 2. Satu branch per tugas (lihat skema di bawah). Push per bagian selesai; laporkan SHA lengkap 40 karakter, daftar file berubah, dan angka tes.
 3. Typecheck + build API + build web harus hijau **sebelum** push.
-4. Jangan merge ke main. Jangan deploy. Jangan sentuh staging live, DB staging, atau prod. Itu wilayah Muse.
+4. Jangan merge ke main. Jangan deploy. Jangan sentuh staging live, DB staging, atau prod. Itu wilayah admin.
 5. Setelah hasil yang diminta dilaporkan, berhenti dan tunggu. Jangan melanjutkan ke tahap berikutnya tanpa instruksi.
 
 ## Skema branch
-
-| Branch | Pemilik |
-|---|---|
-| `muse/fhebry14` | Muse |
-| `codex/andhikafbry` | Codex A |
-| `codex/it.transjogja` | Codex B |
-| `codex/it.tji` | Codex (akun ketiga) |
 
 - Satu branch per tugas, dari basis yang relevan: `main` atau HEAD staging live yang sedang berjalan. **Jangan** memakai `main` lama sebagai basis bila branch staging terakhir belum merge — tulis branch + SHA lengkap di prompt.
 - Jangan rewrite history, force-push, atau menghapus branch yang sudah dipakai orang lain.
@@ -57,13 +50,13 @@ Hasil terakhir yang terverifikasi auditor (11 Des 2026, HEAD `cbbd392`): suite *
 
 ## Data, keamanan, dan dependensi
 
-- **Seluruh data tes harus sintetis** dalam lingkungan terisolasi. Dilarang memakai data produksi, backup, dump, password/hash asli, atau token akun nyata untuk pengujian. Jangan kirim data asli ke Codex, repo, atau chat.
+- **Seluruh data tes harus sintetis** dalam lingkungan terisolasi. Dilarang memakai data produksi, backup, dump, password/hash asli, atau token akun nyata untuk pengujian. 
 - Jangan commit kredensial, cookie, token sesi, berkas environment, log mentah sensitif, hasil build, atau `node_modules`.
 - Screenshot harus berasal dari aplikasi yang benar-benar berjalan; jangan gunakan mockup atau gambar generatif. Jangan menampilkan kredensial atau data nyata.
 - Stack terkunci: Next.js 16, React 19, NestJS 11, Drizzle, Zod, PostgreSQL 16 native, MinIO, Docker Compose. **Tidak** memakai Supabase, Workers, Prisma, atau Better Auth.
 - `lucide-react`, `pdf-lib`, FullCalendar, `echarts`, `signature_pad` sudah disetujui. Dependensi baru lainnya memerlukan persetujuan eksplisit owner. Jangan menjalankan pembaruan dependensi otomatis.
-- Nama operator ketiga harus **"Vendor Outsourcing SDM"**; jangan memperkenalkan kembali nama vendor lama ("PT ERA" dilarang di kode, dokumen, label, seed, dan tes).
-- Operasi Instabox hanya melalui REST resmi dengan curl, tanpa mengikuti redirect. Kunci dibaca dari environment dan tidak boleh ditampilkan. Jangan mengubah konfigurasi/infrastruktur di luar otorisasi.
+- Nama operator ketiga harus **"Vendor Outsourcing SDM"**; jangan memperkenalkan kembali nama vendor lain di kode, dokumen, label, seed, dan tes).
+- Operasi VPS hanya melalui REST resmi dengan curl, tanpa mengikuti redirect. Kunci dibaca dari environment dan tidak boleh ditampilkan. Jangan mengubah konfigurasi/infrastruktur di luar otorisasi.
 
 ## Cara membaca izin
 
@@ -93,7 +86,7 @@ authorize(request, permission: string | null, write = false, allowPasswordChange
 
 ## Yang tidak boleh dilakukan agen
 
-- Jangan menulis **CHANGELOG.md, README.md, atau log apa pun** — itu wilayah Muse. (Pengecualian: tugas dokumentasi yang secara eksplisit diperintahkan Muse, dengan branch dan ruang lingkup yang disebut.)
+- Jangan menulis **CHANGELOG.md, README.md, atau log apa pun** — itu wilayah admin. (Pengecualian: tugas dokumentasi yang secara eksplisit diperintahkan Admin, dengan branch dan ruang lingkup yang disebut.)
 - Jangan mengubah `package.json` (termasuk field versi) atau file versi tanpa instruksi eksplisit.
 - Jangan menyentuh `main` (tidak ada push langsung, tidak ada merge, tidak ada force-push), staging live, DB staging, atau prod.
 - Jangan mengubah aturan sesi, rate limit login, `ensureDraft` (FINAL terkunci), gerbang `must_change_password`, atau `authorize()` menjadi bypass — kecuali instruksi eksplisit owner.
