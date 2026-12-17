@@ -154,23 +154,8 @@ Izin adalah **data**, bukan kode:
 
 > Catatan: sejak PR #13 (11 Desember 2026), versi sudah satu sumber kebenaran — konstanta `APP_VERSION` di `web/lib/version.ts`, footer membaca dari konstanta itu, dan `package.json` disamakan. Label footer kini menampilkan versi berjalan (`v.3.0.0`).
 
-## Skema branch agen
-
-| Branch | Pemilik |
-|---|---|
-| `muse/fhebry14` | Muse (lead/integrator) |
-| `codex/andhikafbry` | Codex A |
-| `codex/it.transjogja` | Codex B |
-| `codex/it.tji` | Codex (akun ketiga) |
-
-Satu branch per tugas, dari basis yang relevan (main atau HEAD staging live — bukan dari branch lama yang basi). Panduan lengkap untuk agen: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Aturan mengikat
-
-- **Tanpa layanan berbayar.** Workers Paid dan semua yang berbayar ditolak permanen.
-- **Codex hanya menerima data sintetis.** Jangan kirim data asli, backup prod, hash/password asli, token, atau dump DB ke Codex, repo, atau chat. Codex tidak memegang staging live, prod, atau DB.
-- Jangan commit kredensial, cookie, token sesi, file environment, atau `node_modules`.
-- "Jangan percaya laporan, percaya bukti" — klaim "berhasil" harus didukung pengujian nyata.
+## Skema branch 
+Panduan lengkap untuk agen: [AGENT.md](AGENT.md). Cara kontribusi: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Dokumentasi
 
