@@ -83,3 +83,15 @@ Setiap entitas memiliki jenis, ID tetap, posisi dan isi terstruktur. Waktu, akto
 3. Uji p2-473 pada 1A memiliki delapan tujuan transit lain termasuk jalur 8. Cek 20 putaran tertutup. Cek 2 artikel bertanggal dan 1 tanpa tanggal. Cek gambar kartu dan berita di build website.
 4. Verifikasi tunai 3500/null, nontunai 2700/2700, pelajar 500/500, lansia 2000/2000, disabilitas 2000/2000. Kartu reguler 50000 dan saldo 50000. Tiga kartu khusus 30000 dan saldo 20000.
 5. Uji draft tidak terlihat, konflik revisi, hak penerbitan sensitif, rollback, statistik tanpa identitas, file privat dan kegagalan hook memakai fixture sintetis. Integrasi website, rahasia Cloudflare dan deploy tetap pekerjaan admin.
+
+## Verifikasi salinan awal
+
+Gunakan checkout website tepercaya pada pin di atas. Jalankan dari akar FIMO dengan Node versi proyek.
+
+```sh
+git -C ../transjogja-main-website rev-parse HEAD
+npm run build:api
+node scripts/cms-seed.mjs ../transjogja-main-website --check
+```
+
+Pemeriksa membandingkan seluruh SQL hasil generator dengan migrasi 0023, termasuk posisi, teks, ID dan nilai. Opsi tanpa `--check` menulis ulang SQL untuk pengembangan. Ekstraksi teks JSX mengikuti baris di pin ini. Jika sumber berubah, tinjau kembali baris tersebut. Angka kebijakan yang juga disebut di paragraf bebas perlu diperiksa editor saat kebijakan berubah. Migrasi hanya mengisi draf awal kosong pada revisi 0. Tidak ada penerbitan otomatis. Referensi aset relatif tetap membutuhkan folder public website asli saat build.
