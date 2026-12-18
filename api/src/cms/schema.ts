@@ -3,7 +3,7 @@ import {z} from 'zod';
 export const slug=z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const label=z.string().max(300).refine(s=>s.trim().length>0,'Wajib diisi');
 const text=z.string().max(40000);
-const amount=z.number().int().nonnegative().max(2_147_483_647);
+const amount=z.number().int('Gunakan rupiah bulat.').nonnegative('Nilai tidak boleh negatif.').max(2_147_483_647);
 const latitude=z.number().min(-90).max(90);
 const longitude=z.number().min(-180).max(180);
 const coord=z.tuple([latitude,longitude]);
@@ -24,7 +24,7 @@ export const item=z.discriminatedUnion('kind',[
  z.strictObject({...base,kind:z.literal('stop'),body:z.strictObject({name:label,lat:latitude.nullable(),lon:longitude.nullable(),transfer:z.boolean()})}),
  z.strictObject({...base,kind:z.literal('trial'),body:z.strictObject({name:label,outbound:coord,inbound:coord})}),
  z.strictObject({...base,kind:z.literal('route'),body:z.strictObject({
-   origin:label,destination:label,minutes:z.number().int().positive().max(1440),color:z.string().regex(/^#[a-fA-F0-9]{6}$/),
+   origin:label,destination:label,minutes:z.number().int().min(1,'Minimal 1 menit.').max(1440,'Maksimal 1.440 menit.'),color:z.string().regex(/^#[a-fA-F0-9]{6}$/),
    darkLabel:z.boolean(),direction:label,stops:z.array(slug).max(2000)})}),
  z.strictObject({...base,kind:z.literal('fare'),body:z.strictObject({
    type:label,regular:amount,electric:amount.nullable(),note:z.string().max(500),card:card.nullable()})}),
@@ -33,7 +33,15 @@ export const item=z.discriminatedUnion('kind',[
    baggageSize:label,salesStops:z.array(label).min(1),passDurations:z.array(label).min(1)})})
 ]);
 export type Item=z.infer<typeof item>;
-export const transport=(items:Item[])=>items.filter(x=>['stop','route','trial','fare','policy'].includes(x.kind));
+// A card or map can change without changing the referencing fare or route.
+export function transport(items:Item[]){
+ const media=new Set(['peta-jaringan','uji-coba-l2']);
+ for(const row of items)if(row.kind==='fare'&&row.body.card)media.add(row.body.card.id);
+ return items.filter(x=>['stop','route','trial','fare','policy'].includes(x.kind)
+   || (x.kind==='media'&&media.has(x.id))
+   || (x.kind==='setting'&&x.id==='attribution')
+   || (x.kind==='page'&&['layanan','transit','anak','trial','kartu','jtp','bayar','jalur'].includes(x.id)));
+}
 
 export function publicationIssues(items:Item[]){
  const issues:string[]=[];

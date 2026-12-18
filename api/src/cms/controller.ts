@@ -1,3 +1,4 @@
+import {triggerBuild} from "./build";
 import {
  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header,
  HttpCode, Options, NotFoundException, Param, ParseUUIDPipe, Post, Req, StreamableFile,
@@ -52,16 +53,6 @@ async function issues(tx:Tx,rows:Item[]){
      errors.push('Berkas '+row.id+' tidak tersedia.');
  }
  return errors;
-}
-async function triggerBuild(){
- const hook=process.env.CMS_CLOUDFLARE_DEPLOY_HOOK;
- if(!hook)return 'disabled';
- try{
-   const target=new URL(hook);
-   if(target.origin!=='https://api.cloudflare.com'||!target.pathname.startsWith('/client/v4/pages/webhooks/deploy_hooks/'))return 'invalid';
-   const response=await fetch(target,{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000)});
-   return response.ok?'accepted':'failed';
- }catch{return 'failed';}
 }
 async function staff(req:RequestContext,permission:string){
  const actor=await authorize(req,permission,true);
