@@ -28,6 +28,7 @@ export const MODULE_NAMES: Record<string, string> = {
   branding: "Branding TransJogja",
   claim: "Klaim Subsidi",
   photo_stamp: "PhotoStamp",
+  cms: "CMS Website",
   operasional: "Ringkasan Operasional",
   spm: "Denda SPM",
   agent: "Agent",
@@ -52,6 +53,12 @@ export const MODULE_SUBMENUS: Record<string, SubItem[]> = {
     { label: "Verifikasi", href: "/claim/verify", icon: FileCheck2, feature: "claim.verify" },
     { label: "Laporan", href: "/claim/reports", icon: Wallet, feature: "claim.reports" },
   ],
+  cms: [
+    { label: "Ringkasan", href: "/cms/ringkasan", icon: LayoutDashboard, feature: "cms.view" },
+    { label: "Konten", href: "/cms/konten", icon: Files, feature: "cms.view" },
+    { label: "Rute & Tarif", href: "/cms/rute", icon: Bus, feature: "cms.view" },
+    { label: "Publikasi", href: "/cms/publikasi", icon: FileCheck2, feature: "cms.view" },
+  ],
   operasional: [
     { label: "Operasional Bus", href: "/operasional/bus", icon: Bus, feature: "operasional.view" },
     { label: "Transaksi & Penumpang", href: "/operasional/transaksi", icon: Users, feature: "operasional.view" },
@@ -75,6 +82,7 @@ export const LAPORAN_SUBS: SubItem[] = [
 const MODULE_ICONS: Record<string, typeof Bus> = {
   branding: Bus,
   claim: ClipboardList,
+  cms: AppWindow,
   operasional: Gauge,
   spm: Gauge,
   photo_stamp: Camera,
@@ -84,6 +92,7 @@ const MODULE_ICONS: Record<string, typeof Bus> = {
 const MODULE_ORDER: Record<string, number> = {
   branding: 1,
   claim: 2,
+  cms: 7,
   operasional: 6,
   spm: 3,
   photo_stamp: 4,
