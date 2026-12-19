@@ -1,12 +1,13 @@
 import {triggerBuild} from "./build";
 import {
  BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header,
- HttpCode, Options, NotFoundException, Param, ParseUUIDPipe, Post, Req, StreamableFile,
+ HttpCode, Options, NotFoundException, Param, ParseUUIDPipe, Post, Req, Res, StreamableFile,
  UploadedFile, UseInterceptors
 } from '@nestjs/common';
 import {FileInterceptor} from '@nestjs/platform-express';
 import {isDeepStrictEqual} from 'node:util';
 import {sql} from 'drizzle-orm';
+type HeaderResponse={setHeader(name:string,value:string):void};
 import {z} from 'zod';
 import {authorize,type RequestContext} from '../access';
 import {db} from '../db';
@@ -20,6 +21,8 @@ const command=z.discriminatedUnion('action',[
  z.strictObject({action:z.literal('delete'),revision,kind,id:slug})
 ]);
 const release=z.strictObject({revision,restore:z.number().int().positive().optional()});
+const eventOrigins=()=>new Set(['https://transjogja.anindya.co.id',
+ ...(process.env.CMS_EVENT_ORIGINS??'').split(',').map(v=>v.trim()).filter(Boolean)]);
 const metric=z.strictObject({
  event:z.enum(['visit','feature_click','route_search']),
  feature:z.enum(['home','routes','fares','cards','news','app','help','commercial','map'])
@@ -151,6 +154,7 @@ export class CmsAdmin {
 export class CmsPublic {
  @Get('snapshot')
  @Header('Cache-Control','no-cache')
+ @Header('Access-Control-Allow-Origin','*')
  async snapshot(){
    const current=await db.transaction(active);
    if(!current)throw new NotFoundException('Belum ada versi terbit.');
@@ -172,17 +176,22 @@ export class CmsPublic {
  }
 
  @Options('events')
- @Header('Access-Control-Allow-Origin','https://transjogja.anindya.co.id')
- @Header('Access-Control-Allow-Methods','POST')
- @Header('Access-Control-Allow-Headers','Content-Type')
  @HttpCode(204)
- preflight(){}
+ preflight(@Req() req:RequestContext,@Res({passthrough:true}) res:HeaderResponse){
+   const origin=req.headers.origin;
+   if(origin&&eventOrigins().has(origin)){
+     res.setHeader('Access-Control-Allow-Origin',origin);
+     res.setHeader('Access-Control-Allow-Methods','POST');
+     res.setHeader('Access-Control-Allow-Headers','Content-Type');
+   }
+ }
 
  @Post('events')
- @Header('Access-Control-Allow-Origin','https://transjogja.anindya.co.id')
  @HttpCode(204)
- async record(@Req() req:RequestContext,@Body() body:unknown){
-   if(req.headers.origin!=='https://transjogja.anindya.co.id')throw new ForbiddenException();
+ async record(@Req() req:RequestContext,@Res({passthrough:true}) res:HeaderResponse,@Body() body:unknown){
+   const origin=req.headers.origin;
+   if(!origin||!eventOrigins().has(origin))throw new ForbiddenException();
+   res.setHeader('Access-Control-Allow-Origin',origin);
    const event=checked(metric,body);
    await db.execute(sql`INSERT INTO cms_stats(day,event,feature) VALUES(booking_today(),${event.event},${event.feature})
      ON CONFLICT(day,event,feature) DO UPDATE SET hits=cms_stats.hits+1`);
