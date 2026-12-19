@@ -37,6 +37,7 @@ async function start() {
   await migrate();
   const app=await NestFactory.create<NestExpressApplication>(AppModule);
   app.useGlobalFilters(new SafeErrors());
+  app.use((_req:unknown,res:{setHeader:(k:string,v:string)=>void},next:()=>void)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');next();});
   app.useBodyParser('json',{limit:'6mb'});
   app.setGlobalPrefix('api');
   await app.listen(Number(process.env.PORT ?? 3001),'0.0.0.0');

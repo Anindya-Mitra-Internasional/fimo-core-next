@@ -1,6 +1,6 @@
 import {triggerBuild} from "./build";
 import {
- BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header,
+ BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Header, HttpException, HttpStatus,
  HttpCode, Options, NotFoundException, Param, ParseUUIDPipe, Post, Req, Res, StreamableFile,
  UploadedFile, UseInterceptors
 } from '@nestjs/common';
@@ -150,6 +150,7 @@ export class CmsAdmin {
  }
 }
 
+const eventHits=new Map<string,{count:number,reset:number}>();
 @Controller('public/cms')
 export class CmsPublic {
  @Get('snapshot')
@@ -191,6 +192,10 @@ export class CmsPublic {
  async record(@Req() req:RequestContext,@Res({passthrough:true}) res:HeaderResponse,@Body() body:unknown){
    const origin=req.headers.origin;
    if(!origin||!eventOrigins().has(origin))throw new ForbiddenException();
+   const ip=String((req as {ip?:string}).ip??'unknown');const now=Date.now();
+   const hit=eventHits.get(ip);if(!hit||hit.reset<now)eventHits.set(ip,{count:1,reset:now+60000});
+   else if(++hit.count>120)throw new HttpException('Terlalu banyak event',HttpStatus.TOO_MANY_REQUESTS);
+   if(JSON.stringify(body??'').length>2048)throw new HttpException('Event terlalu besar',HttpStatus.PAYLOAD_TOO_LARGE);
    res.setHeader('Access-Control-Allow-Origin',origin);
    const event=checked(metric,body);
    await db.execute(sql`INSERT INTO cms_stats(day,event,feature) VALUES(booking_today(),${event.event},${event.feature})
