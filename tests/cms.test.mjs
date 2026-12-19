@@ -120,7 +120,7 @@ it('blocks broken drafts and isolates uploaded media until active publication',a
  assert.ok((await ok(snapshot())).data.some(x=>x.id==='p2-471'));
 });
 it('accepts only fixed aggregate dimensions without identifiers',async()=>{
- const preflight=await fetch(pub+'/events',{method:'OPTIONS'});
+ const preflight=await fetch(pub+'/events',{method:'OPTIONS',headers:{origin:'https://transjogja.anindya.co.id'}});
  assert.equal(preflight.status,204);
  assert.equal(preflight.headers.get('access-control-allow-origin'),'https://transjogja.anindya.co.id');
  const send=(body,origin='https://transjogja.anindya.co.id')=>fetch(pub+'/events',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
