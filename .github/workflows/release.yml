@@ -1,0 +1,225 @@
+name: FIMO Release
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fimo-release-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build and Package FIMO
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      REVISION: ${{ github.event.workflow_run.head_sha }}
+      CI_RUN_ID: ${{ github.event.workflow_run.id }}
+
+    steps:
+      - name: Checkout Validated Revision
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Verify Revision
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVISION"
+
+      - name: Build Application Image
+        run: |
+          set -euo pipefail
+
+          docker build \
+            --label org.opencontainers.image.revision="$REVISION" \
+            -t "fimo-app:$REVISION" .
+
+      - name: Build MinIO Image
+        run: |
+          set -euo pipefail
+
+          docker build \
+            --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
+            -t "fimo-minio:$REVISION" \
+            ./infra/minio
+
+      - name: Validate Release Runtime
+        run: |
+          set -euo pipefail
+
+          cat > "$RUNNER_TEMP/fimo-release.env" <<'ENV'
+          POSTGRES_PASSWORD=fimo_release_test
+          DATABASE_URL=postgresql://postgres:fimo_release_test@postgres:5432/postgres
+          MINIO_ROOT_USER=fimo_release_test
+          MINIO_ROOT_PASSWORD=fimo_release_test_password
+          WEB_ORIGIN=http://127.0.0.1:3000
+          CMS_EVENT_ORIGINS=http://127.0.0.1:3000
+          ENV
+
+          cat > "$RUNNER_TEMP/fimo-release.override.yml" <<EOF
+          services:
+            api:
+              image: fimo-app:$REVISION
+            web:
+              image: fimo-app:$REVISION
+            minio:
+              image: fimo-minio:$REVISION
+          EOF
+
+          compose() {
+            docker compose \
+              -p fimo-release-ci \
+              --env-file "$RUNNER_TEMP/fimo-release.env" \
+              -f compose.yaml \
+              -f "$RUNNER_TEMP/fimo-release.override.yml" \
+              "$@"
+          }
+
+          trap 'compose down -v' EXIT
+
+          compose config --quiet
+          compose pull postgres
+
+          compose up -d --no-build --pull never
+
+          EXPECTED=$(find db/migrations \
+            -maxdepth 1 -type f -name '*.sql' | wc -l)
+
+          for i in $(seq 1 60); do
+            ACTUAL=$(compose exec -T postgres \
+              psql -U postgres -d postgres -tAc \
+              'SELECT count(*) FROM schema_migrations' \
+              2>/dev/null | tr -d '[:space:]' || true)
+
+            if [[ "$ACTUAL" = "$EXPECTED" ]]; then
+              break
+            fi
+            sleep 2
+          done
+
+          if [[ "$ACTUAL" != "$EXPECTED" ]]; then
+            compose logs --tail=100
+            exit 1
+          fi
+
+          echo "DATABASE MIGRATIONS: PASSED"
+
+          curl --fail --silent --show-error --location \
+            --retry 20 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --retry-max-time 100 \
+            --max-time 5 \
+            http://127.0.0.1:3000/ \
+            -o /tmp/fimo-home.html
+
+          test -s /tmp/fimo-home.html
+
+          compose exec -T web node -e '
+            fetch("http://api:3001/api/public/cms/snapshot", {
+              signal: AbortSignal.timeout(5000)
+            }).then(r => {
+              console.log("CMS HTTP:", r.status);
+              if (![200, 404].includes(r.status)) {
+                process.exit(1);
+              }
+            }).catch(() => process.exit(1))
+          '
+
+          compose ps
+
+          echo "RELEASE RUNTIME: PASSED"
+
+      - name: Package Release Images
+        run: |
+          set -euo pipefail
+
+          mkdir -p release
+
+          docker image save \
+            "fimo-app:$REVISION" \
+            "fimo-minio:$REVISION" \
+            | gzip -n > release/fimo-images.tar.gz
+
+          APP_ID=$(docker image inspect \
+            --format '{{.Id}}' "fimo-app:$REVISION")
+
+          MINIO_ID=$(docker image inspect \
+            --format '{{.Id}}' "fimo-minio:$REVISION")
+
+          find db/migrations -type f -name '*.sql' -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            > release/MIGRATION-SHA256SUMS
+
+          sha256sum \
+            compose.yaml \
+            Dockerfile \
+            infra/minio/Dockerfile \
+            package-lock.json \
+            > release/INFRASTRUCTURE-SHA256SUMS
+
+          jq -n \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg revision "$REVISION" \
+            --arg ci_run_id "$CI_RUN_ID" \
+            --arg release_run_id "$GITHUB_RUN_ID" \
+            --arg app_image "fimo-app:$REVISION" \
+            --arg app_image_id "$APP_ID" \
+            --arg minio_image "fimo-minio:$REVISION" \
+            --arg minio_image_id "$MINIO_ID" \
+            '{
+              schema_version: 1,
+              application: "fimo-core-next",
+              repository: $repository,
+              revision: $revision,
+              ci_run_id: $ci_run_id,
+              release_run_id: $release_run_id,
+              images: {
+                app: {
+                  image: $app_image,
+                  id: $app_image_id
+                },
+                minio: {
+                  image: $minio_image,
+                  id: $minio_image_id
+                }
+              }
+            }' > release/release.json
+
+          cd release
+
+          gzip -t fimo-images.tar.gz
+
+          sha256sum \
+            fimo-images.tar.gz \
+            release.json \
+            MIGRATION-SHA256SUMS \
+            INFRASTRUCTURE-SHA256SUMS \
+            > SHA256SUMS
+
+          sha256sum -c SHA256SUMS
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: fimo-release-${{ github.event.workflow_run.head_sha }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
