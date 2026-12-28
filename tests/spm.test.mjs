@@ -44,7 +44,32 @@ before(async()=>{
   }
   [ami,jtt]=(await sql("INSERT INTO buses(no_polisi,hull_no,operator) VALUES('SYN AMI','A901','PT AMI'),('SYN JTT','J901','PT JTT') RETURNING id")).map(b=>b.id);
 });
-after(async()=>{await stop();await pg.end();await admin.query('DROP DATABASE IF EXISTS '+name+' WITH (FORCE)');await admin.end();});
+after(async()=>{
+  try {
+    await stop();
+    await pg.end();
+
+    // Wait for PostgreSQL backends to disconnect before dropping the test DB.
+    const deadline = Date.now() + 10000;
+    while (true) {
+      const {rows:[{n}]} = await admin.query(
+        'SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname=$1',
+        [name]
+      );
+
+      if (n === 0) break;
+      if (Date.now() >= deadline) {
+        throw new Error('SPM test database connections did not close');
+      }
+
+      await delay(100);
+    }
+
+    await admin.query('DROP DATABASE IF EXISTS '+name);
+  } finally {
+    await admin.end();
+  }
+});
 
 describe('SPM SQL',()=>{
   it('seeds all 53 regulatory rates and locks the five specified codes',async()=>{
