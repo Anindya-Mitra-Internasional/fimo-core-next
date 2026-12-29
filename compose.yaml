@@ -18,7 +18,7 @@ services:
     volumes: [objects:/data]
   api:
     build: .
-    command: npm run start:api
+    command: ["node", "dist/api/main.js"]
     environment:
       GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
       OPERASIONAL_SPREADSHEET_ID: ${OPERASIONAL_SPREADSHEET_ID:-}
@@ -35,7 +35,7 @@ services:
         condition: service_healthy
   web:
     build: .
-    command: npm run start:web
+    command: ["node", "node_modules/next/dist/bin/next", "start", "web"]
     environment:
       UMAMI_ENDPOINT: ${UMAMI_ENDPOINT:-}
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
