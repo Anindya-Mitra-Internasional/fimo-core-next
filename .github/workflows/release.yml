@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          docker build \
+          docker build --pull --no-cache \
             --label org.opencontainers.image.revision="$REVISION" \
             -t "fimo-app:$REVISION" .
 
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          docker build \
+          docker build --pull --no-cache \
             --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
             -t "fimo-minio:$REVISION" \
             ./infra/minio

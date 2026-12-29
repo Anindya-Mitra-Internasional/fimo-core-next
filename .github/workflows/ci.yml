@@ -87,7 +87,7 @@ jobs:
       # dengan staging/produksi.
       - name: Jalankan MinIO disposable
         run: |
-          docker build --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
+          docker build --pull --no-cache --secret id=build_ca,src=/etc/ssl/certs/ca-certificates.crt \
             -t fimo-ci-minio ./infra/minio
           docker run -d --name fimo-ci-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=fimo_test \
